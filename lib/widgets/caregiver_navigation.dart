@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import '../core/theme.dart';
 import '../screens/caregiver/caregiver_home_screen.dart';
-import '../screens/patient/camera_scan_screen.dart';
+import '../screens/patient/patient_selection_screen.dart';
 import '../screens/chat/chat_screen.dart';
 import '../screens/report/report_screen.dart';
 import '../screens/profile/profile_screen.dart';
@@ -19,7 +19,7 @@ class _CaregiverNavigationState extends State<CaregiverNavigation> {
   final List<Widget> _screens = [
     const CaregiverHomeScreen(),
     const _PatientStatusScreen(),
-    const CameraScanScreen(),
+    const PatientSelectionScreen(),
     const ReportScreen(),
     const ProfileScreen(),
   ];

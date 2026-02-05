@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../core/theme.dart';
-import '../../providers/app_state.dart';
-import '../../models/medication.dart';
+import '../../services/medication_service.dart';
+import '../../models/dashboard_model.dart';
+import '../../models/medication_model.dart'; // For ScheduleLogModel
+import '../../core/config/env_config.dart';
 
 class TaskDetailScreen extends StatefulWidget {
   const TaskDetailScreen({super.key});
@@ -12,180 +14,220 @@ class TaskDetailScreen extends StatefulWidget {
 }
 
 class _TaskDetailScreenState extends State<TaskDetailScreen> {
+  final MedicationService _medicationService = MedicationService();
+  bool _isLoading = false;
   bool _showSuccess = false;
+  ScheduleItem? _scheduleItem;
 
-  void _handleTakeMedication(Medication medication) {
-    final appState = Provider.of<AppState>(context, listen: false);
-    appState.updateMedicationStatus(medication.id, MedicationStatus.completed);
-    
-    setState(() {
-      _showSuccess = true;
-    });
-
-    // Auto pop after showing success
-    Future.delayed(const Duration(seconds: 2), () {
-      if (mounted) {
-        Navigator.pop(context);
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    if (_scheduleItem == null) {
+      final args = ModalRoute.of(context)?.settings.arguments;
+      if (args is ScheduleItem) {
+        _scheduleItem = args;
       }
-    });
+    }
+  }
+
+  Future<void> _handleStatusUpdate(String status) async {
+    if (_scheduleItem == null) return;
+    
+    setState(() => _isLoading = true);
+
+    try {
+      await _medicationService.logScheduleStatus(_scheduleItem!.id, {
+        'status': status,
+        'scheduledDate': DateTime.now().toIso8601String(), // Explicitly send today
+      });
+
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+          _showSuccess = true;
+        });
+
+        // Delay pop
+        Future.delayed(const Duration(seconds: 2), () {
+          if (mounted) Navigator.pop(context, true); // Return true to trigger reload
+        });
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() => _isLoading = false);
+        ScaffoldMessenger.of(context).showSnackBar(
+           SnackBar(content: Text("Gagal mengupdate status: $e")),
+        );
+      }
+    }
+  }
+
+  Future<void> _showHistory() async {
+    if (_scheduleItem == null) return;
+    
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      shape: const RoundedRectangleBorder(borderRadius: BorderRadius.vertical(top: Radius.circular(20))),
+      builder: (ctx) => DraggableScrollableSheet(
+        initialChildSize: 0.6,
+        minChildSize: 0.4,
+        maxChildSize: 0.9,
+        expand: false,
+        builder: (_, scrollController) => _HistorySheet(
+          scheduleId: _scheduleItem!.id,
+          scrollController: scrollController
+        ),
+      )
+    );
+  }
+
+  Future<void> _setReminder() async {
+    if (_scheduleItem == null) return;
+    
+    final TimeOfDay? picked = await showTimePicker(
+      context: context,
+      initialTime: TimeOfDay.now(),
+    );
+
+    if (picked != null) {
+      setState(() => _isLoading = true);
+      try {
+        final timeStr = "${picked.hour.toString().padLeft(2, '0')}:${picked.minute.toString().padLeft(2, '0')}";
+        await _medicationService.setScheduleReminder(_scheduleItem!.id, timeStr);
+        
+        if (mounted) {
+           ScaffoldMessenger.of(context).showSnackBar(
+             const SnackBar(content: Text('Pengingat berhasil diatur')),
+           );
+           setState(() => _isLoading = false);
+        }
+      } catch (e) {
+        if (mounted) {
+          setState(() => _isLoading = false);
+           ScaffoldMessenger.of(context).showSnackBar(
+             SnackBar(content: Text('Gagal mengatur pengingat: $e')),
+           );
+        }
+      }
+    }
   }
 
   @override
   Widget build(BuildContext context) {
-    final medication = ModalRoute.of(context)!.settings.arguments as Medication;
+    if (_scheduleItem == null) return const Scaffold(body: Center(child: Text("Invalid Arguments")));
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Detail Obat'),
-      ),
-      body: _showSuccess
-          ? _buildSuccessView(medication)
-          : _buildDetailView(medication),
+      appBar: AppBar(title: const Text('Detail Jadwal Obat')),
+      body: _showSuccess 
+        ? _buildSuccessView() 
+        : _buildDetailView(),
     );
   }
 
-  Widget _buildSuccessView(Medication medication) {
+  Widget _buildSuccessView() {
     return Center(
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
           Container(
-            width: 120,
-            height: 120,
+            padding: const EdgeInsets.all(24),
             decoration: const BoxDecoration(
-              color: AppColors.successLight,
-              shape: BoxShape.circle,
+              color: AppColors.successLight, 
+              shape: BoxShape.circle
             ),
-            child: const Icon(
-              Icons.check_circle_rounded,
-              size: 80,
-              color: AppColors.success,
-            ),
+            child: const Icon(Icons.check_circle, size: 80, color: AppColors.success),
           ),
           const SizedBox(height: 24),
-          Text(
-            'Selesai!',
-            style: Theme.of(context).textTheme.headlineMedium?.copyWith(
-              color: AppColors.success,
-            ),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            '${medication.name} sudah diminum',
-            style: Theme.of(context).textTheme.bodyLarge?.copyWith(
-              color: AppColors.textSecondary,
-            ),
-          ),
+          const Text("Status Berhasil Diupdate!", style: TextStyle(fontSize: 20, fontWeight: FontWeight.bold)),
         ],
       ),
     );
   }
 
-  Widget _buildDetailView(Medication medication) {
+  Widget _buildDetailView() {
     return SingleChildScrollView(
       padding: const EdgeInsets.all(24),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          // Medication Image Placeholder
-          Container(
-            height: 200,
-            decoration: BoxDecoration(
-              color: AppColors.lightSurface,
-              borderRadius: BorderRadius.circular(16),
-            ),
-            child: Column(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(
-                  Icons.medication_rounded,
-                  size: 80,
-                  color: AppColors.primaryMedium,
-                ),
-                const SizedBox(height: 8),
-                Text(
-                  'Gambar Obat',
-                  style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    color: AppColors.textSecondary,
-                  ),
-                ),
-              ],
-            ),
+          // Header Image
+          Center(
+             child: ClipRRect(
+               borderRadius: BorderRadius.circular(16),
+               child: _scheduleItem!.imageUrl.isNotEmpty 
+                 ? Image.network(
+                     "${EnvConfig.baseUrl}${_scheduleItem!.imageUrl}",
+                     height: 200, width: double.infinity, fit: BoxFit.cover,
+                     errorBuilder: (_,__,___) => Container(
+                       height: 200, width: double.infinity, color: Colors.grey[200],
+                       child: const Icon(Icons.medication, size: 64, color: Colors.grey),
+                     ),
+                   )
+                 : Container(
+                     height: 200, width: double.infinity, color: Colors.grey[200],
+                       child: const Icon(Icons.medication, size: 64, color: Colors.grey),
+                   )
+             ),
           ),
           const SizedBox(height: 24),
-
-          // Medication Info Card
-          Card(
-            child: Padding(
-              padding: const EdgeInsets.all(20),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Text(
-                    medication.name,
-                    style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                      color: AppColors.darkAccent,
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  _buildInfoRow(Icons.scale_outlined, 'Dosis', medication.dose),
-                  _buildInfoRow(Icons.repeat_rounded, 'Frekuensi', medication.frequency),
-                  _buildInfoRow(Icons.access_time_rounded, 'Waktu', medication.formattedTime),
-                  _buildInfoRow(Icons.info_outline, 'Instruksi', medication.instructions),
-                ],
-              ),
-            ),
+          
+          Text(_scheduleItem!.medicationName, style: Theme.of(context).textTheme.headlineSmall, textAlign: TextAlign.center),
+          const SizedBox(height: 8),
+          Chip(
+            label: Text(_scheduleItem!.todayStatus.toUpperCase()),
+            backgroundColor: _getStatusColor(_scheduleItem!.todayStatus).withOpacity(0.1),
+            labelStyle: TextStyle(color: _getStatusColor(_scheduleItem!.todayStatus)),
           ),
-          const SizedBox(height: 16),
-
-          // Status Badge
-          Container(
-            padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-            decoration: BoxDecoration(
-              color: _getStatusBgColor(medication.status),
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(
-                color: _getStatusColor(medication.status),
-              ),
-            ),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.center,
-              children: [
-                Icon(
-                  _getStatusIcon(medication.status),
-                  color: _getStatusColor(medication.status),
-                ),
-                const SizedBox(width: 8),
-                Text(
-                  'Status: ${medication.statusText}',
-                  style: Theme.of(context).textTheme.titleSmall?.copyWith(
-                    color: _getStatusColor(medication.status),
-                  ),
-                ),
-              ],
-            ),
-          ),
+          
           const SizedBox(height: 32),
+          
 
-          // Take Medication Button
-          if (medication.status == MedicationStatus.pending)
-            SizedBox(
-              height: 64,
-              child: ElevatedButton.icon(
-                onPressed: () => _handleTakeMedication(medication),
-                icon: const Icon(Icons.check_rounded, size: 28),
-                label: Text(
-                  'Sudah Minum',
-                  style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                    color: AppColors.white,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-                style: ElevatedButton.styleFrom(
-                  backgroundColor: AppColors.success,
-                ),
+          _buildInfoRow(
+            Icons.access_time, 
+            "Waktu", 
+            (_scheduleItem!.timeWindowStart.isNotEmpty && _scheduleItem!.timeWindowEnd.isNotEmpty) 
+              ? "${_scheduleItem!.timeWindowStart} - ${_scheduleItem!.timeWindowEnd}" 
+              : _scheduleItem!.timeOfDay
+          ),
+          _buildInfoRow(Icons.medical_services, "Dosis", _scheduleItem!.dosage),
+          _buildInfoRow(Icons.restaurant, "Aturan", _scheduleItem!.timingRelation),
+          if (_scheduleItem!.instructions != null && _scheduleItem!.instructions!.isNotEmpty)
+             _buildInfoRow(Icons.info_outline, "Instruksi", _scheduleItem!.instructions!),
+
+          const SizedBox(height: 40),
+
+          if (_scheduleItem!.todayStatus == 'pending') ...[
+             ElevatedButton.icon(
+               onPressed: _isLoading ? null : () => _handleStatusUpdate('completed'),
+               icon: const Icon(Icons.check),
+               label: const Text('Sudah Diminum'),
+               style: ElevatedButton.styleFrom(
+                 backgroundColor: AppColors.success,
+                 foregroundColor: Colors.white,
+                 padding: const EdgeInsets.symmetric(vertical: 16),
+               ),
+             ),
+          ] else 
+            const Center(child: Text("Status jadwal ini sudah final untuk hari ini.", style: TextStyle(color: Colors.grey))),
+
+          const SizedBox(height: 24),
+          
+          Row(
+            mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+            children: [
+              TextButton.icon(
+                onPressed: _showHistory,
+                icon: const Icon(Icons.history),
+                label: const Text('Riwayat'),
               ),
-            ),
+              TextButton.icon(
+                onPressed: _setReminder,
+                icon: const Icon(Icons.alarm),
+                label: const Text('Ingatkan Saya'),
+              ),
+            ],
+          )
         ],
       ),
     );
@@ -193,58 +235,85 @@ class _TaskDetailScreenState extends State<TaskDetailScreen> {
 
   Widget _buildInfoRow(IconData icon, String label, String value) {
     return Padding(
-      padding: const EdgeInsets.only(bottom: 12),
+      padding: const EdgeInsets.symmetric(vertical: 8),
       child: Row(
         children: [
-          Icon(icon, size: 20, color: AppColors.primary),
+          Icon(icon, color: Colors.grey, size: 20),
           const SizedBox(width: 12),
-          Text(
-            '$label: ',
-            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-              color: AppColors.textSecondary,
-            ),
-          ),
-          Text(
-            value,
-            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-              fontWeight: FontWeight.w500,
-            ),
-          ),
+          Text("$label: ", style: const TextStyle(color: Colors.grey)),
+          Expanded(child: Text(value, style: const TextStyle(fontWeight: FontWeight.bold))),
         ],
       ),
     );
   }
 
-  Color _getStatusColor(MedicationStatus status) {
-    switch (status) {
-      case MedicationStatus.pending:
-        return AppColors.warning;
-      case MedicationStatus.completed:
-        return AppColors.success;
-      case MedicationStatus.missed:
-        return AppColors.error;
-    }
+  Color _getStatusColor(String status) {
+    if (status == 'completed') return Colors.green;
+    if (status == 'skipped') return Colors.orange;
+    if (status == 'missed') return Colors.red;
+    return Colors.grey;
   }
+}
 
-  Color _getStatusBgColor(MedicationStatus status) {
-    switch (status) {
-      case MedicationStatus.pending:
-        return AppColors.warningLight;
-      case MedicationStatus.completed:
-        return AppColors.successLight;
-      case MedicationStatus.missed:
-        return AppColors.errorLight;
-    }
-  }
+class _HistorySheet extends StatelessWidget {
+  final String scheduleId;
+  final ScrollController scrollController;
+  
+  const _HistorySheet({required this.scheduleId, required this.scrollController});
 
-  IconData _getStatusIcon(MedicationStatus status) {
-    switch (status) {
-      case MedicationStatus.pending:
-        return Icons.schedule_rounded;
-      case MedicationStatus.completed:
-        return Icons.check_circle_rounded;
-      case MedicationStatus.missed:
-        return Icons.error_rounded;
-    }
+  @override
+  Widget build(BuildContext context) {
+    final MedicationService service = MedicationService();
+    
+    return Padding(
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        children: [
+          Container(
+            width: 40, height: 4, 
+            margin: const EdgeInsets.only(bottom: 16),
+            decoration: BoxDecoration(color: Colors.grey[300], borderRadius: BorderRadius.circular(2))
+          ),
+          const Text("Riwayat Konsumsi", style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+          const SizedBox(height: 16),
+          Expanded(
+            child: FutureBuilder<List<ScheduleLogModel>>(
+              future: service.getScheduleHistory(scheduleId),
+              builder: (ctx, snapshot) {
+                if (snapshot.connectionState == ConnectionState.waiting) {
+                  return const Center(child: CircularProgressIndicator());
+                }
+                if (snapshot.hasError) {
+                  return Center(child: Text("Error: ${snapshot.error}"));
+                }
+                final logs = snapshot.data ?? [];
+                if (logs.isEmpty) {
+                  return const Center(child: Text("Belum ada riwayat."));
+                }
+                return ListView.builder(
+                  controller: scrollController,
+                  itemCount: logs.length,
+                  itemBuilder: (ctx, i) {
+                    final log = logs[i];
+                    return ListTile(
+                      leading: Icon(
+                        log.status == 'completed' ? Icons.check_circle : Icons.remove_circle,
+                        color: log.status == 'completed' ? Colors.green : Colors.orange,
+                      ),
+                      title: Text(log.scheduledDate.toLocal().toString().split(' ')[0]),
+                      subtitle: Text(log.completedAt != null 
+                        ? "Diminum jam ${log.completedAt!.hour}:${log.completedAt!.minute.toString().padLeft(2, '0')}"
+                        : "Tidak diminum"
+                      ),
+                      trailing: Text(log.status.toUpperCase(), style: const TextStyle(fontSize: 12, fontWeight: FontWeight.bold)),
+                    );
+                  },
+                );
+              },
+            ),
+          )
+        ],
+      ),
+    );
   }
 }

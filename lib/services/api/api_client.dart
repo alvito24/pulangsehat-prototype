@@ -1,0 +1,213 @@
+import 'dart:convert';
+import 'dart:io';
+import 'dart:async';
+import 'package:http/http.dart' as http;
+import '../../core/config/env_config.dart';
+import '../storage/secure_storage.dart';
+import 'api_exceptions.dart';
+
+class ApiClient {
+  final String baseUrl;
+  final SecureStorage _storage = SecureStorage();
+
+  ApiClient({String? baseUrl}) : baseUrl = baseUrl ?? EnvConfig.baseUrl;
+
+  /// Get headers with optional authentication
+  Future<Map<String, String>> _getHeaders({bool includeAuth = true}) async {
+    final headers = {
+      'Content-Type': 'application/json',
+      'Accept': 'application/json',
+    };
+
+    if (includeAuth) {
+      final token = await _storage.getToken();
+      if (token != null) {
+        headers['Authorization'] = 'Bearer $token';
+      }
+    }
+
+    return headers;
+  }
+
+  /// POST request
+  Future<Map<String, dynamic>> post(
+    String path, {
+    Map<String, dynamic>? body,
+    bool requiresAuth = false,
+  }) async {
+    try {
+      final url = Uri.parse('$baseUrl$path');
+      final headers = await _getHeaders(includeAuth: requiresAuth);
+
+      final response = await http.post(
+        url,
+        headers: headers,
+        body: body != null ? json.encode(body) : null,
+      ).timeout(const Duration(seconds: 60));
+
+      return _handleResponse(response);
+    } on SocketException {
+      throw NetworkException('No internet connection');
+    } on TimeoutException {
+      throw ApiException('Request timed out', 408);
+    } catch (e) {
+      throw ApiException('Request failed: $e');
+    }
+  }
+
+  /// GET request
+  Future<Map<String, dynamic>> get(
+    String path, {
+    Map<String, String>? queryParameters,
+    bool requiresAuth = true,
+  }) async {
+    try {
+      final uri = Uri.parse('$baseUrl$path').replace(
+        queryParameters: queryParameters,
+      );
+      final headers = await _getHeaders(includeAuth: requiresAuth);
+
+      final response = await http.get(uri, headers: headers).timeout(const Duration(seconds: 60));
+
+      return _handleResponse(response);
+    } on SocketException {
+      throw NetworkException('No internet connection');
+    } catch (e) {
+      throw ApiException('Request failed: $e');
+    }
+  }
+
+  /// Multipart POST request (for file uploads)
+  Future<Map<String, dynamic>> postMultipart(
+    String path, {
+    required File file,
+    required String fieldName,
+    Map<String, String>? fields,
+    bool requiresAuth = true,
+  }) async {
+    try {
+      final url = Uri.parse('$baseUrl$path');
+      final request = http.MultipartRequest('POST', url);
+
+      // Add headers (Auth)
+      if (requiresAuth) {
+        final token = await _storage.getToken();
+        if (token != null) {
+          request.headers['Authorization'] = 'Bearer $token';
+        }
+      }
+
+      // Add fields
+      if (fields != null) {
+        request.fields.addAll(fields);
+      }
+
+      // Add file
+      final stream = http.ByteStream(file.openRead());
+      final length = await file.length();
+      
+      final multipartFile = http.MultipartFile(
+        fieldName,
+        stream,
+        length,
+        filename: file.path.split('/').last,
+      );
+      
+      request.files.add(multipartFile);
+
+      // Send request with extended timeout for OCR
+      final streamedResponse = await request.send().timeout(const Duration(seconds: 120));
+      final response = await http.Response.fromStream(streamedResponse);
+
+      return _handleResponse(response);
+    } on SocketException {
+      throw NetworkException('No internet connection');
+    } on TimeoutException {
+      throw ApiException('Upload timed out. Please try again.', 408);
+    } catch (e) {
+      print('API Client Upload Error: $e');
+      throw ApiException('Upload failed: $e');
+    }
+  }
+
+  /// PUT request
+  Future<Map<String, dynamic>> put(
+    String path, {
+    Map<String, dynamic>? body,
+    bool requiresAuth = true,
+  }) async {
+    try {
+      final url = Uri.parse('$baseUrl$path');
+      final headers = await _getHeaders(includeAuth: requiresAuth);
+
+      final response = await http.put(
+        url,
+        headers: headers,
+        body: body != null ? json.encode(body) : null,
+      ).timeout(const Duration(seconds: 60));
+
+      return _handleResponse(response);
+    } on SocketException {
+      throw NetworkException('No internet connection');
+    } on TimeoutException {
+      throw ApiException('Request timed out', 408);
+    } catch (e) {
+      throw ApiException('Request failed: $e');
+    }
+  }
+
+  /// DELETE request
+  Future<Map<String, dynamic>> delete(
+    String path, {
+    bool requiresAuth = true,
+  }) async {
+    try {
+      final url = Uri.parse('$baseUrl$path');
+      final headers = await _getHeaders(includeAuth: requiresAuth);
+
+      final response = await http.delete(
+        url,
+        headers: headers,
+      ).timeout(const Duration(seconds: 60));
+
+      return _handleResponse(response);
+    } on SocketException {
+      throw NetworkException('No internet connection');
+    } on TimeoutException {
+      throw ApiException('Request timed out', 408);
+    } catch (e) {
+      throw ApiException('Request failed: $e');
+    }
+  }
+
+  /// Handle HTTP response
+  Map<String, dynamic> _handleResponse(http.Response response) {
+    final statusCode = response.statusCode;
+    
+    if (statusCode >= 200 && statusCode < 300) {
+      if (response.body.isEmpty) {
+        return {};
+      }
+      return json.decode(response.body) as Map<String, dynamic>;
+    }
+
+    // Handle errors
+    String errorMessage = 'Request failed';
+    try {
+      final errorBody = json.decode(response.body) as Map<String, dynamic>;
+      errorMessage = (errorBody['message'] as List?)?.join(', ') ??
+          errorBody['message']?.toString() ??
+          errorMessage;
+    } catch (_) {
+      errorMessage = response.body.isNotEmpty ? response.body : errorMessage;
+    }
+
+    if (statusCode == 401) {
+      throw UnauthorizedException(errorMessage);
+    } else if (statusCode >= 500) {
+      throw ServerException(errorMessage);
+    } else {
+      throw ApiException(errorMessage, statusCode);
+    }
+  }
+}

@@ -21,10 +21,11 @@ class AppState extends ChangeNotifier {
   bool get isCaregiver => _currentUser?.role == UserRole.caregiver;
 
   // Authentication
-  void login(String phoneNumber, UserRole role) {
+  void login(String phoneNumber, UserRole role, {String? email}) {
     _currentUser = User(
       id: DateTime.now().millisecondsSinceEpoch.toString(),
       name: role == UserRole.patient ? 'Bapak Ahmad' : 'Ibu Siti',
+      email: email ?? 'user@pulangsehat.com',
       phoneNumber: phoneNumber,
       role: role,
     );

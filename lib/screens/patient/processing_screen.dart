@@ -1,5 +1,10 @@
+import 'dart:io';
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 import '../../core/theme.dart';
+import '../../services/medication_service.dart';
+import '../../providers/auth_provider.dart';
+import '../../models/medication_model.dart';
 
 class ProcessingScreen extends StatefulWidget {
   const ProcessingScreen({super.key});
@@ -8,48 +13,96 @@ class ProcessingScreen extends StatefulWidget {
   State<ProcessingScreen> createState() => _ProcessingScreenState();
 }
 
-class _ProcessingScreenState extends State<ProcessingScreen>
-    with SingleTickerProviderStateMixin {
+class _ProcessingScreenState extends State<ProcessingScreen> with SingleTickerProviderStateMixin {
   late AnimationController _controller;
-  late Animation<double> _scaleAnimation;
-  int _step = 0;
-  final List<String> _steps = [
-    'Menganalisis gambar...',
-    'AI sedang membaca resep...',
-    'Mengekstrak informasi obat...',
-    'Menyiapkan jadwal...',
-  ];
+  final MedicationService _medicationService = MedicationService();
+  bool _isProcessing = true;
+  String _statusText = "AI sedang membaca resep...";
 
   @override
   void initState() {
     super.initState();
     _controller = AnimationController(
-      duration: const Duration(milliseconds: 1000),
       vsync: this,
-    )..repeat(reverse: true);
+      duration: const Duration(seconds: 2),
+    )..repeat();
 
-    _scaleAnimation = Tween<double>(begin: 0.8, end: 1.2).animate(
-      CurvedAnimation(parent: _controller, curve: Curves.easeInOut),
-    );
-
-    // Cycle through steps
-    _cycleSteps();
+    // Start processing after build
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      print("ProcessingScreen: Initialized");
+      final args = ModalRoute.of(context)?.settings.arguments;
+      print("ProcessingScreen: Args type: ${args.runtimeType}");
+      print("ProcessingScreen: Args: $args");
+      
+      if (args is Map<String, dynamic>) { // Removed '&& args['image'] is File' check for debugging
+         if (args['image'] is File) {
+             print("ProcessingScreen: Image is valid File");
+             _processImage(args['image'] as File, args['patientProfileId'] as String?);
+         } else {
+             print("ProcessingScreen: Image argument is NOT a File. It is ${args['image'].runtimeType}");
+             ScaffoldMessenger.of(context).showSnackBar(
+               SnackBar(content: Text('Error: Gambar tidak valid (${args['image'].runtimeType})')),
+             );
+             Navigator.pop(context);
+         }
+      } else {
+        print("ProcessingScreen: Args invalid");
+        // Handle missing arguments: Show message and go back
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Gagal memuat gambar (Argumen tidak valid).')),
+        );
+        Navigator.pop(context);
+      }
+    });
   }
 
-  void _cycleSteps() async {
-    for (int i = 0; i < _steps.length; i++) {
-      await Future.delayed(const Duration(milliseconds: 600));
-      if (mounted) {
-        setState(() {
-          _step = i;
-        });
+  Future<void> _processImage(File image, String? passedPatientId) async {
+    try {
+      // Logic: Use passed ID (Caregiver flow) -> Fallback to Auth ID (Patient flow)
+      String? patientProfileId = passedPatientId;
+      
+      if (patientProfileId == null) {
+         final authProvider = Provider.of<AuthProvider>(context, listen: false);
+         patientProfileId = authProvider.currentUser?.patientProfileId;
       }
-    }
-    
-    // Navigate after processing
-    await Future.delayed(const Duration(milliseconds: 400));
-    if (mounted) {
-      Navigator.pushReplacementNamed(context, '/validation');
+
+      if (patientProfileId == null) {
+        throw Exception('Profil pasien tidak ditemukan. Silakan login ulang.');
+      }
+
+      final result = await _medicationService.scanMedication(image, patientProfileId);
+      // result is ScanResponseModel
+
+      if (!mounted) return;
+
+      Navigator.pushReplacementNamed(
+        context,
+        '/scan-result', // Navigate to new list screen
+        arguments: {
+          'medications': result.medications, // List<ScanMedicationItem>
+          'patientProfileId': result.patientProfileId,
+          'imageUrl': result.imageUrl,
+          'ocrRawData': null,
+        },
+      );
+    } catch (e, stackTrace) {
+      if (!mounted) return;
+      print('Processing Error: $e');
+      print('Stack Trace: $stackTrace');
+      
+      String errorMessage = "Gagal memproses gambar:\n$e";
+      
+      // Better user message for timeouts or overload
+      if (e.toString().contains("408") || e.toString().contains("timed out")) {
+        errorMessage = "Waktu habis. Koneksi internet mungkin lambat atau server sedang sibuk.\n\nSilakan coba ambil gambar yang lebih jelas atau coba lagi nanti.";
+      } else if (e.toString().contains("Service Unavailable") || e.toString().contains("could not process")) {
+        errorMessage = "Sistem sedang sibuk. Mohon upload ulang gambar atau gunakan gambar lain.";
+      }
+
+      setState(() {
+        _isProcessing = false;
+        _statusText = errorMessage;
+      });
     }
   }
 
@@ -62,61 +115,60 @@ class _ProcessingScreenState extends State<ProcessingScreen>
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      backgroundColor: AppColors.background,
+      backgroundColor: AppColors.primary,
       body: Center(
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            // Animated Icon
-            ScaleTransition(
-              scale: _scaleAnimation,
-              child: Container(
-                width: 120,
-                height: 120,
-                decoration: const BoxDecoration(
-                  color: AppColors.lightSurface,
-                  shape: BoxShape.circle,
+            if (_isProcessing)
+              RotationTransition(
+                turns: _controller,
+                child: Container(
+                  width: 80,
+                  height: 80,
+                  padding: const EdgeInsets.all(16),
+                  decoration: BoxDecoration(
+                    color: Colors.white.withOpacity(0.2),
+                    shape: BoxShape.circle,
+                  ),
+                  child: const Icon(
+                    Icons.auto_awesome,
+                    color: Colors.white,
+                    size: 40,
+                  ),
                 ),
-                child: const Icon(
-                  Icons.document_scanner_rounded,
-                  size: 60,
-                  color: AppColors.primary,
-                ),
+              )
+            else
+              const Icon(
+                Icons.error_outline,
+                color: Colors.white,
+                size: 80,
               ),
-            ),
-            const SizedBox(height: 48),
             
-            // Loading Indicator
-            SizedBox(
-              width: 200,
-              child: LinearProgressIndicator(
-                value: (_step + 1) / _steps.length,
-                backgroundColor: AppColors.lightSurface,
-                valueColor: const AlwaysStoppedAnimation<Color>(AppColors.primary),
-                minHeight: 8,
-                borderRadius: BorderRadius.circular(4),
-              ),
-            ),
-            const SizedBox(height: 24),
+            const SizedBox(height: 32),
             
-            // Status Text
-            AnimatedSwitcher(
-              duration: const Duration(milliseconds: 300),
-              child: Text(
-                _steps[_step],
-                key: ValueKey(_step),
-                style: Theme.of(context).textTheme.titleMedium?.copyWith(
-                  color: AppColors.darkAccent,
-                ),
-              ),
-            ),
-            const SizedBox(height: 8),
             Text(
-              'Mohon tunggu sebentar',
-              style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                color: AppColors.textSecondary,
+              _statusText,
+              textAlign: TextAlign.center,
+              style: const TextStyle(
+                color: Colors.white,
+                fontSize: 18,
+                fontWeight: FontWeight.w600,
               ),
             ),
+            
+            if (!_isProcessing)
+              Padding(
+                padding: const EdgeInsets.only(top: 24),
+                child: ElevatedButton(
+                  onPressed: () => Navigator.pop(context),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: Colors.white,
+                    foregroundColor: AppColors.primary,
+                  ),
+                  child: const Text('Upload Ulang / Coba Lagi'),
+                ),
+              ),
           ],
         ),
       ),

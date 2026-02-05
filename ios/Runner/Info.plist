@@ -45,5 +45,18 @@
 	<true/>
 	<key>UIApplicationSupportsIndirectInputEvents</key>
 	<true/>
+	<key>NSCameraUsageDescription</key>
+	<string>Membutuhkan akses kamera untuk memindai obat.</string>
+	<key>NSPhotoLibraryUsageDescription</key>
+	<string>Membutuhkan akses galeri untuk memilih foto obat.</string>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Membutuhkan akses mikrofon.</string>
+	<key>NSAppTransportSecurity</key>
+	<dict>
+		<key>NSAllowsArbitraryLoads</key>
+		<true/>
+	</dict>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>Membutuhkan akses untuk menyimpan foto.</string>
 </dict>
 </plist>
