@@ -8,6 +8,7 @@ import 'core/theme.dart';
 // Providers
 import 'providers/app_state.dart';
 import 'providers/auth_provider.dart';
+import 'providers/consultation_provider.dart';
 
 // Models
 import 'models/medication.dart';
@@ -28,6 +29,9 @@ import 'screens/notification_list_screen.dart';
 
 // Screens - Report
 import 'screens/report/pdf_preview_screen.dart';
+
+// Screens - Chat
+import 'screens/chat/consultation_screen.dart';
 
 // Navigation
 import 'widgets/patient_navigation.dart';
@@ -61,6 +65,7 @@ class PulangSehatApp extends StatelessWidget {
       providers: [
         ChangeNotifierProvider(create: (context) => AppState()),
         ChangeNotifierProvider(create: (context) => AuthProvider()),
+        ChangeNotifierProvider(create: (context) => ConsultationProvider()),
       ],
       child: KioskWrapper( // Verify Wrapper is used
         child: MaterialApp(
@@ -126,6 +131,10 @@ class PulangSehatApp extends StatelessWidget {
               case '/notifications':
                 return MaterialPageRoute(
                   builder: (_) => const NotificationListScreen(),
+                );
+              case '/consultation':
+                return MaterialPageRoute(
+                  builder: (_) => const ConsultationScreen(),
                 );
               default:
                 return MaterialPageRoute(

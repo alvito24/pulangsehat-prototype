@@ -161,6 +161,13 @@ class _PatientHomeScreenState extends State<PatientHomeScreen> {
         automaticallyImplyLeading: false,
         actions: [
           IconButton(
+            icon: const Icon(Icons.chat_bubble_outline),
+            tooltip: 'Konsultasi Kesehatan',
+            onPressed: () {
+              Navigator.pushNamed(context, '/consultation');
+            },
+          ),
+          IconButton(
             icon: const Icon(Icons.link),
             tooltip: 'Pair Device',
             onPressed: _showPairingDialog,

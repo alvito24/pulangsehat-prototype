@@ -27,9 +27,24 @@ class NotificationService {
 
   final _scheduleUpdateController = StreamController<dynamic>.broadcast();
   Stream<dynamic> get scheduleUpdates => _scheduleUpdateController.stream;
+  
+  // Expose socket for consultation feature
+  IO.Socket? get socket => _isInitialized ? _socket : null;
 
   Future<void> init() async {
-    if (_isInitialized) return;
+    if (_isInitialized) {
+      debugPrint('[NotificationService] Already initialized, checking socket status...');
+      if (_socket.connected) {
+        debugPrint('[NotificationService] Socket is connected');
+        return;
+      } else {
+        debugPrint('[NotificationService] Socket disconnected, reconnecting...');
+        _socket.connect();
+        return;
+      }
+    }
+    
+    debugPrint('[NotificationService] Starting initialization...');
     
     // Refresh initial count
     refreshUnreadCount();
@@ -73,28 +88,42 @@ class NotificationService {
 
     // 2. Initialize Socket
     final token = await SecureStorage().getToken();
-    if (token == null) return;
+    if (token == null) {
+      debugPrint('[NotificationService] ERROR: No token found');
+      throw Exception('Authentication token not found');
+    }
+    
+    debugPrint('[NotificationService] Token found, creating socket...');
+    debugPrint('[NotificationService] Connecting to: ${EnvConfig.baseUrl}');
 
     _socket = IO.io(EnvConfig.baseUrl, IO.OptionBuilder()
       .setTransports(['websocket'])
       .setAuth({'token': token})
       .disableAutoConnect()
+      .setTimeout(10000) // 10 second timeout
+      .setReconnectionDelay(2000)
+      .setReconnectionDelayMax(5000)
+      .enableAutoConnect()
       .build()
     );
 
-    _socket.connect();
-
+    // Setup event listeners before connecting
     _socket.onConnect((_) {
-      print('WebSocket Connected');
+      debugPrint('[NotificationService] ✅ WebSocket Connected');
       checkReminders();
     });
 
-    // Poll every 10 seconds
-    _timer = Timer.periodic(const Duration(seconds: 10), (timer) {
-        checkReminders();
+    _socket.onDisconnect((reason) {
+      debugPrint('[NotificationService] ❌ WebSocket Disconnected: $reason');
     });
-
-    _socket.onDisconnect((_) => print('WebSocket Disconnected'));
+    
+    _socket.onConnectError((error) {
+      debugPrint('[NotificationService] ❌ Connection Error: $error');
+    });
+    
+    _socket.onError((error) {
+      debugPrint('[NotificationService] ❌ Socket Error: $error');
+    });
     
     _socket.on('reminder', (data) {
       print('Reminder received: $data');
@@ -111,7 +140,52 @@ class NotificationService {
       _scheduleUpdateController.add(data);
     });
 
+    // Connect socket
+    debugPrint('[NotificationService] Calling socket.connect()...');
+    _socket.connect();
+    
+    // Wait for connection with timeout
+    final completer = Completer<void>();
+    Timer? timeoutTimer;
+    
+    void onConnected(_) {
+      if (!completer.isCompleted) {
+        timeoutTimer?.cancel();
+        completer.complete();
+      }
+    }
+    
+    void onError(dynamic error) {
+      if (!completer.isCompleted) {
+        timeoutTimer?.cancel();
+        completer.completeError('Connection failed: $error');
+      }
+    }
+    
+    _socket.once('connect', onConnected);
+    _socket.once('connect_error', onError);
+    
+    timeoutTimer = Timer(const Duration(seconds: 10), () {
+      if (!completer.isCompleted) {
+        completer.completeError('Connection timeout');
+      }
+    });
+    
+    try {
+      await completer.future;
+      debugPrint('[NotificationService] Socket connected successfully!');
+    } catch (e) {
+      debugPrint('[NotificationService] Failed to connect: $e');
+      throw Exception('Failed to connect to server: $e');
+    }
+
+    // Poll every 10 seconds
+    _timer = Timer.periodic(const Duration(seconds: 10), (timer) {
+        checkReminders();
+    });
+
     _isInitialized = true;
+    debugPrint('[NotificationService] Initialization complete!');
   }
 
   void checkReminders() {
