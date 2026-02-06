@@ -2,9 +2,11 @@ import 'package:flutter/material.dart';
 import '../../core/theme.dart';
 import '../../services/user_service.dart';
 import '../../services/medication_service.dart';
+import '../../services/api_notification_service.dart';
 import '../../core/config/env_config.dart';
 import '../../models/dashboard_model.dart'; // Import models
 import 'medication_detail_screen.dart';
+import 'patient_health_status_screen.dart';
 
 class CaregiverHomeScreen extends StatefulWidget {
   const CaregiverHomeScreen({super.key});
@@ -16,6 +18,7 @@ class CaregiverHomeScreen extends StatefulWidget {
 class _CaregiverHomeScreenState extends State<CaregiverHomeScreen> {
   final MedicationService _medicationService = MedicationService();
   final UserService _userService = UserService();
+  final ApiNotificationService _notificationService = ApiNotificationService();
   
   bool _isLoading = true;
   List<ScheduleItem> _upcomingSchedules = [];
@@ -144,22 +147,16 @@ class _CaregiverHomeScreenState extends State<CaregiverHomeScreen> {
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Row(
-                mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                children: [
-                   Container(
-                     padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                     decoration: BoxDecoration(
-                       color: Colors.white.withOpacity(0.2),
-                       borderRadius: BorderRadius.circular(8)
-                     ),
-                     child: Text(
-                       timeDisplay, 
-                       style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 13) // Smaller font to fit
-                    ),
-                   ),
-                   Icon(Icons.notifications_active, color: Colors.white.withOpacity(0.8), size: 18),
-                ],
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                decoration: BoxDecoration(
+                  color: Colors.white.withOpacity(0.2),
+                  borderRadius: BorderRadius.circular(8)
+                ),
+                child: Text(
+                  timeDisplay, 
+                  style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold, fontSize: 13)
+                ),
               ),
               const Spacer(),
               Text(
@@ -196,6 +193,47 @@ class _CaregiverHomeScreenState extends State<CaregiverHomeScreen> {
         title: Text(data.name, style: const TextStyle(fontWeight: FontWeight.bold)),
         subtitle: Text('${data.schedules.length} Jadwal • ${data.medications.length} Obat'),
         children: [
+           // Action Buttons
+           Padding(
+             padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+             child: Row(
+               children: [
+                 Expanded(
+                   child: ElevatedButton.icon(
+                     onPressed: () {
+                       Navigator.push(
+                         context,
+                         MaterialPageRoute(
+                           builder: (_) => PatientHealthStatusScreen(
+                             patientUserId: data.userId,
+                             patientName: data.name,
+                           ),
+                         ),
+                       );
+                     },
+                     icon: const Icon(Icons.health_and_safety, size: 18),
+                     label: const Text('Status Kesehatan'),
+                     style: ElevatedButton.styleFrom(
+                       padding: const EdgeInsets.symmetric(vertical: 12),
+                       backgroundColor: AppColors.primary,
+                       foregroundColor: Colors.white,
+                     ),
+                   ),
+                 ),
+                 const SizedBox(width: 8),
+                 ElevatedButton(
+                   onPressed: () => _showSendReminderDialog(data.userId, data.name),
+                   style: ElevatedButton.styleFrom(
+                     padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                     backgroundColor: Colors.orange,
+                     foregroundColor: Colors.white,
+                   ),
+                   child: const Icon(Icons.notifications_active, size: 20),
+                 ),
+               ],
+             ),
+           ),
+           const Divider(),
            ...data.schedules.map((schedule) {
              String timeDisplay = schedule.timeOfDay;
              if (schedule.timeWindowStart.isNotEmpty && schedule.timeWindowEnd.isNotEmpty) {
@@ -208,7 +246,6 @@ class _CaregiverHomeScreenState extends State<CaregiverHomeScreen> {
                leading: const Icon(Icons.access_time, size: 16, color: Colors.grey),
                title: Text('$timeDisplay - ${schedule.medicationName}'),
                subtitle: Text('${schedule.dosage} • ${schedule.timingRelation}'),
-               trailing: const Icon(Icons.chevron_right, size: 16, color: Colors.grey),
              );
            }),
            if (data.medications.isNotEmpty) ...[
@@ -354,6 +391,261 @@ class _CaregiverHomeScreenState extends State<CaregiverHomeScreen> {
         ),
         Text(label, style: const TextStyle(fontSize: 12, color: Colors.grey)),
       ],
+    );
+  }
+
+  void _showSendReminderDialog(String patientUserId, String patientName) async {
+    final TextEditingController messageController = TextEditingController();
+    String reminderType = 'general'; // 'general' or 'medication'
+    String? selectedScheduleId;
+    List<dynamic> missedSchedules = [];
+    bool isLoadingMissed = false;
+
+    // Fetch missed schedules for medication option
+    Future<void> fetchMissedSchedules(StateSetter setState) async {
+      setState(() => isLoadingMissed = true);
+      try {
+        final healthStatus = await _userService.getPatientHealthStatus(patientUserId);
+        setState(() {
+          missedSchedules = healthStatus.missedSchedules;
+          isLoadingMissed = false;
+        });
+      } catch (e) {
+        print('Error fetching missed schedules: $e');
+        setState(() => isLoadingMissed = false);
+      }
+    }
+
+    showDialog(
+      context: context,
+      builder: (BuildContext dialogContext) {
+        return StatefulBuilder(
+          builder: (context, setState) {
+            return AlertDialog(
+              title: const Text('Kirim Pengingat'),
+              content: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      'Kirim pengingat ke $patientName',
+                      style: TextStyle(
+                        fontSize: 14,
+                        color: Colors.grey[600],
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    
+                    // Reminder type selection
+                    SegmentedButton<String>(
+                      segments: const [
+                        ButtonSegment(
+                          value: 'general',
+                          label: Text('Umum'),
+                          icon: Icon(Icons.notifications, size: 16),
+                        ),
+                        ButtonSegment(
+                          value: 'medication',
+                          label: Text('Obat Terlewat'),
+                          icon: Icon(Icons.medication, size: 16),
+                        ),
+                      ],
+                      selected: {reminderType},
+                      onSelectionChanged: (Set<String> newSelection) {
+                        setState(() {
+                          reminderType = newSelection.first;
+                          selectedScheduleId = null;
+                          if (reminderType == 'medication' && missedSchedules.isEmpty && !isLoadingMissed) {
+                            fetchMissedSchedules(setState);
+                          }
+                        });
+                      },
+                    ),
+                    const SizedBox(height: 16),
+                    
+                    // Show missed medications if medication type is selected
+                    if (reminderType == 'medication') ...[
+                      if (isLoadingMissed) ...[
+                        const Center(
+                          child: Padding(
+                            padding: EdgeInsets.all(16.0),
+                            child: CircularProgressIndicator(),
+                          ),
+                        ),
+                      ] else if (missedSchedules.isEmpty) ...[
+                        Container(
+                          padding: const EdgeInsets.all(16),
+                          decoration: BoxDecoration(
+                            color: Colors.green.shade50,
+                            borderRadius: BorderRadius.circular(8),
+                            border: Border.all(color: Colors.green.shade200),
+                          ),
+                          child: Row(
+                            children: [
+                              Icon(Icons.check_circle, color: Colors.green.shade700),
+                              const SizedBox(width: 12),
+                              Expanded(
+                                child: Text(
+                                  'Tidak ada obat terlewat hari ini',
+                                  style: TextStyle(color: Colors.green.shade700),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ] else ...[
+                        const Text(
+                          'Pilih obat yang terlewat:',
+                          style: TextStyle(
+                            fontSize: 14,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                        const SizedBox(height: 8),
+                        Container(
+                          decoration: BoxDecoration(
+                            border: Border.all(color: Colors.grey[300]!),
+                            borderRadius: BorderRadius.circular(8),
+                          ),
+                          child: Column(
+                            children: missedSchedules.map((schedule) {
+                              return RadioListTile<String>(
+                                dense: true,
+                                title: Text(schedule.medicationName),
+                                subtitle: Text(
+                                  '${schedule.dosage} • ${schedule.scheduledTime}',
+                                  style: const TextStyle(fontSize: 12),
+                                ),
+                                value: schedule.scheduleId,
+                                groupValue: selectedScheduleId,
+                                onChanged: (value) {
+                                  setState(() {
+                                    selectedScheduleId = value;
+                                  });
+                                },
+                              );
+                            }).toList(),
+                          ),
+                        ),
+                      ],
+                      const SizedBox(height: 16),
+                    ],
+                    
+                    // Custom message field
+                    TextField(
+                      controller: messageController,
+                      decoration: InputDecoration(
+                        labelText: 'Pesan (opsional)',
+                        hintText: reminderType == 'medication' 
+                            ? 'Contoh: Jangan lupa minum obat ya!'
+                            : 'Contoh: Sudah waktunya minum obat',
+                        border: const OutlineInputBorder(),
+                        helperText: 'Kosongkan untuk menggunakan pesan default',
+                        helperMaxLines: 2,
+                      ),
+                      maxLines: 3,
+                      maxLength: 200,
+                    ),
+                  ],
+                ),
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.of(dialogContext).pop(),
+                  child: const Text('Batal'),
+                ),
+                FilledButton.icon(
+                  onPressed: () async {
+                    // Validate medication type selection
+                    if (reminderType == 'medication' && missedSchedules.isNotEmpty && selectedScheduleId == null) {
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content: Text('Pilih obat yang terlewat terlebih dahulu'),
+                          backgroundColor: Colors.orange,
+                        ),
+                      );
+                      return;
+                    }
+
+                    Navigator.of(dialogContext).pop();
+                
+                // Show loading
+                ScaffoldMessenger.of(context).showSnackBar(
+                  const SnackBar(
+                    content: Row(
+                      children: [
+                        SizedBox(
+                          width: 20,
+                          height: 20,
+                          child: CircularProgressIndicator(
+                            strokeWidth: 2,
+                            valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                          ),
+                        ),
+                        SizedBox(width: 16),
+                        Text('Mengirim pengingat...'),
+                      ],
+                    ),
+                    duration: Duration(seconds: 2),
+                  ),
+                );
+
+                try {
+                  await _notificationService.sendManualReminder(
+                    patientUserId: patientUserId,
+                    message: messageController.text.trim().isEmpty 
+                        ? null 
+                        : messageController.text.trim(),
+                    scheduleId: reminderType == 'medication' ? selectedScheduleId : null,
+                  );
+
+                  if (mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Row(
+                          children: [
+                            const Icon(Icons.check_circle, color: Colors.white),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Text('Pengingat berhasil dikirim ke $patientName'),
+                            ),
+                          ],
+                        ),
+                        backgroundColor: Colors.green,
+                        behavior: SnackBarBehavior.floating,
+                      ),
+                    );
+                  }
+                } catch (e) {
+                  if (mounted) {
+                    ScaffoldMessenger.of(context).showSnackBar(
+                      SnackBar(
+                        content: Row(
+                          children: [
+                            const Icon(Icons.error, color: Colors.white),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Text('Gagal mengirim pengingat: ${e.toString()}'),
+                            ),
+                          ],
+                        ),
+                        backgroundColor: Colors.red,
+                        behavior: SnackBarBehavior.floating,
+                        duration: const Duration(seconds: 4),
+                      ),
+                    );
+                  }
+                }
+              },
+              icon: const Icon(Icons.send),
+              label: const Text('Kirim'),
+            ),
+          ],
+        );
+      },
+    );
+    },
     );
   }
 }

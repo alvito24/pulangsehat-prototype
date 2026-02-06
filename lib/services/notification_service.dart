@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart' as fln;
 import 'package:socket_io_client/socket_io_client.dart' as IO;
+import 'package:http/http.dart' as http;
 import '../core/config/env_config.dart';
 import '../services/storage/secure_storage.dart';
 import '../services/api_notification_service.dart';
@@ -27,6 +28,9 @@ class NotificationService {
 
   final _scheduleUpdateController = StreamController<dynamic>.broadcast();
   Stream<dynamic> get scheduleUpdates => _scheduleUpdateController.stream;
+  
+  // Track shown manual reminders to prevent duplicates
+  final Set<String> _shownManualReminders = {};
   
   // Expose socket for consultation feature
   IO.Socket? get socket => _isInitialized ? _socket : null;
@@ -132,6 +136,35 @@ class NotificationService {
       _triggerCriticalAlert(data);
       
       _showNotification(data);
+      unreadCount.value++;
+    });
+
+    _socket.on('manual_reminder', (data) {
+      print('Manual reminder received from caregiver: $data');
+      
+      // Check if this reminder was already shown
+      final reminderId = data['id']?.toString() ?? '';
+      if (reminderId.isEmpty || _shownManualReminders.contains(reminderId)) {
+        print('Manual reminder already shown or invalid ID, skipping...');
+        return;
+      }
+      
+      // Mark as shown
+      _shownManualReminders.add(reminderId);
+      
+      // Clean up old entries (keep only last 50)
+      if (_shownManualReminders.length > 50) {
+        final toRemove = _shownManualReminders.length - 50;
+        _shownManualReminders.removeAll(_shownManualReminders.take(toRemove));
+      }
+      
+      // Show notification
+      _showManualReminderNotification(data);
+      
+      // If app is in foreground, show dialog
+      _showManualReminderDialog(data);
+      
+      // Increment unread count
       unreadCount.value++;
     });
 
@@ -246,6 +279,223 @@ class NotificationService {
       details,
       payload: data['scheduleId'],
     );
+  }
+
+  Future<void> _showManualReminderNotification(Map<dynamic, dynamic> data) async {
+    const androidDetails = fln.AndroidNotificationDetails(
+      'manual_reminders',
+      'Manual Reminders from Caregiver',
+      importance: fln.Importance.max,
+      priority: fln.Priority.high,
+      fullScreenIntent: true,
+      category: fln.AndroidNotificationCategory.alarm,
+      visibility: fln.NotificationVisibility.public,
+      audioAttributesUsage: fln.AudioAttributesUsage.alarm,
+    );
+    const iosDetails = fln.DarwinNotificationDetails(
+      presentAlert: true,
+      presentBadge: true,
+      presentSound: true,
+      interruptionLevel: fln.InterruptionLevel.critical,
+    );
+    const details = fln.NotificationDetails(android: androidDetails, iOS: iosDetails);
+
+    await _localNotifications.show(
+      data['id'].hashCode,
+      data['title'] ?? '🔔 Pengingat dari Caregiver',
+      data['body'] ?? 'Jangan lupa minum obat ya!',
+      details,
+      payload: data['id'],
+    );
+  }
+
+  void _showManualReminderDialog(Map<dynamic, dynamic> data) {
+    // Check if navigator is available
+    if (APP_NAVIGATOR_KEY.currentState != null && APP_NAVIGATOR_KEY.currentContext != null) {
+      try {
+        final context = APP_NAVIGATOR_KEY.currentContext!;
+        
+        showDialog(
+          context: context,
+          barrierDismissible: false,
+          builder: (BuildContext dialogContext) {
+            return AlertDialog(
+              title: Row(
+                children: [
+                  const Icon(Icons.notifications_active, color: Colors.orange, size: 28),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(
+                      data['title'] ?? '🔔 Pengingat dari Caregiver',
+                      style: const TextStyle(fontSize: 18),
+                    ),
+                  ),
+                ],
+              ),
+              content: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    data['body'] ?? 'Jangan lupa minum obat ya!',
+                    style: const TextStyle(fontSize: 16),
+                  ),
+                  const SizedBox(height: 12),
+                  if (data['data'] != null && data['data']['caregiverName'] != null) ...[
+                    const Divider(),
+                    Row(
+                      children: [
+                        const Icon(Icons.person, size: 16, color: Colors.grey),
+                        const SizedBox(width: 8),
+                        Text(
+                          'Dari: ${data['data']['caregiverName']}',
+                          style: const TextStyle(
+                            fontSize: 14,
+                            color: Colors.grey,
+                            fontStyle: FontStyle.italic,
+                          ),
+                        ),
+                      ],
+                    ),
+                  ],
+                  // Show medication info if available
+                  if (data['data'] != null && data['data']['medicationName'] != null) ...[
+                    const SizedBox(height: 12),
+                    Container(
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: Colors.orange.shade50,
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(color: Colors.orange.shade200),
+                      ),
+                      child: Row(
+                        children: [
+                          Icon(Icons.medication, color: Colors.orange.shade700, size: 20),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              data['data']['medicationName'],
+                              style: TextStyle(
+                                fontWeight: FontWeight.bold,
+                                color: Colors.orange.shade900,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                ],
+              ),
+              actions: [
+                // If this is a medication reminder with scheduleId, show action buttons
+                if (data['data'] != null && data['data']['scheduleId'] != null) ...[
+                  TextButton.icon(
+                    onPressed: () async {
+                      Navigator.of(dialogContext).pop();
+                      // Mark as skipped - no action needed, already skipped
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content: Text('Obat tetap dilewati'),
+                          backgroundColor: Colors.grey,
+                        ),
+                      );
+                    },
+                    icon: const Icon(Icons.close),
+                    label: const Text('Lewati'),
+                    style: TextButton.styleFrom(
+                      foregroundColor: Colors.grey,
+                    ),
+                  ),
+                  FilledButton.icon(
+                    onPressed: () async {
+                      Navigator.of(dialogContext).pop();
+                      
+                      // Show loading
+                      ScaffoldMessenger.of(context).showSnackBar(
+                        const SnackBar(
+                          content: Row(
+                            children: [
+                              SizedBox(
+                                width: 20,
+                                height: 20,
+                                child: CircularProgressIndicator(
+                                  strokeWidth: 2,
+                                  valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                                ),
+                              ),
+                              SizedBox(width: 16),
+                              Text('Menyimpan...'),
+                            ],
+                          ),
+                          duration: Duration(seconds: 2),
+                        ),
+                      );
+                      
+                      try {
+                        // Update schedule status to completed
+                        final storage = SecureStorage();
+                        final token = await storage.getToken();
+                        
+                        if (token != null) {
+                          final response = await http.put(
+                            Uri.parse('${EnvConfig.baseUrl}/medications/schedules/${data['data']['scheduleId']}/complete'),
+                            headers: {
+                              'Authorization': 'Bearer $token',
+                              'Content-Type': 'application/json',
+                            },
+                          );
+                          
+                          if (response.statusCode == 200) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              const SnackBar(
+                                content: Row(
+                                  children: [
+                                    Icon(Icons.check_circle, color: Colors.white),
+                                    SizedBox(width: 12),
+                                    Text('Berhasil! Status diperbarui menjadi sudah minum'),
+                                  ],
+                                ),
+                                backgroundColor: Colors.green,
+                              ),
+                            );
+                          } else {
+                            throw Exception('Failed to update status');
+                          }
+                        }
+                      } catch (e) {
+                        ScaffoldMessenger.of(context).showSnackBar(
+                          SnackBar(
+                            content: Text('Gagal memperbarui status: ${e.toString()}'),
+                            backgroundColor: Colors.red,
+                          ),
+                        );
+                      }
+                    },
+                    icon: const Icon(Icons.check_circle),
+                    label: const Text('Sudah Minum'),
+                    style: FilledButton.styleFrom(
+                      backgroundColor: Colors.green,
+                    ),
+                  ),
+                ] else ...[
+                  // General reminder - just close button
+                  FilledButton.icon(
+                    onPressed: () {
+                      Navigator.of(dialogContext).pop();
+                    },
+                    icon: const Icon(Icons.check),
+                    label: const Text('Mengerti'),
+                  ),
+                ],
+              ],
+            );
+          },
+        );
+      } catch (e) {
+        print("Error showing manual reminder dialog: $e");
+      }
+    }
   }
 
   Future<void> cancelAllReminders() async {

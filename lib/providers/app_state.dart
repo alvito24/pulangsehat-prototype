@@ -55,6 +55,11 @@ class AppState extends ChangeNotifier {
     }
   }
 
+  void updateUser(User user) {
+    _currentUser = user;
+    notifyListeners();
+  }
+
   // Medications
   void addMedication(Medication medication) {
     _medications.add(medication);

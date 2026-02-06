@@ -89,4 +89,32 @@ class ApiNotificationService {
       },
     );
   }
+
+  Future<void> sendManualReminder({
+    required String patientUserId,
+    String? message,
+    String? scheduleId,
+  }) async {
+    final token = await _storage.getToken();
+    if (token == null) throw Exception('Not authenticated');
+
+    final body = {
+      'patientUserId': patientUserId,
+      if (message != null) 'message': message,
+      if (scheduleId != null) 'scheduleId': scheduleId,
+    };
+
+    final response = await http.post(
+      Uri.parse('${EnvConfig.baseUrl}/notifications/send-reminder'),
+      headers: {
+        'Authorization': 'Bearer $token',
+        'Content-Type': 'application/json',
+      },
+      body: jsonEncode(body),
+    );
+
+    if (response.statusCode != 200 && response.statusCode != 201) {
+      throw Exception('Failed to send reminder: ${response.statusCode}');
+    }
+  }
 }

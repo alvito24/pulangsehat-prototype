@@ -2,9 +2,51 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../core/theme.dart';
 import '../../providers/app_state.dart';
+import '../../services/storage/secure_storage.dart';
+import 'edit_profile_screen.dart';
+import '../notification_list_screen.dart';
+import '../report/report_screen.dart';
+import '../report/patient_report_screen.dart';
 
-class ProfileScreen extends StatelessWidget {
+class ProfileScreen extends StatefulWidget {
   const ProfileScreen({super.key});
+
+  @override
+  State<ProfileScreen> createState() => _ProfileScreenState();
+}
+
+class _ProfileScreenState extends State<ProfileScreen> {
+  final _storage = SecureStorage();
+  String _userName = 'Pengguna';
+  String _userEmail = '';
+  bool _isLoading = true;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadUserData();
+  }
+
+  Future<void> _loadUserData() async {
+    try {
+      final name = await _storage.getUserName();
+      final email = await _storage.getUserEmail();
+      
+      if (mounted) {
+        setState(() {
+          _userName = name ?? 'Pengguna';
+          _userEmail = email ?? '';
+          _isLoading = false;
+        });
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() {
+          _isLoading = false;
+        });
+      }
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -34,12 +76,21 @@ class ProfileScreen extends StatelessWidget {
                 ),
                 const SizedBox(height: 16),
                 Text(
-                  appState.currentUser?.name ?? 'Pengguna',
+                  _isLoading ? 'Memuat...' : _userName,
                   style: Theme.of(context).textTheme.headlineSmall?.copyWith(
                     color: AppColors.darkAccent,
                   ),
                 ),
-                const SizedBox(height: 4),
+                if (_userEmail.isNotEmpty) ...[
+                  const SizedBox(height: 4),
+                  Text(
+                    _userEmail,
+                    style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                      color: AppColors.textSecondary,
+                    ),
+                  ),
+                ],
+                const SizedBox(height: 8),
                 Container(
                   padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
                   decoration: BoxDecoration(
@@ -61,32 +112,54 @@ class ProfileScreen extends StatelessWidget {
                   context,
                   Icons.person_outline,
                   'Edit Profil',
-                  () {},
+                  () async {
+                    final result = await Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) => const EditProfileScreen(),
+                      ),
+                    );
+                    // Reload user data if profile was updated
+                    if (result == true) {
+                      _loadUserData();
+                    }
+                  },
                 ),
                 _buildMenuItem(
                   context,
                   Icons.notifications_outlined,
                   'Notifikasi',
-                  () {},
+                  () {
+                    Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                        builder: (context) => const NotificationListScreen(),
+                      ),
+                    );
+                  },
                 ),
                 _buildMenuItem(
                   context,
-                  Icons.language_outlined,
-                  'Bahasa',
-                  () {},
-                  trailing: 'Indonesia',
-                ),
-                _buildMenuItem(
-                  context,
-                  Icons.help_outline,
-                  'Bantuan',
-                  () {},
-                ),
-                _buildMenuItem(
-                  context,
-                  Icons.info_outline,
-                  'Tentang Aplikasi',
-                  () {},
+                  Icons.description_outlined,
+                  'Laporan',
+                  () {
+                    // Navigate to appropriate report screen based on user role
+                    if (appState.isCaregiver) {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) => const ReportScreen(),
+                        ),
+                      );
+                    } else {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) => const PatientReportScreen(),
+                        ),
+                      );
+                    }
+                  },
                 ),
                 const SizedBox(height: 24),
                 

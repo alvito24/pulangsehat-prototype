@@ -36,12 +36,13 @@ class AuthProvider extends ChangeNotifier {
         final userId = await _storage.getUserId();
         final email = await _storage.getUserEmail();
         final token = await _storage.getToken();
+        final userName = await _storage.getUserName();
         final patientProfileId = await _storage.getPatientProfileId();
         
         if (userId != null && email != null) {
           _currentUser = User(
             id: userId,
-            name: '', // Will be populated on next API call
+            name: userName ?? '', // Populate name from storage
             email: email,
             role: UserRole.patient, // Default, will be updated
             accessToken: token,
@@ -150,6 +151,7 @@ class AuthProvider extends ChangeNotifier {
     await _storage.saveUserData(
       userId: response.user.id,
       email: response.user.email,
+      userName: response.user.name,
       patientProfileId: response.user.patientProfileId,
     );
 

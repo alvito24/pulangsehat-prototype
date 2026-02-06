@@ -6,6 +6,7 @@ class User {
   final String email;
   final String? phoneNumber;
   final DateTime? dateOfBirth;
+  final String? profileImage;
   final UserRole role;
   final String? patientProfileId;
   final String? accessToken;
@@ -16,6 +17,7 @@ class User {
     required this.email,
     this.phoneNumber,
     this.dateOfBirth,
+    this.profileImage,
     required this.role,
     this.accessToken,
     this.patientProfileId,
@@ -27,6 +29,7 @@ class User {
     String? email,
     String? phoneNumber,
     DateTime? dateOfBirth,
+    String? profileImage,
     UserRole? role,
     String? accessToken,
     String? patientProfileId,
@@ -37,6 +40,7 @@ class User {
       email: email ?? this.email,
       phoneNumber: phoneNumber ?? this.phoneNumber,
       dateOfBirth: dateOfBirth ?? this.dateOfBirth,
+      profileImage: profileImage ?? this.profileImage,
       role: role ?? this.role,
       accessToken: accessToken ?? this.accessToken,
       patientProfileId: patientProfileId ?? this.patientProfileId,
@@ -53,6 +57,7 @@ class User {
       dateOfBirth: json['dateOfBirth'] != null
           ? DateTime.parse(json['dateOfBirth'] as String)
           : null,
+      profileImage: json['profileImage'] as String?,
       role: _parseRole(json['role'] as String),
       patientProfileId: json['patientProfileId'] as String?,
       accessToken: json['accessToken'] as String?,
@@ -67,6 +72,7 @@ class User {
       'email': email,
       'phoneNumber': phoneNumber,
       'dateOfBirth': dateOfBirth?.toIso8601String(),
+      'profileImage': profileImage,
       'role': role.name,
       'patientProfileId': patientProfileId,
     };

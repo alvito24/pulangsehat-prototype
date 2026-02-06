@@ -2,7 +2,7 @@ import 'package:flutter/material.dart';
 import '../core/theme.dart';
 import '../screens/patient/patient_home_screen.dart';
 import '../screens/chat/consultation_screen.dart'; // Changed from chat_screen to consultation_screen
-import '../screens/report/report_screen.dart';
+import '../screens/report/patient_report_screen.dart';
 import '../screens/profile/profile_screen.dart';
 import '../screens/patient/schedule_screen.dart';
 
@@ -20,7 +20,7 @@ class _PatientNavigationState extends State<PatientNavigation> {
     const PatientHomeScreen(),
     const ScheduleScreen(),
     const ConsultationScreen(), // Changed from ChatScreen to ConsultationScreen (real WebSocket)
-    const ReportScreen(),
+    const PatientReportScreen(),
     const ProfileScreen(),
   ];
 

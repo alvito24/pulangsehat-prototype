@@ -83,6 +83,69 @@ class _MedicationDetailScreenState extends State<MedicationDetailScreen> {
     }
   }
 
+  Future<void> _showEditScheduleDialog(ScheduleModel schedule) async {
+    TimeOfDay? startTime = _parseTimeOfDay(schedule.timeWindowStart);
+    TimeOfDay? endTime = _parseTimeOfDay(schedule.timeWindowEnd);
+
+    final result = await showDialog<Map<String, String>>(
+      context: context,
+      builder: (context) => _EditScheduleDialog(
+        medicationName: _medication.name,
+        initialStartTime: startTime ?? TimeOfDay(hour: 8, minute: 0),
+        initialEndTime: endTime ?? TimeOfDay(hour: 9, minute: 0),
+      ),
+    );
+
+    if (result != null && mounted) {
+      await _updateSchedule(schedule.id, result);
+    }
+  }
+
+  TimeOfDay? _parseTimeOfDay(String time) {
+    try {
+      final parts = time.split(':');
+      if (parts.length == 2) {
+        return TimeOfDay(
+          hour: int.parse(parts[0]),
+          minute: int.parse(parts[1]),
+        );
+      }
+    } catch (e) {
+      // Invalid time format
+    }
+    return null;
+  }
+
+  Future<void> _updateSchedule(String scheduleId, Map<String, String> data) async {
+    setState(() => _isLoading = true);
+    
+    try {
+      await _service.updateSchedule(scheduleId, data);
+      
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Jadwal berhasil diperbarui'),
+            backgroundColor: Colors.green,
+          ),
+        );
+        
+        // Pop back to refresh the list
+        Navigator.pop(context, true);
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() => _isLoading = false);
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Gagal memperbarui jadwal: $e'),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     if (_isLoading) {
@@ -162,6 +225,10 @@ class _MedicationDetailScreenState extends State<MedicationDetailScreen> {
                           leading: const Icon(Icons.access_time),
                           title: Text(timeDisplay),
                           subtitle: Text(s.timingRelation),
+                          trailing: IconButton(
+                            icon: const Icon(Icons.edit, size: 20),
+                            onPressed: () => _showEditScheduleDialog(s),
+                          ),
                         ),
                       );
                     }),
@@ -185,6 +252,104 @@ class _MedicationDetailScreenState extends State<MedicationDetailScreen> {
           Text(value, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w500)),
         ],
       ),
+    );
+  }
+}
+
+
+class _EditScheduleDialog extends StatefulWidget {
+  final String medicationName;
+  final TimeOfDay initialStartTime;
+  final TimeOfDay initialEndTime;
+
+  const _EditScheduleDialog({
+    required this.medicationName,
+    required this.initialStartTime,
+    required this.initialEndTime,
+  });
+
+  @override
+  State<_EditScheduleDialog> createState() => _EditScheduleDialogState();
+}
+
+class _EditScheduleDialogState extends State<_EditScheduleDialog> {
+  late TimeOfDay _startTime;
+  late TimeOfDay _endTime;
+
+  @override
+  void initState() {
+    super.initState();
+    _startTime = widget.initialStartTime;
+    _endTime = widget.initialEndTime;
+  }
+
+  String _formatTimeOfDay(TimeOfDay time) {
+    return '${time.hour.toString().padLeft(2, '0')}:${time.minute.toString().padLeft(2, '0')}';
+  }
+
+  Future<void> _selectStartTime() async {
+    final TimeOfDay? picked = await showTimePicker(
+      context: context,
+      initialTime: _startTime,
+    );
+    if (picked != null) {
+      setState(() {
+        _startTime = picked;
+      });
+    }
+  }
+
+  Future<void> _selectEndTime() async {
+    final TimeOfDay? picked = await showTimePicker(
+      context: context,
+      initialTime: _endTime,
+    );
+    if (picked != null) {
+      setState(() {
+        _endTime = picked;
+      });
+    }
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: Text('Edit Jadwal\n${widget.medicationName}'),
+      content: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          ListTile(
+            leading: const Icon(Icons.access_time),
+            title: const Text('Waktu Mulai'),
+            subtitle: Text(_formatTimeOfDay(_startTime)),
+            onTap: _selectStartTime,
+            trailing: const Icon(Icons.edit),
+          ),
+          const SizedBox(height: 8),
+          ListTile(
+            leading: const Icon(Icons.access_time),
+            title: const Text('Waktu Selesai'),
+            subtitle: Text(_formatTimeOfDay(_endTime)),
+            onTap: _selectEndTime,
+            trailing: const Icon(Icons.edit),
+          ),
+        ],
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Batal'),
+        ),
+        ElevatedButton(
+          onPressed: () {
+            Navigator.pop(context, {
+              'timeWindowStart': _formatTimeOfDay(_startTime),
+              'timeWindowEnd': _formatTimeOfDay(_endTime),
+            });
+          },
+          child: const Text('Simpan'),
+        ),
+      ],
     );
   }
 }
