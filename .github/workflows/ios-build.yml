@@ -24,28 +24,30 @@ jobs:
 
       - name: Create .env file
         run: |
+          cd pulangsehat-prototype
           echo "API_BASE_URL=${{ secrets.API_BASE_URL }}" > .env
           echo "WS_BASE_URL=${{ secrets.WS_BASE_URL }}" >> .env
-        working-directory: pulangsehat-prototype
 
       - name: Get dependencies
-        run: flutter pub get
-        working-directory: pulangsehat-prototype
+        run: |
+          cd pulangsehat-prototype
+          flutter pub get
 
       - name: Run tests
-        run: flutter test
-        working-directory: pulangsehat-prototype
+        run: |
+          cd pulangsehat-prototype
+          flutter test
         continue-on-error: true
 
       - name: Install CocoaPods
         run: |
-          cd ios
+          cd pulangsehat-prototype/ios
           pod install
-        working-directory: pulangsehat-prototype
 
       - name: Build iOS (No Codesign)
-        run: flutter build ios --release --no-codesign
-        working-directory: pulangsehat-prototype
+        run: |
+          cd pulangsehat-prototype
+          flutter build ios --release --no-codesign
 
       - name: Upload iOS build artifacts
         uses: actions/upload-artifact@v4
@@ -70,13 +72,14 @@ jobs:
   #
   #     - name: Create .env file
   #       run: |
+  #         cd pulangsehat-prototype
   #         echo "API_BASE_URL=${{ secrets.API_BASE_URL }}" > .env
   #         echo "WS_BASE_URL=${{ secrets.WS_BASE_URL }}" >> .env
-  #       working-directory: pulangsehat-prototype
   #
   #     - name: Get dependencies
-  #       run: flutter pub get
-  #       working-directory: pulangsehat-prototype
+  #       run: |
+  #         cd pulangsehat-prototype
+  #         flutter pub get
   #
   #     - name: Install the Apple certificate and provisioning profile
   #       env:
@@ -103,8 +106,9 @@ jobs:
   #         cp $PP_PATH ~/Library/MobileDevice/Provisioning\ Profiles
   #
   #     - name: Build iOS IPA
-  #       run: flutter build ipa --release --export-options-plist=ios/ExportOptions.plist
-  #       working-directory: pulangsehat-prototype
+  #       run: |
+  #         cd pulangsehat-prototype
+  #         flutter build ipa --release --export-options-plist=ios/ExportOptions.plist
   #
   #     - name: Upload to Firebase App Distribution
   #       uses: wzieba/Firebase-Distribution-Github-Action@v1
