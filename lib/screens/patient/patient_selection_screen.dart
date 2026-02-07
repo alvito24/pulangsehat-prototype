@@ -1,7 +1,9 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import '../../core/theme.dart';
 import 'camera_scan_screen.dart';
 import '../../services/user_service.dart';
+import '../../services/notification_service.dart';
 
 class PatientSelectionScreen extends StatefulWidget {
   const PatientSelectionScreen({super.key});
@@ -12,14 +14,35 @@ class PatientSelectionScreen extends StatefulWidget {
 
 class _PatientSelectionScreenState extends State<PatientSelectionScreen> {
   final UserService _userService = UserService();
+  final NotificationService _notificationService = NotificationService();
   bool _isLoading = true;
   List<Map<String, dynamic>> _patients = [];
   String? _error;
+  StreamSubscription? _patientConnectedSubscription;
 
   @override
   void initState() {
     super.initState();
     _fetchPatients();
+    _setupWebSocketListener();
+  }
+
+  @override
+  void dispose() {
+    _patientConnectedSubscription?.cancel();
+    super.dispose();
+  }
+
+  void _setupWebSocketListener() {
+    // Listen for patient connection events
+    final socket = _notificationService.socket;
+    if (socket != null) {
+      socket.on('patient:connected', (data) {
+        debugPrint('[PatientSelection] Patient connected event received: $data');
+        // Refresh patient list
+        _fetchPatients();
+      });
+    }
   }
 
   Future<void> _fetchPatients() async {

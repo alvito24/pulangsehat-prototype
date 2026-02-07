@@ -107,83 +107,13 @@ class _PatientHomeScreenState extends State<PatientHomeScreen> {
   }
 
   Future<void> _showPairingDialog() async {
-    final TextEditingController codeController = TextEditingController();
+    // Navigate to the new connect to caregiver screen instead of showing old dialog
+    final result = await Navigator.pushNamed(context, '/connect-to-caregiver');
     
-    await showDialog(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: const Text('Hubungkan ke Caregiver'),
-        content: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            const Text('Masukkan kode pairing dari caregiver Anda:'),
-            const SizedBox(height: 16),
-            TextField(
-              controller: codeController,
-              decoration: const InputDecoration(
-                labelText: 'Kode Pairing (6 Karakter)',
-                border: OutlineInputBorder(),
-                counterText: '',
-              ),
-              maxLength: 6,
-              textCapitalization: TextCapitalization.characters,
-            ),
-          ],
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx),
-            child: const Text('Batal'),
-          ),
-          ElevatedButton(
-            onPressed: () async {
-              if (codeController.text.length != 6) return;
-              
-              Navigator.pop(ctx); // Close input dialog
-              
-              // Show loading
-              showDialog(
-                context: context, 
-                barrierDismissible: false,
-                builder: (_) => const Center(child: CircularProgressIndicator())
-              );
-
-              try {
-                await _medicationService.pairDevice(codeController.text);
-                
-                if (!mounted) return;
-                Navigator.pop(context); // Close loading
-                
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('Berhasil terhubung dengan Caregiver!')),
-                );
-                
-                _loadData(); // Reload data after pairing
-
-              } catch (e) {
-                if (!mounted) return;
-                Navigator.pop(context); // Close loading
-                
-                showDialog(
-                  context: context,
-                  builder: (errCtx) => AlertDialog(
-                    title: const Text('Gagal'),
-                    content: Text(e.toString()),
-                    actions: [
-                      TextButton(
-                        onPressed: () => Navigator.pop(errCtx),
-                        child: const Text('OK'),
-                      )
-                    ],
-                  )
-                );
-              }
-            },
-            child: const Text('Hubungkan'),
-          ),
-        ],
-      ),
-    );
+    // Reload data if connection was successful
+    if (result == true) {
+      _loadData();
+    }
   }
 
   @override

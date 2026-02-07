@@ -7,6 +7,7 @@ import '../screens/articles/health_library_screen.dart';
 import '../screens/chat/chat_screen.dart';
 import '../screens/profile/profile_screen.dart';
 import '../services/user_service.dart';
+import '../services/notification_service.dart';
 
 class CaregiverNavigation extends StatefulWidget {
   const CaregiverNavigation({super.key});
@@ -27,13 +28,50 @@ class _CaregiverNavigationState extends State<CaregiverNavigation> {
   ];
 
   @override
+  void initState() {
+    super.initState();
+    _initializeNotificationService();
+  }
+
+  Future<void> _initializeNotificationService() async {
+    try {
+      debugPrint('[CaregiverNavigation] ========================================');
+      debugPrint('[CaregiverNavigation] Initializing NotificationService...');
+      debugPrint('[CaregiverNavigation] Current time: ${DateTime.now()}');
+      
+      await NotificationService().init();
+      
+      final socket = NotificationService().socket;
+      debugPrint('[CaregiverNavigation] Socket status after init:');
+      debugPrint('[CaregiverNavigation]   - Socket exists: ${socket != null}');
+      debugPrint('[CaregiverNavigation]   - Socket connected: ${socket?.connected}');
+      debugPrint('[CaregiverNavigation]   - Socket ID: ${socket?.id}');
+      
+      if (socket != null && socket.connected) {
+        debugPrint('[CaregiverNavigation] ✅ NotificationService initialized successfully');
+      } else {
+        debugPrint('[CaregiverNavigation] ⚠️  NotificationService initialized but socket not connected');
+      }
+      debugPrint('[CaregiverNavigation] ========================================');
+    } catch (e, stackTrace) {
+      debugPrint('[CaregiverNavigation] ========================================');
+      debugPrint('[CaregiverNavigation] ❌ Failed to initialize NotificationService');
+      debugPrint('[CaregiverNavigation] Error: $e');
+      debugPrint('[CaregiverNavigation] Stack trace: $stackTrace');
+      debugPrint('[CaregiverNavigation] ========================================');
+    }
+  }
+
+  @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      body: IndexedStack(
-        index: _currentIndex,
-        children: _screens,
-      ),
-      bottomNavigationBar: Container(
+    return PopScope(
+      canPop: false, // Prevent back button from going to login/register
+      child: Scaffold(
+        body: IndexedStack(
+          index: _currentIndex,
+          children: _screens,
+        ),
+        bottomNavigationBar: Container(
         decoration: const BoxDecoration(
           boxShadow: [
             BoxShadow(
@@ -75,6 +113,7 @@ class _CaregiverNavigationState extends State<CaregiverNavigation> {
           ],
         ),
       ),
+    ),
     );
   }
 }
@@ -96,6 +135,19 @@ class _PatientStatusScreenState extends State<_PatientStatusScreen> {
   void initState() {
     super.initState();
     _loadPatients();
+    _setupWebSocketListener();
+  }
+
+  void _setupWebSocketListener() {
+    // Listen for patient connection events
+    final socket = NotificationService().socket;
+    if (socket != null) {
+      socket.on('patient:connected', (data) {
+        debugPrint('[PatientStatus] Patient connected event received: $data');
+        // Refresh patient list
+        _loadPatients();
+      });
+    }
   }
 
   Future<void> _loadPatients() async {

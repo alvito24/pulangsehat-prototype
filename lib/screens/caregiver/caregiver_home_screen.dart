@@ -14,6 +14,7 @@ import '../articles/article_reader_screen.dart';
 import '../articles/health_library_screen.dart';
 import 'medication_detail_screen.dart';
 import 'patient_health_status_screen.dart';
+import 'connect_patient_screen.dart';
 
 class CaregiverHomeScreen extends StatefulWidget {
   const CaregiverHomeScreen({super.key});
@@ -79,6 +80,24 @@ class _CaregiverHomeScreenState extends State<CaregiverHomeScreen> {
       appBar: AppBar(
         title: const Text('Dashboard Caregiver'),
         automaticallyImplyLeading: false,
+      ),
+      floatingActionButton: FloatingActionButton.extended(
+        onPressed: () async {
+          final result = await Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (_) => const ConnectPatientScreen(),
+            ),
+          );
+          // Reload data if connection was successful
+          if (result == true) {
+            setState(() => _isLoading = true);
+            _loadData();
+          }
+        },
+        icon: const Icon(Icons.person_add),
+        label: const Text('Tambah Pasien'),
+        backgroundColor: AppColors.primary,
       ),
       body: _isLoading 
         ? const Center(child: CircularProgressIndicator())

@@ -26,12 +26,14 @@ class _PatientNavigationState extends State<PatientNavigation> {
 
   @override
   Widget build(BuildContext context) {
-    return Scaffold(
-      body: IndexedStack(
-        index: _currentIndex,
-        children: _screens,
-      ),
-      bottomNavigationBar: Container(
+    return PopScope(
+      canPop: false, // Prevent back button from going to login/register
+      child: Scaffold(
+        body: IndexedStack(
+          index: _currentIndex,
+          children: _screens,
+        ),
+        bottomNavigationBar: Container(
         decoration: const BoxDecoration(
           boxShadow: [
             BoxShadow(
@@ -73,6 +75,7 @@ class _PatientNavigationState extends State<PatientNavigation> {
           ],
         ),
       ),
+    ),
     );
   }
 }

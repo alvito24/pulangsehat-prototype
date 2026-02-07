@@ -26,6 +26,7 @@ import 'screens/patient/processing_screen.dart';
 import 'screens/patient/validation_screen.dart';
 import 'screens/patient/scan_result_screen.dart';
 import 'screens/patient/task_detail_screen.dart';
+import 'screens/patient/connect_to_caregiver_screen.dart';
 import 'screens/notification_list_screen.dart';
 
 // Screens - Report
@@ -137,6 +138,10 @@ class PulangSehatApp extends StatelessWidget {
               case '/consultation':
                 return MaterialPageRoute(
                   builder: (_) => const ConsultationScreen(),
+                );
+              case '/connect-to-caregiver':
+                return MaterialPageRoute(
+                  builder: (_) => const ConnectToCaregiverScreen(),
                 );
               default:
                 return MaterialPageRoute(

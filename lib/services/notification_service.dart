@@ -60,19 +60,28 @@ class NotificationService {
 
 
   Future<void> init() async {
+    debugPrint('[NotificationService] ========================================');
+    debugPrint('[NotificationService] init() called');
+    debugPrint('[NotificationService] _isInitialized: $_isInitialized');
+    
     if (_isInitialized) {
       debugPrint('[NotificationService] Already initialized, checking socket status...');
+      debugPrint('[NotificationService] Socket connected: ${_socket.connected}');
+      debugPrint('[NotificationService] Socket ID: ${_socket.id}');
+      
       if (_socket.connected) {
-        debugPrint('[NotificationService] Socket is connected');
+        debugPrint('[NotificationService] ✅ Socket is connected');
+        debugPrint('[NotificationService] ========================================');
         return;
       } else {
-        debugPrint('[NotificationService] Socket disconnected, reconnecting...');
+        debugPrint('[NotificationService] ⚠️  Socket disconnected, reconnecting...');
         _socket.connect();
+        debugPrint('[NotificationService] ========================================');
         return;
       }
     }
     
-    debugPrint('[NotificationService] Starting initialization...');
+    debugPrint('[NotificationService] Starting fresh initialization...');
     
     // Refresh initial count
     refreshUnreadCount();
@@ -237,6 +246,15 @@ class NotificationService {
     _socket.on('articles:error', (data) {
       debugPrint('[NotificationService] ❌ articles:error received: $data');
       _articleErrorController.add(data?['message']?.toString() ?? 'Unknown error');
+    });
+
+    // Patient connection event (for caregivers)
+    _socket.on('patient:connected', (data) {
+      debugPrint('[NotificationService] ========================================');
+      debugPrint('[NotificationService] 👥 Patient connected event received!');
+      debugPrint('[NotificationService] Data: $data');
+      debugPrint('[NotificationService] ========================================');
+      _showPatientConnectedNotification(data);
     });
 
     // Connect socket
@@ -688,5 +706,125 @@ class NotificationService {
     _socket.disconnect();
     _socket.dispose();
     _isInitialized = false;
+  }
+
+  /// Show notification when a patient successfully connects to caregiver
+  Future<void> _showPatientConnectedNotification(Map<dynamic, dynamic> data) async {
+    debugPrint('[NotificationService] Showing patient connected notification');
+    
+    const androidDetails = fln.AndroidNotificationDetails(
+      'patient_connections',
+      'Patient Connections',
+      importance: fln.Importance.high,
+      priority: fln.Priority.high,
+      playSound: true,
+      enableVibration: true,
+    );
+    const iosDetails = fln.DarwinNotificationDetails(
+      presentAlert: true,
+      presentBadge: true,
+      presentSound: true,
+    );
+    const details = fln.NotificationDetails(android: androidDetails, iOS: iosDetails);
+
+    final patientName = data['patientName'] ?? 'Pasien';
+    
+    await _localNotifications.show(
+      data['patientId'].hashCode,
+      '👥 Pasien Baru Terhubung',
+      '$patientName berhasil terhubung dengan Anda',
+      details,
+      payload: data['patientId'],
+    );
+
+    // Show dialog if app is in foreground
+    _showPatientConnectedDialog(data);
+  }
+
+  /// Show dialog when patient connects (for caregivers)
+  void _showPatientConnectedDialog(Map<dynamic, dynamic> data) {
+    if (APP_NAVIGATOR_KEY.currentState != null && APP_NAVIGATOR_KEY.currentContext != null) {
+      try {
+        final context = APP_NAVIGATOR_KEY.currentContext!;
+        final patientName = data['patientName'] ?? 'Pasien';
+        final patientEmail = data['patientEmail'] ?? '';
+        
+        showDialog(
+          context: context,
+          barrierDismissible: true,
+          builder: (BuildContext dialogContext) {
+            return AlertDialog(
+              shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+              title: const Row(
+                children: [
+                  Icon(Icons.check_circle, color: Colors.green, size: 28),
+                  SizedBox(width: 12),
+                  Expanded(
+                    child: Text(
+                      'Pasien Terhubung',
+                      style: TextStyle(fontSize: 18),
+                    ),
+                  ),
+                ],
+              ),
+              content: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    '$patientName berhasil terhubung dengan Anda!',
+                    style: const TextStyle(fontSize: 16),
+                  ),
+                  if (patientEmail.isNotEmpty) ...[
+                    const SizedBox(height: 12),
+                    Container(
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: Colors.blue.shade50,
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(color: Colors.blue.shade200),
+                      ),
+                      child: Row(
+                        children: [
+                          Icon(Icons.email, color: Colors.blue.shade700, size: 20),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              patientEmail,
+                              style: TextStyle(
+                                fontSize: 14,
+                                color: Colors.blue.shade900,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                  ],
+                  const SizedBox(height: 12),
+                  const Text(
+                    'Anda sekarang dapat memantau jadwal obat dan kesehatan pasien ini.',
+                    style: TextStyle(
+                      fontSize: 14,
+                      color: Colors.grey,
+                    ),
+                  ),
+                ],
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () {
+                    Navigator.of(dialogContext).pop();
+                  },
+                  child: const Text('OK'),
+                ),
+              ],
+            );
+          },
+        );
+      } catch (e) {
+        debugPrint('[NotificationService] Error showing patient connected dialog: $e');
+      }
+    }
   }
 }

@@ -46,7 +46,11 @@ class _RegisterScreenState extends State<RegisterScreen> {
     );
 
     if (success && mounted) {
-      Navigator.pushReplacementNamed(context, '/patient-home');
+      // Redirect based on selected role and clear all previous routes
+      final route = _selectedRole == UserRole.caregiver 
+          ? '/caregiver-home' 
+          : '/patient-home';
+      Navigator.pushNamedAndRemoveUntil(context, route, (route) => false);
     } else if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(

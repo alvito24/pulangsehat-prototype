@@ -38,11 +38,11 @@ class _LoginScreenState extends State<LoginScreen> {
     if (success && mounted) {
       final user = authProvider.currentUser;
       if (user != null) {
-        // Navigate based on user role
+        // Navigate based on user role and clear all previous routes
         final route = user.role == UserRole.patient
             ? '/patient-home'
             : '/caregiver-home';
-        Navigator.pushReplacementNamed(context, route);
+        Navigator.pushNamedAndRemoveUntil(context, route, (route) => false);
       }
     } else if (mounted) {
       ScaffoldMessenger.of(context).showSnackBar(

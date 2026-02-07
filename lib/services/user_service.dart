@@ -97,4 +97,45 @@ class UserService {
       throw Exception('Failed to load medical report: $e');
     }
   }
+
+  /// Connect to a patient using pairing code
+  Future<Map<String, dynamic>> connectPatient(String pairingCode) async {
+    try {
+      final response = await _client.post(
+        '/users/connect-patient',
+        body: {'pairingCode': pairingCode},
+        requiresAuth: true,
+      );
+      return response['data'];
+    } catch (e) {
+      throw Exception('Failed to connect patient: $e');
+    }
+  }
+
+  /// Generate pairing code for caregiver (to be used by patient)
+  Future<Map<String, dynamic>> generateCaregiverPairingCode() async {
+    try {
+      final response = await _client.post(
+        '/users/generate-caregiver-code',
+        requiresAuth: true,
+      );
+      return response['data'];
+    } catch (e) {
+      throw Exception('Failed to generate pairing code: $e');
+    }
+  }
+
+  /// Connect patient to caregiver using pairing code (called by PATIENT)
+  Future<Map<String, dynamic>> connectToCaregiver(String pairingCode) async {
+    try {
+      final response = await _client.post(
+        '/users/connect-patient',
+        body: {'pairingCode': pairingCode},
+        requiresAuth: true,
+      );
+      return response['data'];
+    } catch (e) {
+      throw Exception('Failed to connect to caregiver: $e');
+    }
+  }
 }

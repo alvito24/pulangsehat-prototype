@@ -154,6 +154,23 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     }
                   },
                 ),
+                // Show "Connect to Caregiver" option only for patients
+                if (user.role == UserRole.patient)
+                  _buildMenuItem(
+                    context,
+                    Icons.connect_without_contact,
+                    'Hubungkan dengan Caregiver',
+                    () async {
+                      final result = await Navigator.pushNamed(
+                        context,
+                        '/connect-to-caregiver',
+                      );
+                      // Reload user data if connection was successful
+                      if (result == true) {
+                        _loadUserProfile();
+                      }
+                    },
+                  ),
                 _buildMenuItem(
                   context,
                   Icons.notifications_outlined,
