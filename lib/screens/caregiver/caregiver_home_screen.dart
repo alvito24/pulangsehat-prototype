@@ -3,8 +3,15 @@ import '../../core/theme.dart';
 import '../../services/user_service.dart';
 import '../../services/medication_service.dart';
 import '../../services/api_notification_service.dart';
+import '../../services/article_service.dart';
 import '../../core/config/env_config.dart';
-import '../../models/dashboard_model.dart'; // Import models
+import '../../models/dashboard_model.dart';
+import '../../models/health_article.dart';
+import '../../widgets/dashboard_article_card.dart';
+import '../../widgets/quick_share_dialog.dart';
+import '../../widgets/create_task_dialog.dart';
+import '../articles/article_reader_screen.dart';
+import '../articles/health_library_screen.dart';
 import 'medication_detail_screen.dart';
 import 'patient_health_status_screen.dart';
 
@@ -19,10 +26,12 @@ class _CaregiverHomeScreenState extends State<CaregiverHomeScreen> {
   final MedicationService _medicationService = MedicationService();
   final UserService _userService = UserService();
   final ApiNotificationService _notificationService = ApiNotificationService();
+  final ArticleService _articleService = ArticleService();
   
   bool _isLoading = true;
   List<ScheduleItem> _upcomingSchedules = [];
   List<PatientData> _patients = [];
+  List<HealthArticle> _recommendedArticles = [];
 
   @override
   void initState() {
@@ -35,12 +44,21 @@ class _CaregiverHomeScreenState extends State<CaregiverHomeScreen> {
     try {
       final dashboard = await _medicationService.getCaregiverDashboard();
       
+      // Load article recommendations
+      List<HealthArticle> articles = [];
+      try {
+        articles = await _articleService.getRecommendations(limit: 5);
+      } catch (e) {
+        debugPrint("Error loading article recommendations: $e");
+      }
+      
       if (mounted) {
         print("Dashboard Data: Upcoming=${dashboard.upcomingSchedules.length}, Patients=${dashboard.patients.length}");
 
         setState(() {
           _upcomingSchedules = dashboard.upcomingSchedules;
           _patients = dashboard.patients;
+          _recommendedArticles = articles;
           _isLoading = false;
         });
       }
@@ -97,6 +115,88 @@ class _CaregiverHomeScreenState extends State<CaregiverHomeScreen> {
                   
                   const SizedBox(height: 24),
                   
+                  // Article Recommendations Section
+                  if (_recommendedArticles.isNotEmpty) ...[
+                    Row(
+                      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                      children: [
+                        Text(
+                          'Artikel Kesehatan',
+                          style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
+                        TextButton(
+                          onPressed: () {
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(builder: (_) => const HealthLibraryScreen()),
+                            );
+                          },
+                          child: const Text('Lihat Semua'),
+                        ),
+                      ],
+                    ),
+                    const SizedBox(height: 12),
+                    ..._recommendedArticles.map((article) => Padding(
+                      padding: const EdgeInsets.only(bottom: 12),
+                      child: DashboardArticleCard(
+                        article: article,
+                        showShareButton: true,
+                        onTap: () {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) => ArticleReaderScreen(article: article),
+                            ),
+                          );
+                        },
+                        onShare: () async {
+                          // Get patient list for sharing
+                          try {
+                            final patients = await _userService.getCaregiverPatients();
+                            if (!mounted) return;
+                            
+                            showDialog(
+                              context: context,
+                              builder: (_) => QuickShareDialog(
+                                article: article,
+                                patients: patients,
+                                onShare: (patientId, notes) async {
+                                  try {
+                                    await _articleService.shareArticle(
+                                      article.id,
+                                      patientId: patientId,
+                                      caregiverNote: notes,
+                                    );
+                                    if (mounted) {
+                                      ScaffoldMessenger.of(context).showSnackBar(
+                                        const SnackBar(content: Text('Artikel berhasil dibagikan')),
+                                      );
+                                    }
+                                  } catch (e) {
+                                    if (mounted) {
+                                      ScaffoldMessenger.of(context).showSnackBar(
+                                        SnackBar(content: Text('Gagal membagikan: $e')),
+                                      );
+                                    }
+                                  }
+                                },
+                              ),
+                            );
+                          } catch (e) {
+                            if (mounted) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(content: Text('Gagal memuat daftar pasien: $e')),
+                              );
+                            }
+                          }
+                        },
+                      ),
+                    )),
+                    const SizedBox(height: 24),
+                  ],
+                  
                   // Section 2: Patient Breakdown (Vertical)
                   Text(
                     'Daftar Pasien',
@@ -116,15 +216,6 @@ class _CaregiverHomeScreenState extends State<CaregiverHomeScreen> {
               ),
             ),
           ),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () {
-             // Navigate to scan but we need to select patient first.
-             // For now, simpler to navigate to selection screen if multiple patients
-             Navigator.pushNamed(context, '/camera-scan');
-        },
-        label: const Text('Scan Obat Baru'),
-        icon: const Icon(Icons.camera_alt),
-      ),
     );
   }
 

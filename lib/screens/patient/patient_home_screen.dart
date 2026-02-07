@@ -3,14 +3,23 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../core/theme.dart';
 import '../../providers/app_state.dart';
+import '../../providers/article_provider.dart';
 import '../../widgets/medication_card.dart';
 import '../../widgets/empty_state.dart';
+import '../../widgets/dashboard_article_card.dart';
+import '../../widgets/activity_task_item.dart';
+import '../../widgets/create_task_dialog.dart';
 import '../../services/medication_service.dart';
+import '../../services/article_service.dart';
+import '../../services/activity_task_service.dart';
 import '../../core/config/env_config.dart';
 import '../../providers/auth_provider.dart';
-import '../../models/dashboard_model.dart'; // Import models
-
+import '../../models/dashboard_model.dart';
+import '../../models/health_article.dart';
+import '../../models/activity_task.dart';
 import '../../services/notification_service.dart';
+import '../articles/article_reader_screen.dart';
+import '../articles/health_library_screen.dart';
 
 class PatientHomeScreen extends StatefulWidget {
   const PatientHomeScreen({super.key});
@@ -21,9 +30,13 @@ class PatientHomeScreen extends StatefulWidget {
 
 class _PatientHomeScreenState extends State<PatientHomeScreen> {
   final MedicationService _medicationService = MedicationService();
+  final ArticleService _articleService = ArticleService();
+  final ActivityTaskService _activityTaskService = ActivityTaskService();
   
   ScheduleItem? _nextDose;
   List<ScheduleItem> _schedule = [];
+  List<HealthArticle> _recommendedArticles = [];
+  List<ActivityTask> _todayTasks = [];
   bool _isLoading = true;
 
   StreamSubscription? _subscription;
@@ -53,11 +66,31 @@ class _PatientHomeScreenState extends State<PatientHomeScreen> {
       final user = Provider.of<AuthProvider>(context, listen: false).currentUser;
       
       if (user?.patientProfileId != null) {
+        // Load medication dashboard
         final dashboard = await _medicationService.getPatientDashboard(user!.patientProfileId!);
+        
+        // Load article recommendations
+        List<HealthArticle> articles = [];
+        try {
+          articles = await _articleService.getRecommendations(limit: 3);
+        } catch (e) {
+          debugPrint("Error loading article recommendations: $e");
+        }
+        
+        // Load today's activity tasks
+        List<ActivityTask> tasks = [];
+        try {
+          tasks = await _activityTaskService.getTodayTasks();
+        } catch (e) {
+          debugPrint("Error loading activity tasks: $e");
+        }
+        
         if (mounted) {
           setState(() {
             _nextDose = dashboard.nextDose;
             _schedule = dashboard.schedule;
+            _recommendedArticles = articles;
+            _todayTasks = tasks;
             _isLoading = false;
             
             // Schedule local notifications for background support
@@ -212,6 +245,138 @@ class _PatientHomeScreenState extends State<PatientHomeScreen> {
                    _nextDose != null ? _buildNextDoseCard(_nextDose!) : _buildEmptyState("Tidak ada jadwal obat berikutnya"),
   
                    const SizedBox(height: 24),
+                   
+                   // Article Recommendations Section
+                   if (_recommendedArticles.isNotEmpty) ...[
+                     Row(
+                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                       children: [
+                         Text(
+                           "Artikel untuk Anda",
+                           style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
+                         ),
+                         TextButton(
+                           onPressed: () {
+                             Navigator.push(
+                               context,
+                               MaterialPageRoute(builder: (_) => const HealthLibraryScreen()),
+                             );
+                           },
+                           child: const Text('Lihat Semua'),
+                         ),
+                       ],
+                     ),
+                     const SizedBox(height: 12),
+                     ..._recommendedArticles.map((article) => Padding(
+                       padding: const EdgeInsets.only(bottom: 12),
+                       child: DashboardArticleCard(
+                         article: article,
+                         onTap: () {
+                           Navigator.push(
+                             context,
+                             MaterialPageRoute(
+                               builder: (_) => ArticleReaderScreen(article: article),
+                             ),
+                           );
+                         },
+                         onBookmark: () async {
+                           try {
+                             await _articleService.saveArticle(article.id);
+                             if (mounted) {
+                               ScaffoldMessenger.of(context).showSnackBar(
+                                 const SnackBar(content: Text('Artikel disimpan')),
+                               );
+                             }
+                           } catch (e) {
+                             if (mounted) {
+                               ScaffoldMessenger.of(context).showSnackBar(
+                                 SnackBar(content: Text('Gagal menyimpan: $e')),
+                               );
+                             }
+                           }
+                         },
+                         onCreateTask: () {
+                           showDialog(
+                             context: context,
+                             builder: (_) => CreateTaskDialog(
+                               article: article,
+                               onCreate: (title, type, target, unit) async {
+                                 try {
+                                   await _activityTaskService.createTask({
+                                     'title': title,
+                                     'activityType': type,
+                                     'articleId': article.id,
+                                     'targetValue': target,
+                                     'unit': unit,
+                                   });
+                                   if (mounted) {
+                                     ScaffoldMessenger.of(context).showSnackBar(
+                                       const SnackBar(content: Text('Tugas berhasil dibuat')),
+                                     );
+                                     _loadData();
+                                   }
+                                 } catch (e) {
+                                   if (mounted) {
+                                     ScaffoldMessenger.of(context).showSnackBar(
+                                       SnackBar(content: Text('Gagal membuat tugas: $e')),
+                                     );
+                                   }
+                                 }
+                               },
+                             ),
+                           );
+                         },
+                       ),
+                     )),
+                     const SizedBox(height: 24),
+                   ],
+                   
+                   // Activity Tasks Section
+                   if (_todayTasks.isNotEmpty) ...[
+                     Text(
+                       "Tugas Hari Ini",
+                       style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
+                     ),
+                     const SizedBox(height: 12),
+                     ..._todayTasks.map((task) => ActivityTaskItem(
+                       task: task,
+                       onComplete: () async {
+                         try {
+                           await _activityTaskService.completeTask(task.id);
+                           if (mounted) {
+                             ScaffoldMessenger.of(context).showSnackBar(
+                               const SnackBar(content: Text('Tugas selesai!')),
+                             );
+                             _loadData();
+                           }
+                         } catch (e) {
+                           if (mounted) {
+                             ScaffoldMessenger.of(context).showSnackBar(
+                               SnackBar(content: Text('Gagal menyelesaikan: $e')),
+                             );
+                           }
+                         }
+                       },
+                       onSkip: () async {
+                         try {
+                           await _activityTaskService.skipTask(task.id);
+                           if (mounted) {
+                             ScaffoldMessenger.of(context).showSnackBar(
+                               const SnackBar(content: Text('Tugas dilewati')),
+                             );
+                             _loadData();
+                           }
+                         } catch (e) {
+                           if (mounted) {
+                             ScaffoldMessenger.of(context).showSnackBar(
+                               SnackBar(content: Text('Gagal melewati: $e')),
+                             );
+                           }
+                         }
+                       },
+                     )),
+                     const SizedBox(height: 24),
+                   ],
   
                    // Full Schedule List
                    Text("Jadwal Hari Ini", style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold)),

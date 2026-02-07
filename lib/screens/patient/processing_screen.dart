@@ -5,6 +5,7 @@ import '../../core/theme.dart';
 import '../../services/medication_service.dart';
 import '../../providers/auth_provider.dart';
 import '../../models/medication_model.dart';
+import '../../models/user.dart';
 
 class ProcessingScreen extends StatefulWidget {
   const ProcessingScreen({super.key});
@@ -67,7 +68,15 @@ class _ProcessingScreenState extends State<ProcessingScreen> with SingleTickerPr
       }
 
       if (patientProfileId == null) {
-        throw Exception('Profil pasien tidak ditemukan. Silakan login ulang.');
+        // Check if user is caregiver
+        final authProvider = Provider.of<AuthProvider>(context, listen: false);
+        final isCaregiver = authProvider.currentUser?.role == UserRole.caregiver;
+        
+        if (isCaregiver) {
+          throw Exception('Silakan pilih pasien terlebih dahulu dari dashboard caregiver.');
+        } else {
+          throw Exception('Profil pasien tidak ditemukan. Silakan login ulang.');
+        }
       }
 
       final result = await _medicationService.scanMedication(image, patientProfileId);

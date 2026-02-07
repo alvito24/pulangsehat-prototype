@@ -7,6 +7,7 @@ class SecureStorage {
   static const _keyUserId = 'user_id';
   static const _keyUserEmail = 'user_email';
   static const _keyUserName = 'user_name';
+  static const _keyUserRole = 'user_role';
 
   /// Save authentication token
   Future<void> saveToken(String token) async {
@@ -33,6 +34,11 @@ class SecureStorage {
     return await _storage.read(key: _keyUserName);
   }
 
+  /// Get user role
+  Future<String?> getUserRole() async {
+    return await _storage.read(key: _keyUserRole);
+  }
+
   /// Get patient profile ID
   Future<String?> getPatientProfileId() async {
     final id = await _storage.read(key: 'patient_profile_id');
@@ -45,12 +51,16 @@ class SecureStorage {
     required String userId,
     required String email,
     String? userName,
+    String? userRole,
     String? patientProfileId,
   }) async {
     await _storage.write(key: _keyUserId, value: userId);
     await _storage.write(key: _keyUserEmail, value: email);
     if (userName != null) {
       await _storage.write(key: _keyUserName, value: userName);
+    }
+    if (userRole != null) {
+      await _storage.write(key: _keyUserRole, value: userRole);
     }
     if (patientProfileId != null) {
       print("SecureStorage: Saving patient_profile_id: $patientProfileId");

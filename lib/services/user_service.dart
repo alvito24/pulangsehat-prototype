@@ -1,8 +1,58 @@
+import 'package:flutter/foundation.dart';
 import '../services/api/api_client.dart';
 import '../models/patient_health_status.dart';
+import '../models/user.dart';
 
 class UserService {
   final ApiClient _client = ApiClient();
+
+  /// Get current user profile
+  Future<User> getProfile() async {
+    try {
+      final response = await _client.get('/users/profile', requiresAuth: true);
+      return User.fromApiJson(response['data']);
+    } catch (e) {
+      throw Exception('Failed to load profile: $e');
+    }
+  }
+
+  /// Update current user profile
+  Future<User> updateProfile({
+    String? name,
+    String? phoneNumber,
+    DateTime? dateOfBirth,
+  }) async {
+    try {
+      final body = <String, dynamic>{};
+      if (name != null) body['name'] = name;
+      if (phoneNumber != null) body['phoneNumber'] = phoneNumber;
+      if (dateOfBirth != null) body['dateOfBirth'] = dateOfBirth.toIso8601String();
+
+      final response = await _client.put(
+        '/users/profile',
+        body: body,
+        requiresAuth: true,
+      );
+      return User.fromApiJson(response['data']);
+    } catch (e) {
+      throw Exception('Failed to update profile: $e');
+    }
+  }
+
+  /// Upload profile image
+  Future<String> uploadProfileImage(String imagePath) async {
+    try {
+      final response = await _client.uploadFile(
+        '/users/profile/image',
+        imagePath,
+        fieldName: 'image',
+        requiresAuth: true,
+      );
+      return response['data']['profileImage'] as String;
+    } catch (e) {
+      throw Exception('Failed to upload profile image: $e');
+    }
+  }
 
   /// Get list of patients for the current caregiver
   Future<List<Map<String, dynamic>>> getCaregiverPatients() async {
@@ -31,9 +81,19 @@ class UserService {
   /// Get medical report for a specific patient
   Future<Map<String, dynamic>> getMedicalReport(String patientUserId) async {
     try {
+      debugPrint('[UserService] getMedicalReport called with patientUserId: $patientUserId');
+      debugPrint('[UserService] patientUserId length: ${patientUserId.length}');
+      debugPrint('[UserService] patientUserId isEmpty: ${patientUserId.isEmpty}');
+      
+      // Validate patientUserId
+      if (patientUserId.trim().isEmpty) {
+        throw Exception('Patient User ID is required');
+      }
+      
       final response = await _client.get('/users/patients/$patientUserId/medical-report');
       return response['data'] ?? response;
     } catch (e) {
+      debugPrint('[UserService] getMedicalReport error: $e');
       throw Exception('Failed to load medical report: $e');
     }
   }

@@ -4,6 +4,7 @@ import '../models/auth_response.dart';
 import '../services/api/auth_service.dart';
 import '../services/api/api_exceptions.dart';
 import '../services/storage/secure_storage.dart';
+import '../services/user_service.dart';
 
 enum AuthStatus {
   initial,
@@ -14,6 +15,7 @@ enum AuthStatus {
 
 class AuthProvider extends ChangeNotifier {
   final AuthService _authService = AuthService();
+  final UserService _userService = UserService();
   final SecureStorage _storage = SecureStorage();
 
   AuthStatus _status = AuthStatus.initial;
@@ -32,23 +34,56 @@ class AuthProvider extends ChangeNotifier {
       final isLoggedIn = await _storage.isLoggedIn();
       
       if (isLoggedIn) {
-        // Could optionally verify token with API here
-        final userId = await _storage.getUserId();
-        final email = await _storage.getUserEmail();
         final token = await _storage.getToken();
-        final userName = await _storage.getUserName();
-        final patientProfileId = await _storage.getPatientProfileId();
         
-        if (userId != null && email != null) {
-          _currentUser = User(
-            id: userId,
-            name: userName ?? '', // Populate name from storage
-            email: email,
-            role: UserRole.patient, // Default, will be updated
-            accessToken: token,
-            patientProfileId: patientProfileId,
-          );
-          _status = AuthStatus.authenticated;
+        if (token != null) {
+          // Fetch full profile from API
+          try {
+            final user = await _userService.getProfile();
+            _currentUser = user.copyWith(accessToken: token);
+            _status = AuthStatus.authenticated;
+            
+            // Update storage with latest data including role
+            await _storage.saveUserData(
+              userId: user.id,
+              email: user.email,
+              userName: user.name,
+              userRole: user.role.name,
+              patientProfileId: user.patientProfileId,
+            );
+          } catch (e) {
+            // If API call fails, fall back to stored data
+            debugPrint('Failed to fetch profile from API, using stored data: $e');
+            final userId = await _storage.getUserId();
+            final email = await _storage.getUserEmail();
+            final userName = await _storage.getUserName();
+            final userRole = await _storage.getUserRole();
+            final patientProfileId = await _storage.getPatientProfileId();
+            
+            if (userId != null && email != null) {
+              // Parse role from storage
+              UserRole role = UserRole.patient; // Default
+              if (userRole != null) {
+                if (userRole.toLowerCase() == 'caregiver') {
+                  role = UserRole.caregiver;
+                } else if (userRole.toLowerCase() == 'patient') {
+                  role = UserRole.patient;
+                }
+              }
+              
+              _currentUser = User(
+                id: userId,
+                name: userName ?? '',
+                email: email,
+                role: role,
+                accessToken: token,
+                patientProfileId: patientProfileId,
+              );
+              _status = AuthStatus.authenticated;
+            } else {
+              _status = AuthStatus.unauthenticated;
+            }
+          }
         } else {
           _status = AuthStatus.unauthenticated;
         }
@@ -142,16 +177,18 @@ class AuthProvider extends ChangeNotifier {
   /// Handle successful authentication
   Future<void> _handleAuthSuccess(AuthResponse response) async {
     print("AuthProvider: Handling auth success for user: ${response.user.email}");
+    print("AuthProvider: User role: ${response.user.role}");
     print("AuthProvider: Patient Profile ID from API: ${response.user.patientProfileId}");
     
     _currentUser = response.user.copyWith(accessToken: response.accessToken);
     
-    // Save token and user data
+    // Save token and user data including role
     await _storage.saveToken(response.accessToken);
     await _storage.saveUserData(
       userId: response.user.id,
       email: response.user.email,
       userName: response.user.name,
+      userRole: response.user.role.name,
       patientProfileId: response.user.patientProfileId,
     );
 
@@ -163,5 +200,72 @@ class AuthProvider extends ChangeNotifier {
   void clearError() {
     _errorMessage = null;
     notifyListeners();
+  }
+
+  /// Refresh user profile from API
+  Future<void> refreshProfile() async {
+    try {
+      final user = await _userService.getProfile();
+      _currentUser = user.copyWith(accessToken: _currentUser?.accessToken);
+      
+      // Update storage including role
+      await _storage.saveUserData(
+        userId: user.id,
+        email: user.email,
+        userName: user.name,
+        userRole: user.role.name,
+        patientProfileId: user.patientProfileId,
+      );
+      
+      notifyListeners();
+    } catch (e) {
+      debugPrint('Failed to refresh profile: $e');
+      // Don't throw error, just log it
+    }
+  }
+
+  /// Update user profile
+  Future<bool> updateProfile({
+    String? name,
+    String? phoneNumber,
+    DateTime? dateOfBirth,
+  }) async {
+    try {
+      final updatedUser = await _userService.updateProfile(
+        name: name,
+        phoneNumber: phoneNumber,
+        dateOfBirth: dateOfBirth,
+      );
+      
+      _currentUser = updatedUser.copyWith(accessToken: _currentUser?.accessToken);
+      
+      // Update storage including role
+      await _storage.saveUserData(
+        userId: updatedUser.id,
+        email: updatedUser.email,
+        userName: updatedUser.name,
+        userRole: updatedUser.role.name,
+        patientProfileId: updatedUser.patientProfileId,
+      );
+      
+      notifyListeners();
+      return true;
+    } catch (e) {
+      debugPrint('Failed to update profile: $e');
+      return false;
+    }
+  }
+
+  /// Upload profile image
+  Future<bool> uploadProfileImage(String imagePath) async {
+    try {
+      await _userService.uploadProfileImage(imagePath);
+      // Refresh profile to get updated image URL
+      await refreshProfile();
+      return true;
+    } catch (e) {
+      debugPrint('Failed to upload profile image: $e');
+      return false;
+    }
   }
 }

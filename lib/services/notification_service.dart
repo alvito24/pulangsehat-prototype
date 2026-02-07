@@ -29,11 +29,35 @@ class NotificationService {
   final _scheduleUpdateController = StreamController<dynamic>.broadcast();
   Stream<dynamic> get scheduleUpdates => _scheduleUpdateController.stream;
   
+  // Article generation event streams
+  final _articleGeneratingController = StreamController<Map<String, dynamic>>.broadcast();
+  Stream<Map<String, dynamic>> get onArticleGenerating => _articleGeneratingController.stream;
+  
+  final _articleGeneratedController = StreamController<Map<String, dynamic>>.broadcast();
+  Stream<Map<String, dynamic>> get onArticleGenerated => _articleGeneratedController.stream;
+  
+  final _articleCompleteController = StreamController<Map<String, dynamic>>.broadcast();
+  Stream<Map<String, dynamic>> get onArticleComplete => _articleCompleteController.stream;
+  
+  final _articleErrorController = StreamController<String>.broadcast();
+  Stream<String> get onArticleError => _articleErrorController.stream;
+  
+  // Article data streams (for WebSocket-based fetching)
+  final _articlesDataController = StreamController<Map<String, dynamic>>.broadcast();
+  Stream<Map<String, dynamic>> get onArticlesData => _articlesDataController.stream;
+
+  final _articlesRecommendationsController = StreamController<Map<String, dynamic>>.broadcast();
+  Stream<Map<String, dynamic>> get onArticlesRecommendations => _articlesRecommendationsController.stream;
+
+  final _articlesTrendingController = StreamController<Map<String, dynamic>>.broadcast();
+  Stream<Map<String, dynamic>> get onArticlesTrending => _articlesTrendingController.stream;
+  
   // Track shown manual reminders to prevent duplicates
   final Set<String> _shownManualReminders = {};
   
   // Expose socket for consultation feature
   IO.Socket? get socket => _isInitialized ? _socket : null;
+
 
   Future<void> init() async {
     if (_isInitialized) {
@@ -171,6 +195,48 @@ class NotificationService {
     _socket.on('schedule_updated', (data) {
       print('Schedule updated: $data');
       _scheduleUpdateController.add(data);
+    });
+
+    // Article generation events
+    _socket.on('article:generating', (data) {
+      debugPrint('[NotificationService] Article generation started: $data');
+      _articleGeneratingController.add(Map<String, dynamic>.from(data ?? {}));
+    });
+
+    _socket.on('article:generated', (data) {
+      debugPrint('[NotificationService] New article generated: $data');
+      _articleGeneratedController.add(Map<String, dynamic>.from(data ?? {}));
+    });
+
+    _socket.on('article:complete', (data) {
+      debugPrint('[NotificationService] Article generation complete: $data');
+      _articleCompleteController.add(Map<String, dynamic>.from(data ?? {}));
+    });
+
+    _socket.on('article:error', (data) {
+      debugPrint('[NotificationService] 📚 Article generation error: $data');
+      _articleErrorController.add(data?['message']?.toString() ?? 'Unknown error');
+    });
+
+    // Article data listeners (WebSocket-based fetching)
+    _socket.on('articles:data', (data) {
+      debugPrint('[NotificationService] 📚 articles:data received: ${data?.toString().substring(0, 100)}...');
+      _articlesDataController.add(Map<String, dynamic>.from(data ?? {}));
+    });
+
+    _socket.on('articles:recommendations:data', (data) {
+      debugPrint('[NotificationService] 🎯 articles:recommendations:data received');
+      _articlesRecommendationsController.add(Map<String, dynamic>.from(data ?? {}));
+    });
+
+    _socket.on('articles:trending:data', (data) {
+      debugPrint('[NotificationService] 📈 articles:trending:data received');
+      _articlesTrendingController.add(Map<String, dynamic>.from(data ?? {}));
+    });
+
+    _socket.on('articles:error', (data) {
+      debugPrint('[NotificationService] ❌ articles:error received: $data');
+      _articleErrorController.add(data?['message']?.toString() ?? 'Unknown error');
     });
 
     // Connect socket
@@ -563,6 +629,59 @@ class NotificationService {
       }
     }
     print("Scheduled $scheduledCount local reminders.");
+  }
+
+  // ===================== Article WebSocket Methods =====================
+
+  /// Emit articles:fetch to get articles list via WebSocket
+  void fetchArticles({int page = 1, int limit = 10, String? category, String? difficulty}) {
+    if (!_isInitialized || !_socket.connected) {
+      debugPrint('[NotificationService] ⚠️ fetchArticles: Socket not connected (initialized=$_isInitialized, connected=${_socket.connected})');
+      return;
+    }
+    debugPrint('[NotificationService] 📚 Emitting articles:fetch page=$page limit=$limit');
+    _socket.emit('articles:fetch', {
+      'page': page,
+      'limit': limit,
+      if (category != null) 'category': category,
+      if (difficulty != null) 'difficulty': difficulty,
+    });
+  }
+
+  /// Emit articles:recommendations to get recommendations via WebSocket
+  void fetchRecommendations({int limit = 5}) {
+    if (!_isInitialized || !_socket.connected) {
+      debugPrint('[NotificationService] ⚠️ fetchRecommendations: Socket not connected (initialized=$_isInitialized, connected=${_socket.connected})');
+      return;
+    }
+    debugPrint('[NotificationService] 🎯 Emitting articles:recommendations');
+    _socket.emit('articles:recommendations', {'limit': limit});
+  }
+
+  /// Emit articles:trending to get trending articles via WebSocket
+  void fetchTrending({int limit = 5}) {
+    if (!_isInitialized || !_socket.connected) {
+      debugPrint('[NotificationService] ⚠️ fetchTrending: Socket not connected (initialized=$_isInitialized, connected=${_socket.connected})');
+      return;
+    }
+    debugPrint('[NotificationService] 📈 Emitting articles:trending');
+    _socket.emit('articles:trending', {'limit': limit});
+  }
+
+  /// Emit articles:refresh to trigger article generation via WebSocket
+  void refreshArticles({String? category}) {
+    if (!_isInitialized) {
+      debugPrint('[NotificationService] ⚠️ refreshArticles: Socket not initialized');
+      return;
+    }
+    if (!_socket.connected) {
+      debugPrint('[NotificationService] ⚠️ refreshArticles: Socket not connected');
+      return;
+    }
+    debugPrint('[NotificationService] 🔄 Emitting articles:refresh');
+    _socket.emit('articles:refresh', {
+      if (category != null) 'category': category,
+    });
   }
 
   void dispose() {

@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import '../core/theme.dart';
 import '../screens/patient/patient_home_screen.dart';
-import '../screens/chat/consultation_screen.dart'; // Changed from chat_screen to consultation_screen
-import '../screens/report/patient_report_screen.dart';
+import '../screens/chat/consultation_screen.dart';
+import '../screens/articles/health_library_screen.dart';
 import '../screens/profile/profile_screen.dart';
 import '../screens/patient/schedule_screen.dart';
 
@@ -19,8 +19,8 @@ class _PatientNavigationState extends State<PatientNavigation> {
   final List<Widget> _screens = [
     const PatientHomeScreen(),
     const ScheduleScreen(),
-    const ConsultationScreen(), // Changed from ChatScreen to ConsultationScreen (real WebSocket)
-    const PatientReportScreen(),
+    const HealthLibraryScreen(),
+    const ConsultationScreen(),
     const ProfileScreen(),
   ];
 
@@ -56,14 +56,14 @@ class _PatientNavigationState extends State<PatientNavigation> {
               label: 'Jadwal',
             ),
             BottomNavigationBarItem(
+              icon: Icon(Icons.library_books_outlined),
+              activeIcon: Icon(Icons.library_books_rounded),
+              label: 'Artikel',
+            ),
+            BottomNavigationBarItem(
               icon: Icon(Icons.chat_outlined),
               activeIcon: Icon(Icons.chat_rounded),
               label: 'Chat',
-            ),
-            BottomNavigationBarItem(
-              icon: Icon(Icons.description_outlined),
-              activeIcon: Icon(Icons.description_rounded),
-              label: 'Laporan',
             ),
             BottomNavigationBarItem(
               icon: Icon(Icons.person_outline),

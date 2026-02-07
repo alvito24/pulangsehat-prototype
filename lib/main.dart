@@ -9,6 +9,7 @@ import 'core/theme.dart';
 import 'providers/app_state.dart';
 import 'providers/auth_provider.dart';
 import 'providers/consultation_provider.dart';
+import 'providers/article_provider.dart';
 
 // Models
 import 'models/medication.dart';
@@ -66,6 +67,7 @@ class PulangSehatApp extends StatelessWidget {
         ChangeNotifierProvider(create: (context) => AppState()),
         ChangeNotifierProvider(create: (context) => AuthProvider()),
         ChangeNotifierProvider(create: (context) => ConsultationProvider()),
+        ChangeNotifierProvider(create: (context) => ArticleProvider()),
       ],
       child: KioskWrapper( // Verify Wrapper is used
         child: MaterialApp(

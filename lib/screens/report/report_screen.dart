@@ -203,10 +203,16 @@ class _ReportScreenState extends State<ReportScreen> {
   }
 
   Widget _buildPatientCard(Map<String, dynamic> patient) {
-    final patientName = patient['name'] as String? ?? 'Pasien';
-    final patientUserId = patient['id'] as String;
+    final patientName = patient['name']?.toString() ?? 'Pasien';
+    final patientUserId = patient['id']?.toString() ?? '';
     final patientProfile = patient['patientProfile'] as Map<String, dynamic>?;
-    final dateOfBirth = patientProfile?['dateOfBirth'] as String?;
+    final dateOfBirth = patientProfile?['dateOfBirth']?.toString();
+    
+    // Skip if no valid patient ID
+    if (patientUserId.isEmpty || patientUserId.trim().isEmpty) {
+      debugPrint('[ReportScreen] Skipping patient with empty ID: $patientName');
+      return const SizedBox.shrink();
+    }
     
     int? age;
     if (dateOfBirth != null) {
@@ -224,6 +230,7 @@ class _ReportScreenState extends State<ReportScreen> {
       elevation: 2,
       child: InkWell(
         onTap: () {
+          debugPrint('[ReportScreen] Opening report for patient: $patientName (ID: $patientUserId)');
           Navigator.push(
             context,
             MaterialPageRoute(

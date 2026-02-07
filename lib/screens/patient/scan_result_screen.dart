@@ -5,6 +5,7 @@ import '../../core/config/env_config.dart';
 import '../../services/medication_service.dart';
 import '../../models/medication_model.dart';
 import '../../providers/auth_provider.dart';
+import '../../utils/auth_utils.dart';
 
 class ScanResultScreen extends StatefulWidget {
   const ScanResultScreen({super.key});
@@ -39,10 +40,10 @@ class _ScanResultScreenState extends State<ScanResultScreen> {
 
   void _navigateBackToHome() {
     if (!mounted) return;
-    final user = Provider.of<AuthProvider>(context, listen: false).currentUser;
-    final String route = user?.role == 'caregiver' ? '/caregiver-home' : '/patient-home';
+    final isCaregiver = AuthUtils.isCaregiver(context);
+    final String route = isCaregiver ? '/caregiver-home' : '/patient-home';
     
-    print("ScanResultScreen: Navigating back to $route for role: ${user?.role}");
+    print("ScanResultScreen: Navigating back to $route");
     Navigator.pushNamedAndRemoveUntil(context, route, (route) => false);
   }
 

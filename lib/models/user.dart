@@ -1,3 +1,5 @@
+import '../core/config/env_config.dart';
+
 enum UserRole { patient, caregiver }
 
 class User {
@@ -22,6 +24,24 @@ class User {
     this.accessToken,
     this.patientProfileId,
   });
+
+  /// Get full profile image URL
+  String? get profileImageUrl {
+    if (profileImage == null || profileImage!.isEmpty) return null;
+    
+    // If already a full URL, return as is
+    if (profileImage!.startsWith('http://') || profileImage!.startsWith('https://')) {
+      return profileImage;
+    }
+    
+    // Remove leading slash if present
+    final cleanPath = profileImage!.startsWith('/') 
+        ? profileImage!.substring(1) 
+        : profileImage!;
+    
+    // Construct full URL
+    return '${EnvConfig.baseUrl}/$cleanPath';
+  }
 
   User copyWith({
     String? id,
@@ -50,17 +70,17 @@ class User {
   /// Create User from API JSON response
   factory User.fromApiJson(Map<String, dynamic> json) {
     return User(
-      id: json['id'] as String,
-      name: json['name'] as String? ?? '',
-      email: json['email'] as String,
-      phoneNumber: json['phoneNumber'] as String?,
+      id: json['id']?.toString() ?? '',
+      name: json['name']?.toString() ?? '',
+      email: json['email']?.toString() ?? '',
+      phoneNumber: json['phoneNumber']?.toString(),
       dateOfBirth: json['dateOfBirth'] != null
-          ? DateTime.parse(json['dateOfBirth'] as String)
+          ? DateTime.tryParse(json['dateOfBirth'].toString())
           : null,
-      profileImage: json['profileImage'] as String?,
-      role: _parseRole(json['role'] as String),
-      patientProfileId: json['patientProfileId'] as String?,
-      accessToken: json['accessToken'] as String?,
+      profileImage: json['profileImage']?.toString(),
+      role: _parseRole(json['role']?.toString()),
+      patientProfileId: json['patientProfileId']?.toString(),
+      accessToken: json['accessToken']?.toString(),
     );
   }
 
@@ -78,7 +98,9 @@ class User {
     };
   }
 
-  static UserRole _parseRole(String role) {
+  static UserRole _parseRole(String? role) {
+    if (role == null) return UserRole.patient;
+    
     switch (role.toLowerCase()) {
       case 'patient':
         return UserRole.patient;

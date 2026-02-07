@@ -1,8 +1,9 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../core/theme.dart';
-import '../../providers/app_state.dart';
-import '../../services/storage/secure_storage.dart';
+import '../../providers/auth_provider.dart';
+import '../../models/user.dart';
+import '../../utils/auth_utils.dart';
 import 'edit_profile_screen.dart';
 import '../notification_list_screen.dart';
 import '../report/report_screen.dart';
@@ -16,35 +17,26 @@ class ProfileScreen extends StatefulWidget {
 }
 
 class _ProfileScreenState extends State<ProfileScreen> {
-  final _storage = SecureStorage();
-  String _userName = 'Pengguna';
-  String _userEmail = '';
   bool _isLoading = true;
 
   @override
   void initState() {
     super.initState();
-    _loadUserData();
+    _loadUserProfile();
   }
 
-  Future<void> _loadUserData() async {
-    try {
-      final name = await _storage.getUserName();
-      final email = await _storage.getUserEmail();
-      
-      if (mounted) {
-        setState(() {
-          _userName = name ?? 'Pengguna';
-          _userEmail = email ?? '';
-          _isLoading = false;
-        });
-      }
-    } catch (e) {
-      if (mounted) {
-        setState(() {
-          _isLoading = false;
-        });
-      }
+  Future<void> _loadUserProfile() async {
+    setState(() {
+      _isLoading = true;
+    });
+    
+    // Use AuthUtils to refresh profile
+    await AuthUtils.refreshUserProfile(context);
+    
+    if (mounted) {
+      setState(() {
+        _isLoading = false;
+      });
     }
   }
 
@@ -53,9 +45,31 @@ class _ProfileScreenState extends State<ProfileScreen> {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Profil'),
+        actions: [
+          IconButton(
+            icon: const Icon(Icons.refresh),
+            onPressed: _loadUserProfile,
+            tooltip: 'Refresh',
+          ),
+        ],
       ),
-      body: Consumer<AppState>(
-        builder: (context, appState, child) {
+      body: Consumer<AuthProvider>(
+        builder: (context, authProvider, child) {
+          // Use AuthUtils to get current user
+          final user = AuthUtils.getCurrentUser(context, listen: true);
+          
+          if (_isLoading) {
+            return const Center(
+              child: CircularProgressIndicator(),
+            );
+          }
+
+          if (user == null) {
+            return const Center(
+              child: Text('Tidak dapat memuat profil'),
+            );
+          }
+
           return SingleChildScrollView(
             padding: const EdgeInsets.all(24),
             child: Column(
@@ -64,27 +78,42 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 Container(
                   width: 100,
                   height: 100,
-                  decoration: const BoxDecoration(
+                  decoration: BoxDecoration(
                     color: AppColors.lightSurface,
                     shape: BoxShape.circle,
+                    image: user.profileImageUrl != null
+                        ? DecorationImage(
+                            image: NetworkImage(user.profileImageUrl!),
+                            fit: BoxFit.cover,
+                          )
+                        : null,
                   ),
-                  child: const Icon(
-                    Icons.person_rounded,
-                    size: 50,
-                    color: AppColors.primary,
-                  ),
+                  child: user.profileImageUrl == null
+                      ? const Icon(
+                          Icons.person_rounded,
+                          size: 50,
+                          color: AppColors.primary,
+                        )
+                      : null,
                 ),
                 const SizedBox(height: 16),
                 Text(
-                  _isLoading ? 'Memuat...' : _userName,
+                  user.name,
                   style: Theme.of(context).textTheme.headlineSmall?.copyWith(
                     color: AppColors.darkAccent,
                   ),
                 ),
-                if (_userEmail.isNotEmpty) ...[
+                const SizedBox(height: 4),
+                Text(
+                  user.email,
+                  style: Theme.of(context).textTheme.bodySmall?.copyWith(
+                    color: AppColors.textSecondary,
+                  ),
+                ),
+                if (user.phoneNumber != null) ...[
                   const SizedBox(height: 4),
                   Text(
-                    _userEmail,
+                    user.phoneNumber!,
                     style: Theme.of(context).textTheme.bodySmall?.copyWith(
                       color: AppColors.textSecondary,
                     ),
@@ -98,7 +127,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     borderRadius: BorderRadius.circular(20),
                   ),
                   child: Text(
-                    appState.isPatient ? 'Pasien' : 'Caregiver',
+                    user.role == UserRole.patient ? 'Pasien' : 'Caregiver',
                     style: Theme.of(context).textTheme.bodySmall?.copyWith(
                       color: AppColors.primary,
                       fontWeight: FontWeight.w500,
@@ -121,7 +150,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                     );
                     // Reload user data if profile was updated
                     if (result == true) {
-                      _loadUserData();
+                      _loadUserProfile();
                     }
                   },
                 ),
@@ -144,7 +173,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   'Laporan',
                   () {
                     // Navigate to appropriate report screen based on user role
-                    if (appState.isCaregiver) {
+                    if (user.role == UserRole.caregiver) {
                       Navigator.push(
                         context,
                         MaterialPageRoute(
@@ -168,7 +197,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   width: double.infinity,
                   child: OutlinedButton.icon(
                     onPressed: () {
-                      appState.logout();
+                      authProvider.logout();
                       Navigator.pushNamedAndRemoveUntil(
                         context,
                         '/login',

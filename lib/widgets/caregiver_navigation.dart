@@ -3,8 +3,8 @@ import '../core/theme.dart';
 import '../screens/caregiver/caregiver_home_screen.dart';
 import '../screens/caregiver/patient_health_status_screen.dart';
 import '../screens/patient/patient_selection_screen.dart';
+import '../screens/articles/health_library_screen.dart';
 import '../screens/chat/chat_screen.dart';
-import '../screens/report/report_screen.dart';
 import '../screens/profile/profile_screen.dart';
 import '../services/user_service.dart';
 
@@ -21,8 +21,8 @@ class _CaregiverNavigationState extends State<CaregiverNavigation> {
   final List<Widget> _screens = [
     const CaregiverHomeScreen(),
     const _PatientStatusScreen(),
+    const HealthLibraryScreen(),
     const PatientSelectionScreen(),
-    const ReportScreen(),
     const ProfileScreen(),
   ];
 
@@ -58,14 +58,14 @@ class _CaregiverNavigationState extends State<CaregiverNavigation> {
               label: 'Status',
             ),
             BottomNavigationBarItem(
+              icon: Icon(Icons.library_books_outlined),
+              activeIcon: Icon(Icons.library_books_rounded),
+              label: 'Artikel',
+            ),
+            BottomNavigationBarItem(
               icon: Icon(Icons.camera_alt_outlined),
               activeIcon: Icon(Icons.camera_alt_rounded),
               label: 'Scan',
-            ),
-            BottomNavigationBarItem(
-              icon: Icon(Icons.description_outlined),
-              activeIcon: Icon(Icons.description_rounded),
-              label: 'Laporan',
             ),
             BottomNavigationBarItem(
               icon: Icon(Icons.person_outline),

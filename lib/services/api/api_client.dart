@@ -59,11 +59,13 @@ class ApiClient {
   Future<Map<String, dynamic>> get(
     String path, {
     Map<String, String>? queryParameters,
+    Map<String, String>? queryParams, // Alias for backward compatibility
     bool requiresAuth = true,
   }) async {
     try {
+      final params = queryParameters ?? queryParams;
       final uri = Uri.parse('$baseUrl$path').replace(
-        queryParameters: queryParameters,
+        queryParameters: params,
       );
       final headers = await _getHeaders(includeAuth: requiresAuth);
 
@@ -130,6 +132,24 @@ class ApiClient {
     }
   }
 
+  /// Upload file (alias for postMultipart)
+  Future<Map<String, dynamic>> uploadFile(
+    String path,
+    String filePath, {
+    required String fieldName,
+    Map<String, String>? fields,
+    bool requiresAuth = true,
+  }) async {
+    final file = File(filePath);
+    return postMultipart(
+      path,
+      file: file,
+      fieldName: fieldName,
+      fields: fields,
+      requiresAuth: requiresAuth,
+    );
+  }
+
   /// PUT request
   Future<Map<String, dynamic>> put(
     String path, {
@@ -141,6 +161,32 @@ class ApiClient {
       final headers = await _getHeaders(includeAuth: requiresAuth);
 
       final response = await http.put(
+        url,
+        headers: headers,
+        body: body != null ? json.encode(body) : null,
+      ).timeout(const Duration(seconds: 60));
+
+      return _handleResponse(response);
+    } on SocketException {
+      throw NetworkException('No internet connection');
+    } on TimeoutException {
+      throw ApiException('Request timed out', 408);
+    } catch (e) {
+      throw ApiException('Request failed: $e');
+    }
+  }
+
+  /// PATCH request
+  Future<Map<String, dynamic>> patch(
+    String path, {
+    Map<String, dynamic>? body,
+    bool requiresAuth = true,
+  }) async {
+    try {
+      final url = Uri.parse('$baseUrl$path');
+      final headers = await _getHeaders(includeAuth: requiresAuth);
+
+      final response = await http.patch(
         url,
         headers: headers,
         body: body != null ? json.encode(body) : null,
