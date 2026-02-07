@@ -54,7 +54,4 @@ dependencies {
     
     // Firebase Analytics
     implementation("com.google.firebase:firebase-analytics")
-    
-    // Firebase App Distribution (for CI/CD)
-    implementation("com.google.firebase:firebase-appdistribution")
 }
