@@ -1,0 +1,73 @@
+name: Android - Deploy to Firebase
+
+on:
+  push:
+    branches:
+      - main
+      - production
+  workflow_dispatch:
+
+jobs:
+  deploy-android:
+    runs-on: ubuntu-latest
+    
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@v4
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'zulu'
+          java-version: '17'
+          cache: 'gradle'
+
+      - name: Setup Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.24.0'
+          channel: 'stable'
+          cache: true
+
+      - name: Create .env file
+        run: |
+          echo "API_BASE_URL=${{ secrets.API_BASE_URL }}" > .env
+          echo "WS_BASE_URL=${{ secrets.WS_BASE_URL }}" >> .env
+        working-directory: pulangsehat-prototype
+
+      - name: Get dependencies
+        run: flutter pub get
+        working-directory: pulangsehat-prototype
+
+      - name: Run tests
+        run: flutter test
+        working-directory: pulangsehat-prototype
+        continue-on-error: true
+
+      - name: Build APK
+        run: flutter build apk --release
+        working-directory: pulangsehat-prototype
+
+      - name: Build App Bundle
+        run: flutter build appbundle --release
+        working-directory: pulangsehat-prototype
+
+      - name: Upload APK to Firebase App Distribution
+        uses: wzieba/Firebase-Distribution-Github-Action@v1
+        with:
+          appId: ${{ secrets.FIREBASE_APP_ID_ANDROID }}
+          serviceCredentialsFileContent: ${{ secrets.FIREBASE_SERVICE_CREDENTIALS }}
+          groups: pulangsehat-test 
+          file: pulangsehat-prototype/build/app/outputs/flutter-apk/app-release.apk
+          releaseNotes: |
+            Build: ${{ github.run_number }}
+            Commit: ${{ github.sha }}
+            Branch: ${{ github.ref_name }}
+
+      - name: Upload artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: android-release
+          path: |
+            pulangsehat-prototype/build/app/outputs/flutter-apk/app-release.apk
+            pulangsehat-prototype/build/app/outputs/bundle/release/app-release.aab
