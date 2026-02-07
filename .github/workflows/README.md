@@ -36,6 +36,7 @@ Builds iOS app (without code signing by default).
 - `WS_BASE_URL` - Your WebSocket base URL
 - `FIREBASE_APP_ID_ANDROID` - Firebase App ID for Android
 - `FIREBASE_SERVICE_CREDENTIALS` - Firebase service account JSON (entire content)
+- `GOOGLE_SERVICES_JSON` - Content of google-services.json file (entire JSON)
 
 ### For iOS Deployment (when enabled):
 - `API_BASE_URL` - Your API base URL
