@@ -31,30 +31,21 @@ jobs:
 
       - name: Create .env file
         run: |
-          cd pulangsehat-prototype
           echo "API_BASE_URL=${{ secrets.API_BASE_URL }}" > .env
           echo "WS_BASE_URL=${{ secrets.WS_BASE_URL }}" >> .env
 
       - name: Get dependencies
-        run: |
-          cd pulangsehat-prototype
-          flutter pub get
+        run: flutter pub get
 
       - name: Run tests
-        run: |
-          cd pulangsehat-prototype
-          flutter test
+        run: flutter test
         continue-on-error: true
 
       - name: Build APK
-        run: |
-          cd pulangsehat-prototype
-          flutter build apk --release
+        run: flutter build apk --release
 
       - name: Build App Bundle
-        run: |
-          cd pulangsehat-prototype
-          flutter build appbundle --release
+        run: flutter build appbundle --release
 
       - name: Upload APK to Firebase App Distribution
         uses: wzieba/Firebase-Distribution-Github-Action@v1
@@ -62,7 +53,7 @@ jobs:
           appId: ${{ secrets.FIREBASE_APP_ID_ANDROID }}
           serviceCredentialsFileContent: ${{ secrets.FIREBASE_SERVICE_CREDENTIALS }}
           groups: pulangsehat-test
-          file: pulangsehat-prototype/build/app/outputs/flutter-apk/app-release.apk
+          file: build/app/outputs/flutter-apk/app-release.apk
           releaseNotes: |
             Build: ${{ github.run_number }}
             Commit: ${{ github.sha }}
@@ -73,5 +64,5 @@ jobs:
         with:
           name: android-release
           path: |
-            pulangsehat-prototype/build/app/outputs/flutter-apk/app-release.apk
-            pulangsehat-prototype/build/app/outputs/bundle/release/app-release.aab
+            build/app/outputs/flutter-apk/app-release.apk
+            build/app/outputs/bundle/release/app-release.aab
