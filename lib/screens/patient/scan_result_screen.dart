@@ -149,13 +149,62 @@ class _ScanResultScreenState extends State<ScanResultScreen> {
         String name = item.name.isNotEmpty ? item.name : 'Obat Tanpa Nama';
         String dosage = item.dosage.isNotEmpty ? item.dosage : 'Sesuai instruksi';
         
-        // Default schedule (08:00, after meal, once daily)
-        // In real app, we might want to try parsing 'timing' from OCR if available
-        final defaultSchedule = {
-          'timeOfDay': '08:00',
-          'timingRelation': 'after_meal',
-          'frequency': 'once_daily',
-        };
+        // Determine frequency and create appropriate schedules
+        String frequency = 'once_daily';
+        List<Map<String, dynamic>> schedules = [];
+        
+        // Parse frequency from item if available
+        if (item.frequency != null && item.frequency!.isNotEmpty) {
+          String freq = item.frequency!.toLowerCase();
+          if (freq.contains('3') || freq.contains('tiga') || freq.contains('three')) {
+            frequency = 'three_times_daily';
+          } else if (freq.contains('2') || freq.contains('dua') || freq.contains('two') || freq.contains('twice')) {
+            frequency = 'twice_daily';
+          }
+        }
+        
+        // Create schedules based on frequency
+        if (frequency == 'three_times_daily') {
+          schedules = [
+            {
+              'timeOfDay': '08:00',
+              'timingRelation': 'after_meal',
+              'frequency': frequency,
+            },
+            {
+              'timeOfDay': '13:00',
+              'timingRelation': 'after_meal',
+              'frequency': frequency,
+            },
+            {
+              'timeOfDay': '19:00',
+              'timingRelation': 'after_meal',
+              'frequency': frequency,
+            },
+          ];
+        } else if (frequency == 'twice_daily') {
+          schedules = [
+            {
+              'timeOfDay': '08:00',
+              'timingRelation': 'after_meal',
+              'frequency': frequency,
+            },
+            {
+              'timeOfDay': '20:00',
+              'timingRelation': 'after_meal',
+              'frequency': frequency,
+            },
+          ];
+        } else {
+          // once_daily
+          schedules = [
+            {
+              'timeOfDay': '08:00',
+              'timingRelation': 'after_meal',
+              'frequency': frequency,
+            },
+          ];
+        }
 
         medsToCreate.add({
           'patientProfileId': _patientProfileId,
@@ -164,7 +213,7 @@ class _ScanResultScreenState extends State<ScanResultScreen> {
           'instructions': item.instructions,
           'imageUrl': _imageUrl,
           'ocrRawData': _ocrRawData ?? {},
-          'schedules': [defaultSchedule],
+          'schedules': schedules,
         });
       }
 

@@ -100,8 +100,8 @@ class _ActivityTaskDetailScreenState extends State<ActivityTaskDetailScreen> {
   Future<void> _toggleTaskStatus() async {
     try {
       await _taskService.updateTask(
-        taskId: widget.task.id,
-        isActive: !widget.task.isActive,
+        widget.task.id,
+        {'isActive': !widget.task.isActive},
       );
       
       if (mounted) {
@@ -228,13 +228,6 @@ class _ActivityTaskDetailScreenState extends State<ActivityTaskDetailScreen> {
                             Icons.info,
                             'Status',
                             widget.task.isActive ? 'Aktif' : 'Nonaktif',
-                          ),
-                          
-                          // Completion count
-                          _buildInfoRow(
-                            Icons.check_circle,
-                            'Total Selesai',
-                            '${widget.task.completionCount} kali',
                           ),
                         ],
                       ),

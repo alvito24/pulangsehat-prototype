@@ -5,6 +5,8 @@ import '../../providers/auth_provider.dart';
 import '../../models/health_article.dart';
 import '../../models/user.dart';
 import '../../widgets/article_card.dart';
+import '../../widgets/create_task_dialog.dart';
+import '../../services/activity_task_service.dart';
 import 'article_reader_screen.dart';
 import 'article_search_screen.dart';
 import 'saved_articles_screen.dart';
@@ -21,6 +23,7 @@ class _HealthLibraryScreenState extends State<HealthLibraryScreen>
     with SingleTickerProviderStateMixin {
   late TabController _tabController;
   final ScrollController _scrollController = ScrollController();
+  final ActivityTaskService _activityTaskService = ActivityTaskService();
 
   @override
   void initState() {
@@ -238,11 +241,15 @@ class _HealthLibraryScreenState extends State<HealthLibraryScreen>
     return Column(
       children: [
         ...provider.articles.map((article) {
+          final isSaved = provider.isArticleSaved(article.id);
           return Padding(
             padding: const EdgeInsets.only(bottom: 12),
             child: ArticleCard(
               article: article,
               onTap: () => _navigateToArticle(article),
+              onBookmark: () => _toggleBookmark(article),
+              onCreateTask: () => _showCreateTaskDialog(article),
+              isBookmarked: isSaved,
             ),
           );
         }),
@@ -395,9 +402,13 @@ class _HealthLibraryScreenState extends State<HealthLibraryScreen>
 
     return Column(
       children: unreadShared.map((shared) {
+        final isSaved = provider.isArticleSaved(shared.article!.id);
         return ArticleCard(
           article: shared.article!,
           onTap: () => _navigateToArticle(shared.article!),
+          onBookmark: () => _toggleBookmark(shared.article!),
+          onCreateTask: () => _showCreateTaskDialog(shared.article!),
+          isBookmarked: isSaved,
           showBadge: true,
           badgeText: 'Baru',
         );
@@ -417,9 +428,13 @@ class _HealthLibraryScreenState extends State<HealthLibraryScreen>
 
     return Column(
       children: provider.recommendations.map((article) {
+        final isSaved = provider.isArticleSaved(article.id);
         return ArticleCard(
           article: article,
           onTap: () => _navigateToArticle(article),
+          onBookmark: () => _toggleBookmark(article),
+          onCreateTask: () => _showCreateTaskDialog(article),
+          isBookmarked: isSaved,
         );
       }).toList(),
     );
@@ -437,9 +452,13 @@ class _HealthLibraryScreenState extends State<HealthLibraryScreen>
 
     return Column(
       children: provider.trendingArticles.take(5).map((article) {
+        final isSaved = provider.isArticleSaved(article.id);
         return ArticleCard(
           article: article,
           onTap: () => _navigateToArticle(article),
+          onBookmark: () => _toggleBookmark(article),
+          onCreateTask: () => _showCreateTaskDialog(article),
+          isBookmarked: isSaved,
           showReadCount: true,
         );
       }).toList(),
@@ -478,9 +497,13 @@ class _HealthLibraryScreenState extends State<HealthLibraryScreen>
           itemCount: provider.sharedArticles.length,
           itemBuilder: (context, index) {
             final shared = provider.sharedArticles[index];
+            final isSaved = provider.isArticleSaved(shared.article!.id);
             return ArticleCard(
               article: shared.article!,
               onTap: () => _navigateToArticle(shared.article!),
+              onBookmark: () => _toggleBookmark(shared.article!),
+              onCreateTask: () => _showCreateTaskDialog(shared.article!),
+              isBookmarked: isSaved,
               subtitle: shared.caregiverNote != null
                   ? 'Catatan: ${shared.caregiverNote}'
                   : null,
@@ -498,6 +521,67 @@ class _HealthLibraryScreenState extends State<HealthLibraryScreen>
       context,
       MaterialPageRoute(
         builder: (context) => ArticleReaderScreen(article: article),
+      ),
+    );
+  }
+
+  Future<void> _toggleBookmark(HealthArticle article) async {
+    final provider = context.read<ArticleProvider>();
+    final isCurrentlySaved = provider.isArticleSaved(article.id);
+    
+    try {
+      if (isCurrentlySaved) {
+        await provider.unsaveArticle(article.id);
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Artikel dihapus dari tersimpan')),
+          );
+        }
+      } else {
+        await provider.saveArticle(article.id);
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Artikel disimpan')),
+          );
+        }
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Error: $e')),
+        );
+      }
+    }
+  }
+
+  void _showCreateTaskDialog(HealthArticle article) {
+    showDialog(
+      context: context,
+      builder: (_) => CreateTaskDialog(
+        article: article,
+        onCreate: (title, type, frequency, target, unit) async {
+          try {
+            await _activityTaskService.createTask({
+              'title': title,
+              'activityType': type,
+              'frequency': frequency,
+              'articleId': article.id,
+              'targetValue': target,
+              'unit': unit,
+            });
+            if (mounted) {
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(content: Text('Tugas berhasil dibuat')),
+              );
+            }
+          } catch (e) {
+            if (mounted) {
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(content: Text('Gagal membuat tugas: $e')),
+              );
+            }
+          }
+        },
       ),
     );
   }

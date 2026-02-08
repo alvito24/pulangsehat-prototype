@@ -17,8 +17,23 @@ Builds and deploys Android app to Firebase App Distribution.
 - Uploads to Firebase App Distribution
 - Saves build artifacts
 
-### 2. iOS Build (`ios-build.yml`)
-Builds iOS app (without code signing by default).
+### 2. iOS Deploy (`ios-firebase-deploy.yml`)
+Builds and deploys iOS app to Firebase App Distribution.
+
+**Triggers:**
+- Push to `main` or `production` branches
+- Manual workflow dispatch
+
+**What it does:**
+- Builds IPA with code signing
+- Runs tests
+- Uploads to Firebase App Distribution
+- Saves build artifacts
+
+**Note:** Requires Apple Developer account and device UDIDs registered
+
+### 3. iOS Build (`ios-build.yml`)
+Builds iOS app without code signing (for testing build process).
 
 **Triggers:**
 - Push to `main` or `production` branches
@@ -38,15 +53,16 @@ Builds iOS app (without code signing by default).
 - `FIREBASE_SERVICE_CREDENTIALS` - Firebase service account JSON (entire content)
 - `GOOGLE_SERVICES_JSON` - Content of google-services.json file (entire JSON)
 
-### For iOS Deployment (when enabled):
+### For iOS Deployment (Firebase):
 - `API_BASE_URL` - Your API base URL
 - `WS_BASE_URL` - Your WebSocket base URL
+- `GOOGLE_SERVICE_INFO_PLIST` - Content of GoogleService-Info.plist file (entire XML)
+- `IOS_BUILD_CERTIFICATE_BASE64` - Base64 encoded .p12 certificate
+- `IOS_P12_PASSWORD` - Password for .p12 certificate
+- `IOS_PROVISIONING_PROFILE_BASE64` - Base64 encoded ad-hoc provisioning profile
+- `IOS_KEYCHAIN_PASSWORD` - Temporary keychain password (any secure string)
 - `FIREBASE_APP_ID_IOS` - Firebase App ID for iOS
-- `FIREBASE_SERVICE_CREDENTIALS` - Firebase service account JSON
-- `BUILD_CERTIFICATE_BASE64` - Base64 encoded .p12 certificate
-- `P12_PASSWORD` - Password for .p12 certificate
-- `BUILD_PROVISION_PROFILE_BASE64` - Base64 encoded provisioning profile
-- `KEYCHAIN_PASSWORD` - Password for keychain
+- `FIREBASE_SERVICE_CREDENTIALS` - Firebase service account JSON (same as Android)
 
 ## Setup Instructions
 
