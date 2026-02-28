@@ -6,6 +6,9 @@ import 'category_badge.dart';
 class ArticleCard extends StatelessWidget {
   final HealthArticle article;
   final VoidCallback onTap;
+  final VoidCallback? onBookmark;
+  final VoidCallback? onCreateTask;
+  final bool isBookmarked;
   final String? subtitle;
   final bool showBadge;
   final String? badgeText;
@@ -15,6 +18,9 @@ class ArticleCard extends StatelessWidget {
     Key? key,
     required this.article,
     required this.onTap,
+    this.onBookmark,
+    this.onCreateTask,
+    this.isBookmarked = false,
     this.subtitle,
     this.showBadge = false,
     this.badgeText,
@@ -178,6 +184,53 @@ class ArticleCard extends StatelessWidget {
                           ),
                       ],
                     ),
+                    
+                    // Action Buttons (if callbacks provided)
+                    if (onBookmark != null || onCreateTask != null) ...[
+                      const SizedBox(height: 8),
+                      Row(
+                        children: [
+                          if (onBookmark != null)
+                            Expanded(
+                              child: OutlinedButton.icon(
+                                onPressed: onBookmark,
+                                icon: Icon(
+                                  isBookmarked ? Icons.bookmark : Icons.bookmark_border,
+                                  size: 16,
+                                ),
+                                label: Text(
+                                  isBookmarked ? 'Tersimpan' : 'Simpan',
+                                  style: const TextStyle(fontSize: 12),
+                                ),
+                                style: OutlinedButton.styleFrom(
+                                  padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 12),
+                                  minimumSize: const Size(0, 32),
+                                  side: BorderSide(
+                                    color: isBookmarked ? Colors.green : Colors.grey,
+                                  ),
+                                  foregroundColor: isBookmarked ? Colors.green : Colors.grey[700],
+                                ),
+                              ),
+                            ),
+                          if (onBookmark != null && onCreateTask != null)
+                            const SizedBox(width: 8),
+                          if (onCreateTask != null)
+                            Expanded(
+                              child: ElevatedButton.icon(
+                                onPressed: onCreateTask,
+                                icon: const Icon(Icons.add_task, size: 16),
+                                label: const Text('Buat Tugas', style: TextStyle(fontSize: 12)),
+                                style: ElevatedButton.styleFrom(
+                                  padding: const EdgeInsets.symmetric(vertical: 8, horizontal: 12),
+                                  minimumSize: const Size(0, 32),
+                                  backgroundColor: colorScheme.primary,
+                                  foregroundColor: Colors.white,
+                                ),
+                              ),
+                            ),
+                        ],
+                      ),
+                    ],
                   ],
                 ),
               ),

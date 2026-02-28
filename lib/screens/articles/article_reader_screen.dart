@@ -8,7 +8,9 @@ import '../../widgets/article_sources_section.dart';
 import '../../widgets/trust_indicator_badge.dart';
 import '../../widgets/article_card.dart';
 import '../../widgets/share_article_dialog.dart';
+import '../../widgets/create_task_dialog.dart';
 import '../../utils/auth_utils.dart';
+import '../../services/activity_task_service.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 class ArticleReaderScreen extends StatefulWidget {
@@ -23,6 +25,7 @@ class ArticleReaderScreen extends StatefulWidget {
 
 class _ArticleReaderScreenState extends State<ArticleReaderScreen> {
   final ScrollController _scrollController = ScrollController();
+  final ActivityTaskService _activityTaskService = ActivityTaskService();
   Timer? _readingTimer;
   int _readDurationSeconds = 0;
   double _scrollProgress = 0.0;
@@ -157,16 +160,44 @@ class _ArticleReaderScreenState extends State<ArticleReaderScreen> {
     );
   }
 
+  void _showCreateTaskDialog() {
+    showDialog(
+      context: context,
+      builder: (_) => CreateTaskDialog(
+        article: widget.article,
+        onCreate: (title, type, frequency, target, unit) async {
+          try {
+            await _activityTaskService.createTask({
+              'title': title,
+              'activityType': type,
+              'frequency': frequency,
+              'articleId': widget.article.id,
+              'targetValue': target,
+              'unit': unit,
+            });
+            if (mounted) {
+              ScaffoldMessenger.of(context).showSnackBar(
+                const SnackBar(content: Text('Tugas berhasil dibuat')),
+              );
+            }
+          } catch (e) {
+            if (mounted) {
+              ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(content: Text('Gagal membuat tugas: $e')),
+              );
+            }
+          }
+        },
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
       appBar: AppBar(
         title: const Text('Artikel'),
         actions: [
-          IconButton(
-            icon: Icon(_isSaved ? Icons.bookmark : Icons.bookmark_border),
-            onPressed: _toggleSave,
-          ),
           IconButton(
             icon: const Icon(Icons.share),
             onPressed: _showShareDialog,
@@ -311,6 +342,57 @@ class _ArticleReaderScreenState extends State<ArticleReaderScreen> {
             ),
           ),
         ],
+      ),
+      bottomNavigationBar: SafeArea(
+        child: Container(
+          padding: const EdgeInsets.all(16),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withOpacity(0.05),
+                blurRadius: 10,
+                offset: const Offset(0, -2),
+              ),
+            ],
+          ),
+          child: Row(
+            children: [
+              // Simpan Button
+              Expanded(
+                child: OutlinedButton.icon(
+                  onPressed: _toggleSave,
+                  icon: Icon(
+                    _isSaved ? Icons.bookmark : Icons.bookmark_border,
+                    size: 20,
+                  ),
+                  label: Text(_isSaved ? 'Tersimpan' : 'Simpan'),
+                  style: OutlinedButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                    side: BorderSide(
+                      color: _isSaved ? Colors.green : Colors.grey,
+                    ),
+                    foregroundColor: _isSaved ? Colors.green : Colors.grey[700],
+                  ),
+                ),
+              ),
+              const SizedBox(width: 12),
+              // Buat Tugas Button
+              Expanded(
+                child: ElevatedButton.icon(
+                  onPressed: _showCreateTaskDialog,
+                  icon: const Icon(Icons.add_task, size: 20),
+                  label: const Text('Buat Tugas'),
+                  style: ElevatedButton.styleFrom(
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                    backgroundColor: Theme.of(context).primaryColor,
+                    foregroundColor: Colors.white,
+                  ),
+                ),
+              ),
+            ],
+          ),
+        ),
       ),
     );
   }

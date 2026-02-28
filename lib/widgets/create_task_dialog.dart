@@ -4,7 +4,7 @@ import '../core/theme.dart';
 
 class CreateTaskDialog extends StatefulWidget {
   final HealthArticle article;
-  final Function(String title, String activityType, double? targetValue, String? unit) onCreate;
+  final Function(String title, String activityType, String frequency, double? targetValue, String? unit) onCreate;
 
   const CreateTaskDialog({
     super.key,
@@ -20,13 +20,14 @@ class _CreateTaskDialogState extends State<CreateTaskDialog> {
   final TextEditingController _titleController = TextEditingController();
   final TextEditingController _targetController = TextEditingController();
   final TextEditingController _unitController = TextEditingController();
-  String _selectedType = 'reading';
+  String _selectedType = 'WELLNESS';
+  String _selectedFrequency = 'DAILY';
 
   @override
   void initState() {
     super.initState();
-    // Pre-fill title based on article
-    _titleController.text = 'Baca: ${widget.article.title}';
+    // Pre-fill title based on article with "Aktivitas:" prefix
+    _titleController.text = 'Aktivitas: ${widget.article.title}';
   }
 
   @override
@@ -138,14 +139,45 @@ class _CreateTaskDialogState extends State<CreateTaskDialog> {
                   contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                 ),
                 items: const [
-                  DropdownMenuItem(value: 'reading', child: Text('Membaca')),
-                  DropdownMenuItem(value: 'exercise', child: Text('Olahraga')),
-                  DropdownMenuItem(value: 'diet', child: Text('Diet')),
-                  DropdownMenuItem(value: 'wellness', child: Text('Wellness')),
+                  DropdownMenuItem(value: 'EXERCISE', child: Text('Olahraga')),
+                  DropdownMenuItem(value: 'DIET', child: Text('Diet')),
+                  DropdownMenuItem(value: 'WELLNESS', child: Text('Wellness')),
+                  DropdownMenuItem(value: 'MEDICATION', child: Text('Obat')),
+                  DropdownMenuItem(value: 'CUSTOM', child: Text('Lainnya')),
                 ],
                 onChanged: (value) {
                   setState(() {
                     _selectedType = value!;
+                  });
+                },
+              ),
+              const SizedBox(height: 16),
+              
+              // Frequency
+              const Text(
+                'Frekuensi',
+                style: TextStyle(
+                  fontSize: 14,
+                  fontWeight: FontWeight.bold,
+                ),
+              ),
+              const SizedBox(height: 8),
+              DropdownButtonFormField<String>(
+                value: _selectedFrequency,
+                decoration: InputDecoration(
+                  border: OutlineInputBorder(
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                ),
+                items: const [
+                  DropdownMenuItem(value: 'DAILY', child: Text('Harian')),
+                  DropdownMenuItem(value: 'WEEKLY', child: Text('Mingguan')),
+                  DropdownMenuItem(value: 'CUSTOM', child: Text('Kustom')),
+                ],
+                onChanged: (value) {
+                  setState(() {
+                    _selectedFrequency = value!;
                   });
                 },
               ),
@@ -218,6 +250,7 @@ class _CreateTaskDialogState extends State<CreateTaskDialog> {
                               widget.onCreate(
                                 _titleController.text.trim(),
                                 _selectedType,
+                                _selectedFrequency,
                                 targetValue,
                                 unit,
                               );

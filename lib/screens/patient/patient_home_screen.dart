@@ -6,6 +6,7 @@ import '../../widgets/medication_card.dart';
 import '../../widgets/empty_state.dart';
 import '../../widgets/activity_task_item.dart';
 import '../../widgets/create_task_dialog.dart';
+import '../../widgets/task_detail_dialog.dart';
 import '../../services/medication_service.dart';
 import '../../services/activity_task_service.dart';
 import '../../core/config/env_config.dart';
@@ -162,6 +163,86 @@ class _PatientHomeScreenState extends State<PatientHomeScreen> {
                      const SizedBox(height: 12),
                      ..._todayTasks.map((task) => ActivityTaskItem(
                        task: task,
+                       onTap: () {
+                         showDialog(
+                           context: context,
+                           builder: (_) => TaskDetailDialog(
+                             task: task,
+                             onComplete: () async {
+                               try {
+                                 await _activityTaskService.completeTask(task.id);
+                                 if (mounted) {
+                                   ScaffoldMessenger.of(context).showSnackBar(
+                                     const SnackBar(content: Text('Tugas selesai!')),
+                                   );
+                                   _loadData();
+                                 }
+                               } catch (e) {
+                                 if (mounted) {
+                                   ScaffoldMessenger.of(context).showSnackBar(
+                                     SnackBar(content: Text('Gagal menyelesaikan: $e')),
+                                   );
+                                 }
+                               }
+                             },
+                             onSkip: () async {
+                               try {
+                                 await _activityTaskService.skipTask(task.id);
+                                 if (mounted) {
+                                   ScaffoldMessenger.of(context).showSnackBar(
+                                     const SnackBar(content: Text('Tugas dilewati')),
+                                   );
+                                   _loadData();
+                                 }
+                               } catch (e) {
+                                 if (mounted) {
+                                   ScaffoldMessenger.of(context).showSnackBar(
+                                     SnackBar(content: Text('Gagal melewati: $e')),
+                                   );
+                                 }
+                               }
+                             },
+                             onDelete: () async {
+                               final confirm = await showDialog<bool>(
+                                 context: context,
+                                 builder: (ctx) => AlertDialog(
+                                   title: const Text('Hapus Tugas'),
+                                   content: const Text('Apakah Anda yakin ingin menghapus tugas ini?'),
+                                   actions: [
+                                     TextButton(
+                                       onPressed: () => Navigator.pop(ctx, false),
+                                       child: const Text('Batal'),
+                                     ),
+                                     TextButton(
+                                       onPressed: () => Navigator.pop(ctx, true),
+                                       style: TextButton.styleFrom(foregroundColor: Colors.red),
+                                       child: const Text('Hapus'),
+                                     ),
+                                   ],
+                                 ),
+                               );
+                               
+                               if (confirm == true) {
+                                 try {
+                                   await _activityTaskService.deleteTask(task.id);
+                                   if (mounted) {
+                                     ScaffoldMessenger.of(context).showSnackBar(
+                                       const SnackBar(content: Text('Tugas berhasil dihapus')),
+                                     );
+                                     _loadData();
+                                   }
+                                 } catch (e) {
+                                   if (mounted) {
+                                     ScaffoldMessenger.of(context).showSnackBar(
+                                       SnackBar(content: Text('Gagal menghapus: $e')),
+                                     );
+                                   }
+                                 }
+                               }
+                             },
+                           ),
+                         );
+                       },
                        onComplete: () async {
                          try {
                            await _activityTaskService.completeTask(task.id);

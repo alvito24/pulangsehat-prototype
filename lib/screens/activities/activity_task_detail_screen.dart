@@ -229,13 +229,6 @@ class _ActivityTaskDetailScreenState extends State<ActivityTaskDetailScreen> {
                             'Status',
                             widget.task.isActive ? 'Aktif' : 'Nonaktif',
                           ),
-                          
-                          // Completion count
-                          _buildInfoRow(
-                            Icons.check_circle,
-                            'Total Selesai',
-                            '${widget.task.completionCount} kali',
-                          ),
                         ],
                       ),
                     ),
