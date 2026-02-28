@@ -100,8 +100,8 @@ class _ActivityTaskDetailScreenState extends State<ActivityTaskDetailScreen> {
   Future<void> _toggleTaskStatus() async {
     try {
       await _taskService.updateTask(
-        taskId: widget.task.id,
-        isActive: !widget.task.isActive,
+        widget.task.id,
+        {'isActive': !widget.task.isActive},
       );
       
       if (mounted) {
@@ -213,7 +213,7 @@ class _ActivityTaskDetailScreenState extends State<ActivityTaskDetailScreen> {
                             _buildInfoRow(
                               Icons.flag,
                               'Target',
-                              '${widget.task.targetValue} ${widget.task.unit ?? ''}',
+                              '${widget.task.targetValue} ${widget.task.targetUnit ?? ''}',
                             ),
                           
                           // Frequency
@@ -337,7 +337,7 @@ class _ActivityTaskDetailScreenState extends State<ActivityTaskDetailScreen> {
         subtitle: Text(_formatDate(log.completedAt)),
         trailing: log.actualValue != null
             ? Text(
-                '${log.actualValue} ${widget.task.unit ?? ''}',
+                '${log.actualValue} ${widget.task.targetUnit ?? ''}',
                 style: const TextStyle(
                   fontSize: 12,
                   fontWeight: FontWeight.bold,

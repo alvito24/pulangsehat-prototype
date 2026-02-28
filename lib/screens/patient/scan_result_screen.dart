@@ -43,7 +43,7 @@ class _ScanResultScreenState extends State<ScanResultScreen> {
     final isCaregiver = AuthUtils.isCaregiver(context);
     final String route = isCaregiver ? '/caregiver-home' : '/patient-home';
     
-    print("ScanResultScreen: Navigating back to $route");
+    // print("ScanResultScreen: Navigating back to $route");
     Navigator.pushNamedAndRemoveUntil(context, route, (route) => false);
   }
 

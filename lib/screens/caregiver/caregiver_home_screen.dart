@@ -41,7 +41,7 @@ class _CaregiverHomeScreenState extends State<CaregiverHomeScreen> {
   }
 
   Future<void> _loadData() async {
-    print("Fetching caregiver dashboard...");
+    // print("Fetching caregiver dashboard...");
     try {
       final dashboard = await _medicationService.getCaregiverDashboard();
       
@@ -54,7 +54,7 @@ class _CaregiverHomeScreenState extends State<CaregiverHomeScreen> {
       }
       
       if (mounted) {
-        print("Dashboard Data: Upcoming=${dashboard.upcomingSchedules.length}, Patients=${dashboard.patients.length}");
+        // print("Dashboard Data: Upcoming=${dashboard.upcomingSchedules.length}, Patients=${dashboard.patients.length}");
 
         setState(() {
           _upcomingSchedules = dashboard.upcomingSchedules;
@@ -521,7 +521,7 @@ class _CaregiverHomeScreenState extends State<CaregiverHomeScreen> {
           isLoadingMissed = false;
         });
       } catch (e) {
-        print('Error fetching missed schedules: $e');
+        // print('Error fetching missed schedules: $e');
         setState(() => isLoadingMissed = false);
       }
     }

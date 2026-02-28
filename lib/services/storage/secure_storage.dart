@@ -4,6 +4,7 @@ class SecureStorage {
   static const _storage = FlutterSecureStorage();
   
   static const _keyToken = 'access_token';
+  static const _keyRefreshToken = 'refresh_token';
   static const _keyUserId = 'user_id';
   static const _keyUserEmail = 'user_email';
   static const _keyUserName = 'user_name';
@@ -17,6 +18,16 @@ class SecureStorage {
   /// Get authentication token
   Future<String?> getToken() async {
     return await _storage.read(key: _keyToken);
+  }
+
+  /// Save refresh token
+  Future<void> saveRefreshToken(String token) async {
+    await _storage.write(key: _keyRefreshToken, value: token);
+  }
+
+  /// Get refresh token
+  Future<String?> getRefreshToken() async {
+    return await _storage.read(key: _keyRefreshToken);
   }
 
   /// Get user ID
@@ -41,9 +52,7 @@ class SecureStorage {
 
   /// Get patient profile ID
   Future<String?> getPatientProfileId() async {
-    final id = await _storage.read(key: 'patient_profile_id');
-    print("SecureStorage: Retrieved patient_profile_id: $id");
-    return id;
+    return await _storage.read(key: 'patient_profile_id');
   }
 
   /// Save user data
@@ -63,10 +72,8 @@ class SecureStorage {
       await _storage.write(key: _keyUserRole, value: userRole);
     }
     if (patientProfileId != null) {
-      print("SecureStorage: Saving patient_profile_id: $patientProfileId");
       await _storage.write(key: 'patient_profile_id', value: patientProfileId);
     } else {
-      print("SecureStorage: NO patient_profile_id to save");
       await _storage.delete(key: 'patient_profile_id');
     }
   }

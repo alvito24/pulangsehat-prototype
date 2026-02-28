@@ -176,14 +176,13 @@ class AuthProvider extends ChangeNotifier {
 
   /// Handle successful authentication
   Future<void> _handleAuthSuccess(AuthResponse response) async {
-    print("AuthProvider: Handling auth success for user: ${response.user.email}");
-    print("AuthProvider: User role: ${response.user.role}");
-    print("AuthProvider: Patient Profile ID from API: ${response.user.patientProfileId}");
-    
     _currentUser = response.user.copyWith(accessToken: response.accessToken);
     
-    // Save token and user data including role
+    // Save tokens and user data
     await _storage.saveToken(response.accessToken);
+    if (response.refreshToken != null) {
+      await _storage.saveRefreshToken(response.refreshToken!);
+    }
     await _storage.saveUserData(
       userId: response.user.id,
       email: response.user.email,
@@ -194,6 +193,37 @@ class AuthProvider extends ChangeNotifier {
 
     _status = AuthStatus.authenticated;
     notifyListeners();
+  }
+
+  /// Refresh access token using stored refresh token.
+  /// Returns true if refresh was successful, false if user needs to re-login.
+  Future<bool> refreshAccessToken() async {
+    try {
+      final refreshToken = await _storage.getRefreshToken();
+      if (refreshToken == null) {
+        debugPrint('AuthProvider: No refresh token available');
+        return false;
+      }
+
+      final response = await _authService.refreshToken(refreshToken);
+      
+      // Save new tokens
+      await _storage.saveToken(response.accessToken);
+      if (response.refreshToken != null) {
+        await _storage.saveRefreshToken(response.refreshToken!);
+      }
+
+      // Update current user with new access token
+      if (_currentUser != null) {
+        _currentUser = _currentUser!.copyWith(accessToken: response.accessToken);
+        notifyListeners();
+      }
+
+      return true;
+    } catch (e) {
+      debugPrint('AuthProvider: Token refresh failed: $e');
+      return false;
+    }
   }
 
   /// Clear error message

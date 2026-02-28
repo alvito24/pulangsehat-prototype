@@ -11,12 +11,12 @@ import '../models/medical_report.dart';
 class PdfService {
   /// Request storage permission for Android
   Future<bool> _requestStoragePermission() async {
-    print('🔐 Requesting storage permission...');
+    // print('🔐 Requesting storage permission...');
     if (Platform.isAndroid) {
       // For Android 13+ (API 33+), we don't need WRITE_EXTERNAL_STORAGE to write to generic public directories if using correct APIs
       // But for backward compatibility we check these
       if (await Permission.storage.isGranted) {
-        print('✅ Storage permission already granted');
+        // print('✅ Storage permission already granted');
         return true;
       }
 
@@ -24,26 +24,26 @@ class PdfService {
       // actually manage_external_storage is needed for full access but Google Play dislikes it.
       // We will try to proceed even if denied, as new Android versions handle scoped storage differently.
       
-      print('📝 Requesting storage permission...');
+      // print('📝 Requesting storage permission...');
       final status = await Permission.storage.request();
-      print('📝 Permission status: $status');
+      // print('📝 Permission status: $status');
       
       // On Android 13+, this might return permanentlyDenied but we can still write to app-specific dirs or use mediastore (not implemented here purely).
       // We will rely on returning false here only if it's strictly older android needing it.
       // But to be safe for now, we return result but logic in saveToDownloads will try fallback.
       return status.isGranted;
     }
-    print('✅ iOS - no permission needed');
+    // print('✅ iOS - no permission needed');
     return true; 
   }
 
   /// Generate PDF and save to Internal Documents (safe for sharing)
   Future<File> generateMedicalReportPdf(MedicalReport report) async {
-    print('🚀 Starting PDF generation...');
-    print('📄 Creating PDF document...');
+    // print('🚀 Starting PDF generation...');
+    // print('📄 Creating PDF document...');
     final pdf = pw.Document();
 
-    print('📝 Adding pages to PDF...');
+    // print('📝 Adding pages to PDF...');
     // Add pages
     pdf.addPage(
       pw.MultiPage(
@@ -63,15 +63,15 @@ class PdfService {
       ),
     );
 
-    print('📁 determining internal save location...');
+    // print('📁 determining internal save location...');
     // Always save to Application Documents Directory first (Internal)
     final directory = await getApplicationDocumentsDirectory();
     final fileName = 'Laporan_Kesehatan_${report.patient.name.replaceAll(' ', '_')}_${report.period.month}_${report.period.year}.pdf';
     final file = File('${directory.path}/$fileName');
     
-    print('💾 Saving PDF to internal storage...');
+    // print('💾 Saving PDF to internal storage...');
     await file.writeAsBytes(await pdf.save());
-    print('✅ PDF generated successfully: ${file.path}');
+    // print('✅ PDF generated successfully: ${file.path}');
     return file;
   }
 
@@ -96,7 +96,7 @@ class PdfService {
           downloadPath = directory.path;
         }
       } catch (e) {
-        print('⚠️ Could not access /storage/emulated/0/Download: $e');
+        // print('⚠️ Could not access /storage/emulated/0/Download: $e');
       }
 
       // Method 2: fallback to getExternalStorageDirectory (Android/data/pkg/files)
@@ -114,12 +114,12 @@ class PdfService {
       final fileName = sourceFile.path.split('/').last;
       final newFile = File('$downloadPath/$fileName');
       
-      print('💾 Copying to: ${newFile.path}');
+      // print('💾 Copying to: ${newFile.path}');
       await sourceFile.copy(newFile.path);
       return newFile.path;
       
     } catch (e) {
-      print('❌ Error saving to downloads: $e');
+      // print('❌ Error saving to downloads: $e');
       rethrow;
     }
   }
@@ -480,27 +480,27 @@ class PdfService {
   }
 
   Future<ShareResult> sharePdf(File pdfFile, {Rect? sharePositionOrigin}) async {
-    print('📤 Starting share with position: $sharePositionOrigin');
+    // print('📤 Starting share with position: $sharePositionOrigin');
     try {
-      print('📤 Attempting share with position origin...');
+      // print('📤 Attempting share with position origin...');
       final result = await Share.shareXFiles(
         [XFile(pdfFile.path)],
         subject: 'Laporan Kesehatan',
         text: 'Berikut adalah laporan kesehatan bulanan',
         sharePositionOrigin: sharePositionOrigin,
       );
-      print('✅ Share completed with result: ${result.status}');
+      // print('✅ Share completed with result: ${result.status}');
       return result;
     } catch (e) {
-      print('⚠️  Share with position failed: $e');
-      print('📤 Retrying share without position...');
+      // print('⚠️  Share with position failed: $e');
+      // print('📤 Retrying share without position...');
       // Fallback without sharePositionOrigin if it fails
       final result = await Share.shareXFiles(
         [XFile(pdfFile.path)],
         subject: 'Laporan Kesehatan',
         text: 'Berikut adalah laporan kesehatan bulanan',
       );
-      print('✅ Share completed (fallback) with result: ${result.status}');
+      // print('✅ Share completed (fallback) with result: ${result.status}');
       return result;
     }
   }

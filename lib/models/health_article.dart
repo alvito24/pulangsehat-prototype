@@ -51,6 +51,7 @@ class HealthArticle {
   String get excerpt => summary;
   String get difficulty => difficultyLevel;
   int get readTimeMinutes => estimatedReadTime;
+  String? get imageUrl => featuredImage;
   
   // Review status based on reviewedBy field
   String? get reviewStatus {

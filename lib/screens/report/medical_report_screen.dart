@@ -618,7 +618,7 @@ class _MedicalReportScreenState extends State<MedicalReportScreen> {
   void _downloadPDF() async {
     if (_report == null || _isGeneratingPdf) return;
 
-    print('📥 Starting PDF download...');
+    // print('📥 Starting PDF download...');
     
     setState(() {
       _isGeneratingPdf = true;
@@ -648,10 +648,10 @@ class _MedicalReportScreenState extends State<MedicalReportScreen> {
         );
       }
 
-      print('📄 Generating PDF internally...');
+      // print('📄 Generating PDF internally...');
       // Generate PDF (Internal Storage)
       final pdfFile = await _pdfService.generateMedicalReportPdf(_report!);
-      print('✅ PDF generated internally: ${pdfFile.path}');
+      // print('✅ PDF generated internally: ${pdfFile.path}');
       
       String savedPath = pdfFile.path;
 
@@ -667,7 +667,7 @@ class _MedicalReportScreenState extends State<MedicalReportScreen> {
             );
          }
          savedPath = await _pdfService.saveToDownloads(pdfFile);
-         print('✅ PDF saved to downloads: $savedPath');
+         // print('✅ PDF saved to downloads: $savedPath');
       } else {
          // iOS
          savedPath = 'Documents/${pdfFile.path.split('/').last}';
@@ -703,8 +703,8 @@ class _MedicalReportScreenState extends State<MedicalReportScreen> {
         );
       }
     } catch (e, stackTrace) {
-      print('❌ Error generating PDF: $e');
-      print('Stack trace: $stackTrace');
+      // print('❌ Error generating PDF: $e');
+      // print('Stack trace: $stackTrace');
       if (mounted) {
         ScaffoldMessenger.of(context).hideCurrentSnackBar();
         ScaffoldMessenger.of(context).showSnackBar(
@@ -716,7 +716,7 @@ class _MedicalReportScreenState extends State<MedicalReportScreen> {
         );
       }
     } finally {
-      print('🏁 PDF download finished');
+      // print('🏁 PDF download finished');
       if (mounted) {
         setState(() {
           _isGeneratingPdf = false;
@@ -728,7 +728,7 @@ class _MedicalReportScreenState extends State<MedicalReportScreen> {
   void _shareReport() async {
     if (_report == null || _isGeneratingPdf) return;
 
-    print('📤 Starting share...');
+    // print('📤 Starting share...');
     
     setState(() {
       _isGeneratingPdf = true;
@@ -758,10 +758,10 @@ class _MedicalReportScreenState extends State<MedicalReportScreen> {
         );
       }
 
-      print('📄 Generating PDF for share...');
+      // print('📄 Generating PDF for share...');
       // Generate PDF (Internal Storage - Safe for sharing)
       final pdfFile = await _pdfService.generateMedicalReportPdf(_report!);
-      print('✅ PDF generated: ${pdfFile.path}');
+      // print('✅ PDF generated: ${pdfFile.path}');
 
       // Get share button position for iPad
       Rect? sharePositionOrigin;
@@ -775,10 +775,10 @@ class _MedicalReportScreenState extends State<MedicalReportScreen> {
             box.size.width,
             box.size.height,
           );
-          print('📍 Share position: $sharePositionOrigin');
+          // print('📍 Share position: $sharePositionOrigin');
         }
       } catch (e) {
-        print('⚠️  Could not get share button position: $e');
+        // print('⚠️  Could not get share button position: $e');
         // Fallback to screen top-right if button position not available
         final size = MediaQuery.of(context).size;
         sharePositionOrigin = Rect.fromLTWH(
@@ -789,17 +789,17 @@ class _MedicalReportScreenState extends State<MedicalReportScreen> {
         );
       }
 
-      print('📤 Sharing PDF...');
+      // print('📤 Sharing PDF...');
       // Share PDF using internal file
       await _pdfService.sharePdf(pdfFile, sharePositionOrigin: sharePositionOrigin);
-      print('✅ Share completed');
+      // print('✅ Share completed');
 
       if (mounted) {
         ScaffoldMessenger.of(context).hideCurrentSnackBar();
       }
     } catch (e, stackTrace) {
-      print('❌ Error sharing: $e');
-      print('Stack trace: $stackTrace');
+      // print('❌ Error sharing: $e');
+      // print('Stack trace: $stackTrace');
       if (mounted) {
         ScaffoldMessenger.of(context).hideCurrentSnackBar();
         ScaffoldMessenger.of(context).showSnackBar(
@@ -811,7 +811,7 @@ class _MedicalReportScreenState extends State<MedicalReportScreen> {
         );
       }
     } finally {
-      print('🏁 Share finished');
+      // print('🏁 Share finished');
       if (mounted) {
         setState(() {
           _isGeneratingPdf = false;

@@ -81,7 +81,7 @@ class _ValidationScreenState extends State<ValidationScreen> {
               'reminderInterval': interval,
             });
           } catch (e) {
-            print("Error parsing schedule recommendation: $e");
+            // print("Error parsing schedule recommendation: $e");
           }
         }
       }

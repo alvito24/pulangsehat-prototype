@@ -1,16 +1,17 @@
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
 import '../../core/theme.dart';
-import '../../providers/app_state.dart';
 import '../../models/user.dart';
 
+/// Legacy role selection screen.
+///
+/// ⚠️ NOTE: This screen is a fallback from the prototype phase.
+/// The primary auth flow now uses LoginScreen → AuthProvider.
+/// This screen is kept as a route but should not be the main entry point.
 class RoleSelectionScreen extends StatelessWidget {
   const RoleSelectionScreen({super.key});
 
   void _selectRole(BuildContext context, UserRole role) {
-    final appState = Provider.of<AppState>(context, listen: false);
-    appState.login('+62 812 3456 7890', role);
-    
+    // Navigate directly — real auth should have already happened via LoginScreen
     if (role == UserRole.patient) {
       Navigator.pushReplacementNamed(context, '/patient-home');
     } else {
@@ -101,7 +102,7 @@ class _RoleCard extends StatelessWidget {
   Widget build(BuildContext context) {
     return Card(
       elevation: 4,
-      shadowColor: AppColors.primary.withOpacity(0.2),
+      shadowColor: const Color(0x337E0B48),
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(16),
       ),
@@ -146,7 +147,7 @@ class _RoleCard extends StatelessWidget {
                   ],
                 ),
               ),
-              Icon(
+              const Icon(
                 Icons.arrow_forward_ios_rounded,
                 color: AppColors.primary,
               ),

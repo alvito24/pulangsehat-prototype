@@ -30,24 +30,24 @@ class _ProcessingScreenState extends State<ProcessingScreen> with SingleTickerPr
 
     // Start processing after build
     WidgetsBinding.instance.addPostFrameCallback((_) {
-      print("ProcessingScreen: Initialized");
+      // print("ProcessingScreen: Initialized");
       final args = ModalRoute.of(context)?.settings.arguments;
-      print("ProcessingScreen: Args type: ${args.runtimeType}");
-      print("ProcessingScreen: Args: $args");
+      // print("ProcessingScreen: Args type: ${args.runtimeType}");
+      // print("ProcessingScreen: Args: $args");
       
       if (args is Map<String, dynamic>) { // Removed '&& args['image'] is File' check for debugging
          if (args['image'] is File) {
-             print("ProcessingScreen: Image is valid File");
+             // print("ProcessingScreen: Image is valid File");
              _processImage(args['image'] as File, args['patientProfileId'] as String?);
          } else {
-             print("ProcessingScreen: Image argument is NOT a File. It is ${args['image'].runtimeType}");
+             // print("ProcessingScreen: Image argument is NOT a File. It is ${args['image'].runtimeType}");
              ScaffoldMessenger.of(context).showSnackBar(
                SnackBar(content: Text('Error: Gambar tidak valid (${args['image'].runtimeType})')),
              );
              Navigator.pop(context);
          }
       } else {
-        print("ProcessingScreen: Args invalid");
+        // print("ProcessingScreen: Args invalid");
         // Handle missing arguments: Show message and go back
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('Gagal memuat gambar (Argumen tidak valid).')),
@@ -96,8 +96,8 @@ class _ProcessingScreenState extends State<ProcessingScreen> with SingleTickerPr
       );
     } catch (e, stackTrace) {
       if (!mounted) return;
-      print('Processing Error: $e');
-      print('Stack Trace: $stackTrace');
+      // print('Processing Error: $e');
+      // print('Stack Trace: $stackTrace');
       
       String errorMessage = "Gagal memproses gambar:\n$e";
       

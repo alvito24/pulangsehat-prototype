@@ -1,4 +1,4 @@
-class ActivityCompletionLog {
+ class ActivityCompletionLog {
   final String id;
   final String taskId;
   final String userId;
@@ -46,4 +46,5 @@ class ActivityCompletionLog {
   }
 
   bool get isCompleted => !skipped;
+  String get status => skipped ? 'skipped' : 'completed';
 }

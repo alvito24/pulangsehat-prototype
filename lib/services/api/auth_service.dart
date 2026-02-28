@@ -61,4 +61,21 @@ class AuthService {
   Future<void> logout() async {
     await _storage.clearAll();
   }
+
+  /// Refresh access token using a refresh token
+  Future<AuthResponse> refreshToken(String refreshToken) async {
+    try {
+      final response = await _apiClient.post(
+        '/auth/refresh',
+        body: {
+          'refreshToken': refreshToken,
+        },
+        requiresAuth: false,
+      );
+
+      return AuthResponse.fromJson(response['data']);
+    } catch (e) {
+      rethrow;
+    }
+  }
 }

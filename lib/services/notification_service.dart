@@ -95,7 +95,7 @@ class NotificationService {
       initSettings,
       onDidReceiveNotificationResponse: (fln.NotificationResponse response) {
          if (response.payload != null) {
-            print("Notification tapped with payload: ${response.payload}");
+            // print("Notification tapped with payload: ${response.payload}");
             // Handle tap - ideally navigate to detail or critical screen
             // Since payload is just string ID, we might need to fetch data or just open app
          }
@@ -117,9 +117,9 @@ class NotificationService {
     try {
       final String timeZoneName = await FlutterTimezone.getLocalTimezone();
       tz.setLocalLocation(tz.getLocation(timeZoneName));
-      print("Timezone set to: $timeZoneName");
+      // print("Timezone set to: $timeZoneName");
     } catch (e) {
-      print("Could not get local timezone: $e");
+      // print("Could not get local timezone: $e");
       tz.setLocalLocation(tz.getLocation('UTC'));
     }
 
@@ -163,7 +163,7 @@ class NotificationService {
     });
     
     _socket.on('reminder', (data) {
-      print('Reminder received: $data');
+      // print('Reminder received: $data');
       
       // If app is in foreground, trigger critical alert immediately
       _triggerCriticalAlert(data);
@@ -173,12 +173,12 @@ class NotificationService {
     });
 
     _socket.on('manual_reminder', (data) {
-      print('Manual reminder received from caregiver: $data');
+      // print('Manual reminder received from caregiver: $data');
       
       // Check if this reminder was already shown
       final reminderId = data['id']?.toString() ?? '';
       if (reminderId.isEmpty || _shownManualReminders.contains(reminderId)) {
-        print('Manual reminder already shown or invalid ID, skipping...');
+        // print('Manual reminder already shown or invalid ID, skipping...');
         return;
       }
       
@@ -202,7 +202,7 @@ class NotificationService {
     });
 
     _socket.on('schedule_updated', (data) {
-      print('Schedule updated: $data');
+      // print('Schedule updated: $data');
       _scheduleUpdateController.add(data);
     });
 
@@ -316,7 +316,7 @@ class NotificationService {
       final count = await _apiService.getUnreadCount();
       unreadCount.value = count;
     } catch (e) {
-      print("Error refreshing unread count: $e");
+      // print("Error refreshing unread count: $e");
     }
   }
   
@@ -341,7 +341,7 @@ class NotificationService {
              MaterialPageRoute(builder: (_) => CriticalMedicationScreen(schedule: item))
            );
          } catch(e) {
-           print("Error triggering critical alert: $e");
+           // print("Error triggering critical alert: $e");
          }
       }
   }
@@ -577,14 +577,14 @@ class NotificationService {
           },
         );
       } catch (e) {
-        print("Error showing manual reminder dialog: $e");
+        // print("Error showing manual reminder dialog: $e");
       }
     }
   }
 
   Future<void> cancelAllReminders() async {
     await _localNotifications.cancelAll();
-    print("All local reminders cancelled.");
+    // print("All local reminders cancelled.");
   }
 
   Future<void> scheduleReminders(List<ScheduleItem> schedules) async {
@@ -643,10 +643,10 @@ class NotificationService {
         );
         scheduledCount++;
       } catch (e) {
-        print("Error scheduling reminder for ${schedule.medicationName}: $e");
+        // print("Error scheduling reminder for ${schedule.medicationName}: $e");
       }
     }
-    print("Scheduled $scheduledCount local reminders.");
+    // print("Scheduled $scheduledCount local reminders.");
   }
 
   // ===================== Article WebSocket Methods =====================

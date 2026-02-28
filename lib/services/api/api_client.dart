@@ -9,8 +9,49 @@ import 'api_exceptions.dart';
 class ApiClient {
   final String baseUrl;
   final SecureStorage _storage = SecureStorage();
+  bool _isRefreshing = false;
 
   ApiClient({String? baseUrl}) : baseUrl = baseUrl ?? EnvConfig.baseUrl;
+
+  /// Attempt to refresh the access token using the stored refresh token.
+  /// Returns true if successful.
+  Future<bool> _tryRefreshToken() async {
+    if (_isRefreshing) return false; // Prevent concurrent refresh attempts
+    _isRefreshing = true;
+
+    try {
+      final refreshToken = await _storage.getRefreshToken();
+      if (refreshToken == null) return false;
+
+      final url = Uri.parse('$baseUrl/auth/refresh');
+      final response = await http.post(
+        url,
+        headers: {'Content-Type': 'application/json'},
+        body: json.encode({'refreshToken': refreshToken}),
+      ).timeout(const Duration(seconds: 10));
+
+      if (response.statusCode == 200) {
+        final body = json.decode(response.body) as Map<String, dynamic>;
+        final data = body['data'] as Map<String, dynamic>?;
+        if (data != null) {
+          final newAccessToken = data['accessToken'] as String?;
+          final newRefreshToken = data['refreshToken'] as String?;
+          if (newAccessToken != null) {
+            await _storage.saveToken(newAccessToken);
+          }
+          if (newRefreshToken != null) {
+            await _storage.saveRefreshToken(newRefreshToken);
+          }
+          return true;
+        }
+      }
+      return false;
+    } catch (e) {
+      return false;
+    } finally {
+      _isRefreshing = false;
+    }
+  }
 
   /// Get headers with optional authentication
   Future<Map<String, String>> _getHeaders({bool includeAuth = true}) async {
@@ -45,11 +86,27 @@ class ApiClient {
         body: body != null ? json.encode(body) : null,
       ).timeout(const Duration(seconds: 60));
 
+      // Auto-refresh on 401 for authenticated requests
+      if (response.statusCode == 401 && requiresAuth) {
+        final refreshed = await _tryRefreshToken();
+        if (refreshed) {
+          final retryHeaders = await _getHeaders(includeAuth: true);
+          final retryResponse = await http.post(
+            url,
+            headers: retryHeaders,
+            body: body != null ? json.encode(body) : null,
+          ).timeout(const Duration(seconds: 60));
+          return _handleResponse(retryResponse);
+        }
+      }
+
       return _handleResponse(response);
     } on SocketException {
       throw NetworkException('No internet connection');
     } on TimeoutException {
       throw ApiException('Request timed out', 408);
+    } on ApiException {
+      rethrow;
     } catch (e) {
       throw ApiException('Request failed: $e');
     }
@@ -71,9 +128,21 @@ class ApiClient {
 
       final response = await http.get(uri, headers: headers).timeout(const Duration(seconds: 60));
 
+      // Auto-refresh on 401 for authenticated requests
+      if (response.statusCode == 401 && requiresAuth) {
+        final refreshed = await _tryRefreshToken();
+        if (refreshed) {
+          final retryHeaders = await _getHeaders(includeAuth: true);
+          final retryResponse = await http.get(uri, headers: retryHeaders).timeout(const Duration(seconds: 60));
+          return _handleResponse(retryResponse);
+        }
+      }
+
       return _handleResponse(response);
     } on SocketException {
       throw NetworkException('No internet connection');
+    } on ApiException {
+      rethrow;
     } catch (e) {
       throw ApiException('Request failed: $e');
     }
@@ -127,7 +196,7 @@ class ApiClient {
     } on TimeoutException {
       throw ApiException('Upload timed out. Please try again.', 408);
     } catch (e) {
-      print('API Client Upload Error: $e');
+      // print('API Client Upload Error: $e');
       throw ApiException('Upload failed: $e');
     }
   }

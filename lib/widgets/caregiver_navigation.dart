@@ -3,12 +3,20 @@ import '../core/theme.dart';
 import '../screens/caregiver/caregiver_home_screen.dart';
 import '../screens/caregiver/patient_health_status_screen.dart';
 import '../screens/patient/patient_selection_screen.dart';
-import '../screens/articles/health_library_screen.dart';
-import '../screens/chat/chat_screen.dart';
 import '../screens/profile/profile_screen.dart';
 import '../services/user_service.dart';
 import '../services/notification_service.dart';
 
+/// Caregiver bottom navigation — MVP version.
+///
+/// MVP scope (per PRD):
+///   - Dashboard: Caregiver overview
+///   - Status: Patient medication status (real-time)
+///   - Scan: Scan prescription for patient
+///   - Profil: User profile
+///
+/// Hidden for MVP (V2):
+///   - Artikel (HealthLibraryScreen)
 class CaregiverNavigation extends StatefulWidget {
   const CaregiverNavigation({super.key});
 
@@ -22,7 +30,6 @@ class _CaregiverNavigationState extends State<CaregiverNavigation> {
   final List<Widget> _screens = [
     const CaregiverHomeScreen(),
     const _PatientStatusScreen(),
-    const HealthLibraryScreen(),
     const PatientSelectionScreen(),
     const ProfileScreen(),
   ];
@@ -35,30 +42,17 @@ class _CaregiverNavigationState extends State<CaregiverNavigation> {
 
   Future<void> _initializeNotificationService() async {
     try {
-      debugPrint('[CaregiverNavigation] ========================================');
       debugPrint('[CaregiverNavigation] Initializing NotificationService...');
-      debugPrint('[CaregiverNavigation] Current time: ${DateTime.now()}');
-      
       await NotificationService().init();
       
       final socket = NotificationService().socket;
-      debugPrint('[CaregiverNavigation] Socket status after init:');
-      debugPrint('[CaregiverNavigation]   - Socket exists: ${socket != null}');
-      debugPrint('[CaregiverNavigation]   - Socket connected: ${socket?.connected}');
-      debugPrint('[CaregiverNavigation]   - Socket ID: ${socket?.id}');
-      
       if (socket != null && socket.connected) {
-        debugPrint('[CaregiverNavigation] ✅ NotificationService initialized successfully');
+        debugPrint('[CaregiverNavigation] ✅ NotificationService initialized');
       } else {
-        debugPrint('[CaregiverNavigation] ⚠️  NotificationService initialized but socket not connected');
+        debugPrint('[CaregiverNavigation] ⚠️  Socket not connected after init');
       }
-      debugPrint('[CaregiverNavigation] ========================================');
-    } catch (e, stackTrace) {
-      debugPrint('[CaregiverNavigation] ========================================');
-      debugPrint('[CaregiverNavigation] ❌ Failed to initialize NotificationService');
-      debugPrint('[CaregiverNavigation] Error: $e');
-      debugPrint('[CaregiverNavigation] Stack trace: $stackTrace');
-      debugPrint('[CaregiverNavigation] ========================================');
+    } catch (e) {
+      debugPrint('[CaregiverNavigation] ❌ Failed to init NotificationService: $e');
     }
   }
 
@@ -94,11 +88,6 @@ class _CaregiverNavigationState extends State<CaregiverNavigation> {
               icon: Icon(Icons.monitor_heart_outlined),
               activeIcon: Icon(Icons.monitor_heart_rounded),
               label: 'Status',
-            ),
-            BottomNavigationBarItem(
-              icon: Icon(Icons.library_books_outlined),
-              activeIcon: Icon(Icons.library_books_rounded),
-              label: 'Artikel',
             ),
             BottomNavigationBarItem(
               icon: Icon(Icons.camera_alt_outlined),

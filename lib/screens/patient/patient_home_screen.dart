@@ -2,24 +2,17 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../core/theme.dart';
-import '../../providers/app_state.dart';
-import '../../providers/article_provider.dart';
 import '../../widgets/medication_card.dart';
 import '../../widgets/empty_state.dart';
-import '../../widgets/dashboard_article_card.dart';
 import '../../widgets/activity_task_item.dart';
 import '../../widgets/create_task_dialog.dart';
 import '../../services/medication_service.dart';
-import '../../services/article_service.dart';
 import '../../services/activity_task_service.dart';
 import '../../core/config/env_config.dart';
 import '../../providers/auth_provider.dart';
 import '../../models/dashboard_model.dart';
-import '../../models/health_article.dart';
 import '../../models/activity_task.dart';
 import '../../services/notification_service.dart';
-import '../articles/article_reader_screen.dart';
-import '../articles/health_library_screen.dart';
 
 class PatientHomeScreen extends StatefulWidget {
   const PatientHomeScreen({super.key});
@@ -30,12 +23,10 @@ class PatientHomeScreen extends StatefulWidget {
 
 class _PatientHomeScreenState extends State<PatientHomeScreen> {
   final MedicationService _medicationService = MedicationService();
-  final ArticleService _articleService = ArticleService();
   final ActivityTaskService _activityTaskService = ActivityTaskService();
   
   ScheduleItem? _nextDose;
   List<ScheduleItem> _schedule = [];
-  List<HealthArticle> _recommendedArticles = [];
   List<ActivityTask> _todayTasks = [];
   bool _isLoading = true;
 
@@ -49,7 +40,7 @@ class _PatientHomeScreenState extends State<PatientHomeScreen> {
     _subscription = NotificationService().scheduleUpdates.listen((event) {
       if (mounted) {
         // Refresh data when schedule is updated (e.g. skipped)
-        print("UI received schedule update, reloading...");
+        // print("UI received schedule update, reloading...");
         _loadData(); 
       }
     });
@@ -69,14 +60,6 @@ class _PatientHomeScreenState extends State<PatientHomeScreen> {
         // Load medication dashboard
         final dashboard = await _medicationService.getPatientDashboard(user!.patientProfileId!);
         
-        // Load article recommendations
-        List<HealthArticle> articles = [];
-        try {
-          articles = await _articleService.getRecommendations(limit: 3);
-        } catch (e) {
-          debugPrint("Error loading article recommendations: $e");
-        }
-        
         // Load today's activity tasks
         List<ActivityTask> tasks = [];
         try {
@@ -89,7 +72,6 @@ class _PatientHomeScreenState extends State<PatientHomeScreen> {
           setState(() {
             _nextDose = dashboard.nextDose;
             _schedule = dashboard.schedule;
-            _recommendedArticles = articles;
             _todayTasks = tasks;
             _isLoading = false;
             
@@ -124,15 +106,8 @@ class _PatientHomeScreenState extends State<PatientHomeScreen> {
         automaticallyImplyLeading: false,
         actions: [
           IconButton(
-            icon: const Icon(Icons.chat_bubble_outline),
-            tooltip: 'Konsultasi Kesehatan',
-            onPressed: () {
-              Navigator.pushNamed(context, '/consultation');
-            },
-          ),
-          IconButton(
             icon: const Icon(Icons.link),
-            tooltip: 'Pair Device',
+            tooltip: 'Hubungkan Caregiver',
             onPressed: _showPairingDialog,
           ),
           ValueListenableBuilder<int>(
@@ -176,90 +151,7 @@ class _PatientHomeScreenState extends State<PatientHomeScreen> {
   
                    const SizedBox(height: 24),
                    
-                   // Article Recommendations Section
-                   if (_recommendedArticles.isNotEmpty) ...[
-                     Row(
-                       mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                       children: [
-                         Text(
-                           "Artikel untuk Anda",
-                           style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
-                         ),
-                         TextButton(
-                           onPressed: () {
-                             Navigator.push(
-                               context,
-                               MaterialPageRoute(builder: (_) => const HealthLibraryScreen()),
-                             );
-                           },
-                           child: const Text('Lihat Semua'),
-                         ),
-                       ],
-                     ),
-                     const SizedBox(height: 12),
-                     ..._recommendedArticles.map((article) => Padding(
-                       padding: const EdgeInsets.only(bottom: 12),
-                       child: DashboardArticleCard(
-                         article: article,
-                         onTap: () {
-                           Navigator.push(
-                             context,
-                             MaterialPageRoute(
-                               builder: (_) => ArticleReaderScreen(article: article),
-                             ),
-                           );
-                         },
-                         onBookmark: () async {
-                           try {
-                             await _articleService.saveArticle(article.id);
-                             if (mounted) {
-                               ScaffoldMessenger.of(context).showSnackBar(
-                                 const SnackBar(content: Text('Artikel disimpan')),
-                               );
-                             }
-                           } catch (e) {
-                             if (mounted) {
-                               ScaffoldMessenger.of(context).showSnackBar(
-                                 SnackBar(content: Text('Gagal menyimpan: $e')),
-                               );
-                             }
-                           }
-                         },
-                         onCreateTask: () {
-                           showDialog(
-                             context: context,
-                             builder: (_) => CreateTaskDialog(
-                               article: article,
-                               onCreate: (title, type, target, unit) async {
-                                 try {
-                                   await _activityTaskService.createTask({
-                                     'title': title,
-                                     'activityType': type,
-                                     'articleId': article.id,
-                                     'targetValue': target,
-                                     'unit': unit,
-                                   });
-                                   if (mounted) {
-                                     ScaffoldMessenger.of(context).showSnackBar(
-                                       const SnackBar(content: Text('Tugas berhasil dibuat')),
-                                     );
-                                     _loadData();
-                                   }
-                                 } catch (e) {
-                                   if (mounted) {
-                                     ScaffoldMessenger.of(context).showSnackBar(
-                                       SnackBar(content: Text('Gagal membuat tugas: $e')),
-                                     );
-                                   }
-                                 }
-                               },
-                             ),
-                           );
-                         },
-                       ),
-                     )),
-                     const SizedBox(height: 24),
-                   ],
+                   const SizedBox(height: 24),
                    
                    // Activity Tasks Section
                    if (_todayTasks.isNotEmpty) ...[
@@ -322,7 +214,7 @@ class _PatientHomeScreenState extends State<PatientHomeScreen> {
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () {
           final user = Provider.of<AuthProvider>(context, listen: false).currentUser;
-          print("PatientHomeScreen: FAB pressed. Current User: ${user?.name}, ID: ${user?.id}, PatientProfileID: ${user?.patientProfileId}");
+          // print("PatientHomeScreen: FAB pressed. Current User: ${user?.name}, ID: ${user?.id}, PatientProfileID: ${user?.patientProfileId}");
           
           if (user?.patientProfileId == null) {
             showDialog(

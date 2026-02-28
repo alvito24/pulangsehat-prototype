@@ -8,11 +8,10 @@ import 'core/theme.dart';
 // Providers
 import 'providers/app_state.dart';
 import 'providers/auth_provider.dart';
-import 'providers/consultation_provider.dart';
-import 'providers/article_provider.dart';
+// V2 providers (out of MVP scope):
+// import 'providers/consultation_provider.dart';
+// import 'providers/article_provider.dart';
 
-// Models
-import 'models/medication.dart';
 
 // Screens - Onboarding
 import 'screens/onboarding/splash_screen.dart';
@@ -32,15 +31,14 @@ import 'screens/notification_list_screen.dart';
 // Screens - Report
 import 'screens/report/pdf_preview_screen.dart';
 
-// Screens - Chat
-import 'screens/chat/consultation_screen.dart';
+// V2 screens (out of MVP scope):
+// import 'screens/chat/consultation_screen.dart';
 
-// Navigation
 import 'widgets/patient_navigation.dart';
 import 'widgets/caregiver_navigation.dart';
-import 'widgets/kiosk_wrapper.dart'; // Import KioskWrapper
+// KioskWrapper disabled for MVP:
+// import 'widgets/kiosk_wrapper.dart';
 
-import 'package:flutter/services.dart';
 import 'package:wakelock_plus/wakelock_plus.dart';
 
 Future<void> main() async {
@@ -50,8 +48,8 @@ Future<void> main() async {
   // Enable Wakelock to keep screen on
   await WakelockPlus.enable();
 
-  // Enter immersive mode (hides status bar and navigation bar)
-  await SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
+  // Show status bar for normal app (not kiosk mode for MVP)
+  // await SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
 
   runApp(const PulangSehatApp());
 }
@@ -67,11 +65,11 @@ class PulangSehatApp extends StatelessWidget {
       providers: [
         ChangeNotifierProvider(create: (context) => AppState()),
         ChangeNotifierProvider(create: (context) => AuthProvider()),
-        ChangeNotifierProvider(create: (context) => ConsultationProvider()),
-        ChangeNotifierProvider(create: (context) => ArticleProvider()),
+        // V2 providers disabled for MVP:
+        // ChangeNotifierProvider(create: (context) => ConsultationProvider()),
+        // ChangeNotifierProvider(create: (context) => ArticleProvider()),
       ],
-      child: KioskWrapper( // Verify Wrapper is used
-        child: MaterialApp(
+      child: MaterialApp(
           title: 'PulangSehat',
           navigatorKey: APP_NAVIGATOR_KEY,
           debugShowCheckedModeBanner: false,
@@ -135,10 +133,6 @@ class PulangSehatApp extends StatelessWidget {
                 return MaterialPageRoute(
                   builder: (_) => const NotificationListScreen(),
                 );
-              case '/consultation':
-                return MaterialPageRoute(
-                  builder: (_) => const ConsultationScreen(),
-                );
               case '/connect-to-caregiver':
                 return MaterialPageRoute(
                   builder: (_) => const ConnectToCaregiverScreen(),
@@ -150,7 +144,6 @@ class PulangSehatApp extends StatelessWidget {
             }
           },
         ),
-      ),
     );
   }
 }

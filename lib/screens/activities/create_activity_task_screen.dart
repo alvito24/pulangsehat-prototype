@@ -62,20 +62,20 @@ class _CreateActivityTaskScreenState extends State<CreateActivityTaskScreen> {
           ? null
           : _unitController.text.trim();
 
-      await _taskService.createTask(
-        title: _titleController.text.trim(),
-        activityType: _activityType,
-        description: _descriptionController.text.trim().isEmpty
+      await _taskService.createTask({
+        'title': _titleController.text.trim(),
+        'activityType': _activityType,
+        'description': _descriptionController.text.trim().isEmpty
             ? null
             : _descriptionController.text.trim(),
-        targetValue: targetValue,
-        unit: unit,
-        frequency: _frequency,
-        scheduledDays: _selectedDays,
-        reminderTime: _reminderTime != null
+        'targetValue': targetValue,
+        'targetUnit': unit,
+        'frequency': _frequency,
+        'scheduledDays': _selectedDays,
+        'reminderTime': _reminderTime != null
             ? '${_reminderTime!.hour.toString().padLeft(2, '0')}:${_reminderTime!.minute.toString().padLeft(2, '0')}'
             : null,
-      );
+      });
 
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(

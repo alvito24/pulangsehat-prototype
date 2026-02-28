@@ -5,7 +5,6 @@ import 'dart:io';
 import 'package:image_picker/image_picker.dart';
 import '../../core/theme.dart';
 import '../../core/config/env_config.dart';
-import '../../providers/app_state.dart';
 import '../../services/api/api_client.dart';
 import '../../services/storage/secure_storage.dart';
 import '../../providers/auth_provider.dart';
@@ -64,7 +63,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                 try {
                   _selectedDate = DateTime.parse(userData['dateOfBirth']);
                 } catch (e) {
-                  print('Error parsing date: $e');
+                  // print('Error parsing date: $e');
                 }
               }
             }
@@ -175,7 +174,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
       
       // Update image if selected
       if (_imageFile != null) {
-        print('Uploading image...');
+        // print('Uploading image...');
         await apiClient.postMultipart(
           '/users/profile/image',
           file: _imageFile!,

@@ -28,7 +28,7 @@ class _CameraScanScreenState extends State<CameraScanScreen> {
         _effectivePatientProfileId = args;
       }
     }
-    print("CameraScanScreen: Effective PatientProfileID: $_effectivePatientProfileId");
+    // print("CameraScanScreen: Effective PatientProfileID: $_effectivePatientProfileId");
   }
   bool _isLoading = false;
 
@@ -43,13 +43,13 @@ class _CameraScanScreenState extends State<CameraScanScreen> {
       );
 
       if (photo != null) {
-        print("CameraScanScreen: Image picked from camera: ${photo.path}");
+        // print("CameraScanScreen: Image picked from camera: ${photo.path}");
         _startProcessing(File(photo.path));
       } else {
-        print("CameraScanScreen: User cancelled camera");
+        // print("CameraScanScreen: User cancelled camera");
       }
     } catch (e) {
-      print("CameraScanScreen: Error taking picture: $e");
+      // print("CameraScanScreen: Error taking picture: $e");
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('Error capture image: $e')),
@@ -59,7 +59,7 @@ class _CameraScanScreenState extends State<CameraScanScreen> {
 
   Future<void> _pickFromGallery() async {
     try {
-      print("CameraScanScreen: Picking from gallery...");
+      // print("CameraScanScreen: Picking from gallery...");
       final XFile? photo = await _picker.pickImage(
         source: ImageSource.gallery,
         maxWidth: 800,
@@ -68,13 +68,13 @@ class _CameraScanScreenState extends State<CameraScanScreen> {
       );
 
       if (photo != null) {
-        print("CameraScanScreen: Image picked from gallery: ${photo.path}");
+        // print("CameraScanScreen: Image picked from gallery: ${photo.path}");
         _startProcessing(File(photo.path));
       } else {
-        print("CameraScanScreen: User cancelled gallery");
+        // print("CameraScanScreen: User cancelled gallery");
       }
     } catch (e) {
-      print("CameraScanScreen: Error picking from gallery: $e");
+      // print("CameraScanScreen: Error picking from gallery: $e");
       if (!mounted) return;
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('Error selecting image: $e')),
@@ -83,7 +83,7 @@ class _CameraScanScreenState extends State<CameraScanScreen> {
   }
 
   void _startProcessing(File image) {
-    print("CameraScanScreen: Starting processing with image: ${image.path}, patientId: $_effectivePatientProfileId");
+    // print("CameraScanScreen: Starting processing with image: ${image.path}, patientId: $_effectivePatientProfileId");
     Navigator.pushNamed(
       context,
       '/processing',
@@ -92,7 +92,7 @@ class _CameraScanScreenState extends State<CameraScanScreen> {
         'patientProfileId': _effectivePatientProfileId,
       },
     ).then((result) {
-       print("CameraScanScreen: Returned from processing screen with result: $result");
+       // print("CameraScanScreen: Returned from processing screen with result: $result");
     });
   }
 

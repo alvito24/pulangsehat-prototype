@@ -123,9 +123,9 @@ class _PatientSelectionScreenState extends State<PatientSelectionScreen> {
             subtitle: Text(relation),
             trailing: const Icon(Icons.arrow_forward_ios, size: 16),
             onTap: () {
-              print('[PatientSelection] Selected patient: $name');
-              print('[PatientSelection] Patient data: $patient');
-              print('[PatientSelection] patientProfileId: ${patient['patientProfileId']}');
+              // print('[PatientSelection] Selected patient: $name');
+              // print('[PatientSelection] Patient data: $patient');
+              // print('[PatientSelection] patientProfileId: ${patient['patientProfileId']}');
               
               Navigator.push(
                 context,

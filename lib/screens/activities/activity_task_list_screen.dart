@@ -60,9 +60,9 @@ class _ActivityTaskListScreenState extends State<ActivityTaskListScreen> {
       // Filter by status
       if (_filterStatus == 'active' && !task.isActive) {
         return false;
-      } else if (_filterStatus == 'completed' && !task.completedToday) {
+      } else if (_filterStatus == 'completed' && !(task.completedToday ?? false)) {
         return false;
-      } else if (_filterStatus == 'pending' && task.completedToday) {
+      } else if (_filterStatus == 'pending' && (task.completedToday ?? false)) {
         return false;
       }
       
@@ -138,7 +138,7 @@ class _ActivityTaskListScreenState extends State<ActivityTaskListScreen> {
                   ? EmptyState(
                       icon: Icons.task_alt,
                       title: 'Belum Ada Tugas',
-                      message: 'Buat tugas aktivitas untuk memulai',
+                      description: 'Buat tugas aktivitas untuk memulai',
                     )
                   : ListView(
                       padding: const EdgeInsets.all(16),

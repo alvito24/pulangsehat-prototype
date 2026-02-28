@@ -49,7 +49,7 @@ class MedicationService {
     if (data is List) {
       return data.map((e) => MedicationModel.fromJson(e)).toList();
     }
-    print("Warning: getMedications expected List but got ${data.runtimeType}");
+    // print("Warning: getMedications expected List but got ${data.runtimeType}");
     return [];
   }
 

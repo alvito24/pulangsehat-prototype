@@ -20,14 +20,14 @@ class ApiNotificationService {
 
     if (response.statusCode == 200) {
       final decoded = jsonDecode(response.body);
-      print("Debugging Notifications API: $decoded");
+      // print("Debugging Notifications API: $decoded");
       
       if (decoded is List) {
         return List<dynamic>.from(decoded);
       } else if (decoded is Map && decoded.containsKey('data') && decoded['data'] is List) {
         return List<dynamic>.from(decoded['data']);
       } else {
-         print("API Error: Expected List or {data: List} but got ${decoded.runtimeType}");
+         // print("API Error: Expected List or {data: List} but got ${decoded.runtimeType}");
          // Attempt to return empty list to prevent crash
          return [];
       }
@@ -50,7 +50,7 @@ class ApiNotificationService {
 
     if (response.statusCode == 200) {
       final data = jsonDecode(response.body);
-      print("Debugging Unread Count API: $data");
+      // print("Debugging Unread Count API: $data");
       
       if (data is Map && data.containsKey('count')) {
          return data['count'] as int;

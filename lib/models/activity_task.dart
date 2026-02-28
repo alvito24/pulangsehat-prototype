@@ -15,6 +15,8 @@ class ActivityTask {
   final bool isActive;
   final DateTime? startDate;
   final DateTime? endDate;
+  final int? completionCount;
+  final bool? completedToday;
   final DateTime createdAt;
   final DateTime updatedAt;
 
@@ -35,6 +37,8 @@ class ActivityTask {
     required this.isActive,
     this.startDate,
     this.endDate,
+    this.completionCount,
+    this.completedToday,
     required this.createdAt,
     required this.updatedAt,
   });
@@ -63,6 +67,8 @@ class ActivityTask {
       endDate: json['endDate'] != null
           ? DateTime.parse(json['endDate'] as String)
           : null,
+      completionCount: json['completionCount'] as int?,
+      completedToday: json['completedToday'] as bool?,
       createdAt: DateTime.parse(json['createdAt'] as String),
       updatedAt: DateTime.parse(json['updatedAt'] as String),
     );

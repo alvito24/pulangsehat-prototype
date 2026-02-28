@@ -1,0 +1,245 @@
+﻿Resolving dependencies...
+Downloading packages...
+  archive 4.0.7 (4.0.9 available)
+  characters 1.4.0 (1.4.1 available)
+  dbus 0.7.11 (0.7.12 available)
+  ffi 2.1.5 (2.2.0 available)
+  fl_chart 0.69.2 (1.1.1 available)
+  flutter_dotenv 5.2.1 (6.0.0 available)
+  flutter_lints 5.0.0 (6.0.0 available)
+  flutter_local_notifications 17.2.4 (20.1.0 available)
+  flutter_local_notifications_linux 4.0.1 (7.0.0 available)
+  flutter_local_notifications_platform_interface 7.2.0 (10.0.0 available)
+  flutter_secure_storage 9.2.4 (10.0.0 available)
+  flutter_secure_storage_linux 1.2.3 (3.0.0 available)
+  flutter_secure_storage_macos 3.1.3 (4.0.0 available)
+  flutter_secure_storage_platform_interface 1.1.2 (2.0.1 available)
+  flutter_secure_storage_web 1.2.1 (2.1.0 available)
+  flutter_secure_storage_windows 3.1.2 (4.1.0 available)
+  flutter_timezone 3.0.1 (5.0.1 available)
+  google_fonts 6.3.3 (8.0.2 available)
+  image 4.5.4 (4.8.0 available)
+  image_picker_android 0.8.13+13 (0.8.13+14 available)
+  intl 0.19.0 (0.20.2 available)
+  js 0.6.7 (0.7.2 available)
+  lints 5.1.1 (6.1.0 available)
+  matcher 0.12.17 (0.12.19 available)
+  material_color_utilities 0.11.1 (0.13.0 available)
+  meta 1.17.0 (1.18.1 available)
+  path_provider_foundation 2.5.1 (2.6.0 available)
+  permission_handler 11.4.0 (12.0.1 available)
+  permission_handler_android 12.1.0 (13.0.1 available)
+  petitparser 7.0.1 (7.0.2 available)
+  posix 6.0.3 (6.5.0 available)
+  share_plus 10.1.4 (12.0.1 available)
+  share_plus_platform_interface 5.0.2 (6.1.0 available)
+  source_span 1.10.1 (1.10.2 available)
+  test_api 0.7.7 (0.7.10 available)
+  timezone 0.9.4 (0.11.0 available)
+  url_launcher_ios 6.3.6 (6.4.1 available)
+  uuid 4.5.2 (4.5.3 available)
+  win32 5.15.0 (6.0.0 available)
+Got dependencies!
+39 packages have newer versions incompatible with dependency constraints.
+Try `flutter pub outdated` for more information.
+Analyzing pulangsehatprototype...                               
+
+   info - The variable name 'APP_NAVIGATOR_KEY' isn't a lowerCamelCase identifier - lib\main.dart:57:33 - non_constant_identifier_names
+warning - The value of the local variable 'sharedArticle' isn't used - lib\providers\article_provider.dart:587:13 - unused_local_variable
+warning - The member '_messages' is annotated with 'visibleForTesting', but this annotation is only meaningful on declarations of public members - lib\providers\consultation_provider.dart:17:4 - invalid_visibility_annotation
+warning - The value of the local variable 'processingMessage' isn't used - lib\providers\consultation_provider.dart:127:13 - unused_local_variable
+  error - 2 positional arguments expected by 'updateTask', but 0 found - lib\screens\activities\activity_task_detail_screen.dart:103:9 - not_enough_positional_arguments
+  error - The named parameter 'taskId' isn't defined - lib\screens\activities\activity_task_detail_screen.dart:103:9 - undefined_named_parameter
+  error - The named parameter 'isActive' isn't defined - lib\screens\activities\activity_task_detail_screen.dart:104:9 - undefined_named_parameter
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\screens\activities\activity_task_detail_screen.dart:162:86 - deprecated_member_use
+  error - The getter 'unit' isn't defined for the type 'ActivityTask' - lib\screens\activities\activity_task_detail_screen.dart:216:73 - undefined_getter
+  error - The getter 'completionCount' isn't defined for the type 'ActivityTask' - lib\screens\activities\activity_task_detail_screen.dart:237:44 - undefined_getter
+  error - The getter 'status' isn't defined for the type 'ActivityCompletionLog' - lib\screens\activities\activity_task_detail_screen.dart:323:24 - undefined_getter
+  error - The getter 'status' isn't defined for the type 'ActivityCompletionLog' - lib\screens\activities\activity_task_detail_screen.dart:329:17 - undefined_getter
+  error - The getter 'status' isn't defined for the type 'ActivityCompletionLog' - lib\screens\activities\activity_task_detail_screen.dart:330:24 - undefined_getter
+  error - The getter 'status' isn't defined for the type 'ActivityCompletionLog' - lib\screens\activities\activity_task_detail_screen.dart:334:15 - undefined_getter
+  error - The getter 'unit' isn't defined for the type 'ActivityTask' - lib\screens\activities\activity_task_detail_screen.dart:340:51 - undefined_getter
+  error - The getter 'completedToday' isn't defined for the type 'ActivityTask' - lib\screens\activities\activity_task_list_screen.dart:63:56 - undefined_getter
+  error - The getter 'completedToday' isn't defined for the type 'ActivityTask' - lib\screens\activities\activity_task_list_screen.dart:65:53 - undefined_getter
+  error - The named parameter 'description' is required, but there's no corresponding argument - lib\screens\activities\activity_task_list_screen.dart:138:21 - missing_required_argument
+  error - The named parameter 'message' isn't defined - lib\screens\activities\activity_task_list_screen.dart:141:23 - undefined_named_parameter
+   info - Don't use 'BuildContext's across async gaps, guarded by an unrelated 'mounted' check - lib\screens\activities\activity_task_list_screen.dart:190:54 - use_build_context_synchronously
+   info - Don't use 'BuildContext's across async gaps, guarded by an unrelated 'mounted' check - lib\screens\activities\activity_task_list_screen.dart:197:54 - use_build_context_synchronously
+   info - Don't use 'BuildContext's across async gaps, guarded by an unrelated 'mounted' check - lib\screens\activities\activity_task_list_screen.dart:207:54 - use_build_context_synchronously
+   info - Don't use 'BuildContext's across async gaps, guarded by an unrelated 'mounted' check - lib\screens\activities\activity_task_list_screen.dart:214:54 - use_build_context_synchronously
+   info - The private field _selectedDays could be 'final' - lib\screens\activities\create_activity_task_screen.dart:23:13 - prefer_final_fields
+  error - 1 positional argument expected by 'createTask', but 0 found - lib\screens\activities\create_activity_task_screen.dart:66:9 - not_enough_positional_arguments
+  error - The named parameter 'title' isn't defined - lib\screens\activities\create_activity_task_screen.dart:66:9 - undefined_named_parameter
+  error - The named parameter 'activityType' isn't defined - lib\screens\activities\create_activity_task_screen.dart:67:9 - undefined_named_parameter
+  error - The named parameter 'description' isn't defined - lib\screens\activities\create_activity_task_screen.dart:68:9 - undefined_named_parameter
+  error - The named parameter 'targetValue' isn't defined - lib\screens\activities\create_activity_task_screen.dart:71:9 - undefined_named_parameter
+  error - The named parameter 'unit' isn't defined - lib\screens\activities\create_activity_task_screen.dart:72:9 - undefined_named_parameter
+  error - The named parameter 'frequency' isn't defined - lib\screens\activities\create_activity_task_screen.dart:73:9 - undefined_named_parameter
+  error - The named parameter 'scheduledDays' isn't defined - lib\screens\activities\create_activity_task_screen.dart:74:9 - undefined_named_parameter
+  error - The named parameter 'reminderTime' isn't defined - lib\screens\activities\create_activity_task_screen.dart:75:9 - undefined_named_parameter
+   info - 'value' is deprecated and shouldn't be used. Use initialValue instead. This will set the initial value for the form field. This feature was deprecated after v3.33.0-1.0.pre - lib\screens\activities\create_activity_task_screen.dart:127:15 - deprecated_member_use
+   info - 'value' is deprecated and shouldn't be used. Use initialValue instead. This will set the initial value for the form field. This feature was deprecated after v3.33.0-1.0.pre - lib\screens\activities\create_activity_task_screen.dart:192:15 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\screens\activities\create_activity_task_screen.dart:294:40 - deprecated_member_use
+   info - Parameter 'key' could be a super parameter - lib\screens\articles\article_list_screen.dart:11:9 - use_super_parameters
+warning - Unused import: '../../providers/auth_provider.dart' - lib\screens\articles\article_reader_screen.dart:6:8 - unused_import
+warning - Unused import: 'package:url_launcher/url_launcher.dart' - lib\screens\articles\article_reader_screen.dart:12:8 - unused_import
+   info - Parameter 'key' could be a super parameter - lib\screens\articles\article_reader_screen.dart:17:9 - use_super_parameters
+warning - The value of the local variable 'articles' isn't used - lib\screens\articles\article_reader_screen.dart:78:13 - unused_local_variable
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\screens\articles\article_reader_screen.dart:339:22 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\screens\articles\article_reader_screen.dart:341:41 - deprecated_member_use
+   info - Parameter 'key' could be a super parameter - lib\screens\articles\article_search_screen.dart:10:9 - use_super_parameters
+   info - Unnecessary use of 'toList' in a spread - lib\screens\articles\article_search_screen.dart:268:12 - unnecessary_to_list_in_spreads
+   info - Parameter 'key' could be a super parameter - lib\screens\articles\category_browser_screen.dart:5:9 - use_super_parameters
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\screens\articles\category_browser_screen.dart:79:23 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\screens\articles\category_browser_screen.dart:80:23 - deprecated_member_use
+   info - Parameter 'key' could be a super parameter - lib\screens\articles\health_library_screen.dart:14:9 - use_super_parameters
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\screens\articles\health_library_screen.dart:270:41 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\screens\articles\health_library_screen.dart:305:41 - deprecated_member_use
+   info - Parameter 'key' could be a super parameter - lib\screens\articles\saved_articles_screen.dart:8:9 - use_super_parameters
+warning - Unused import: '../../providers/auth_provider.dart' - lib\screens\articles\shared_articles_screen.dart:5:8 - unused_import
+  error - The method 'loadSentArticles' isn't defined for the type 'ArticleProvider' - lib\screens\articles\shared_articles_screen.dart:35:31 - undefined_method
+  error - The method 'loadReceivedArticles' isn't defined for the type 'ArticleProvider' - lib\screens\articles\shared_articles_screen.dart:37:31 - undefined_method
+  error - The getter 'sentArticles' isn't defined for the type 'ArticleProvider' - lib\screens\articles\shared_articles_screen.dart:85:34 - undefined_getter
+  error - The getter 'receivedArticles' isn't defined for the type 'ArticleProvider' - lib\screens\articles\shared_articles_screen.dart:86:34 - undefined_getter
+  error - The named parameter 'description' is required, but there's no corresponding argument - lib\screens\articles\shared_articles_screen.dart:89:28 - missing_required_argument
+  error - The named parameter 'message' isn't defined - lib\screens\articles\shared_articles_screen.dart:94:23 - undefined_named_parameter
+  error - The argument type 'HealthArticle?' can't be assigned to the parameter type 'HealthArticle'.  - lib\screens\articles\shared_articles_screen.dart:130:22 - argument_type_not_assignable
+  error - The argument type 'HealthArticle?' can't be assigned to the parameter type 'HealthArticle'.  - lib\screens\articles\shared_articles_screen.dart:136:30 - argument_type_not_assignable
+  error - The getter 'caregiverNotes' isn't defined for the type 'SharedArticle' - lib\screens\articles\shared_articles_screen.dart:183:35 - undefined_getter
+  error - The getter 'caregiverNotes' isn't defined for the type 'SharedArticle' - lib\screens\articles\shared_articles_screen.dart:184:35 - undefined_getter
+  error - The getter 'caregiverNotes' isn't defined for the type 'SharedArticle' - lib\screens\articles\shared_articles_screen.dart:200:43 - undefined_getter
+warning - Unused import: '../../core/config/env_config.dart' - lib\screens\caregiver\caregiver_home_screen.dart:7:8 - unused_import
+warning - Unused import: '../../widgets/create_task_dialog.dart' - lib\screens\caregiver\caregiver_home_screen.dart:12:8 - unused_import
+   info - Don't use 'BuildContext's across async gaps, guarded by an unrelated 'mounted' check - lib\screens\caregiver\caregiver_home_screen.dart:180:31 - use_build_context_synchronously
+   info - Don't use 'BuildContext's across async gaps, guarded by an unrelated 'mounted' check - lib\screens\caregiver\caregiver_home_screen.dart:192:60 - use_build_context_synchronously
+   info - Don't use 'BuildContext's across async gaps, guarded by an unrelated 'mounted' check - lib\screens\caregiver\caregiver_home_screen.dart:198:60 - use_build_context_synchronously
+   info - Don't use 'BuildContext's across async gaps, guarded by an unrelated 'mounted' check - lib\screens\caregiver\caregiver_home_screen.dart:208:52 - use_build_context_synchronously
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\screens\caregiver\caregiver_home_screen.dart:263:39 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\screens\caregiver\caregiver_home_screen.dart:280:54 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\screens\caregiver\caregiver_home_screen.dart:285:54 - deprecated_member_use
+   info - Don't use 'BuildContext's across async gaps - lib\screens\caregiver\caregiver_home_screen.dart:438:21 - use_build_context_synchronously
+   info - Don't use 'BuildContext's across async gaps, guarded by an unrelated 'mounted' check - lib\screens\caregiver\caregiver_home_screen.dart:446:9 - use_build_context_synchronously
+   info - Don't use 'BuildContext's across async gaps, guarded by an unrelated 'mounted' check - lib\screens\caregiver\caregiver_home_screen.dart:486:21 - use_build_context_synchronously
+   info - Don't use 'BuildContext's across async gaps, guarded by an unrelated 'mounted' check - lib\screens\caregiver\caregiver_home_screen.dart:487:28 - use_build_context_synchronously
+warning - The declaration '_buildStatItem' isn't referenced - lib\screens\caregiver\caregiver_home_screen.dart:493:10 - unused_element
+   info - 'groupValue' is deprecated and shouldn't be used. Use a RadioGroup ancestor to manage group value instead. This feature was deprecated after v3.32.0-0.0.pre - lib\screens\caregiver\caregiver_home_screen.dart:631:33 - deprecated_member_use
+   info - 'onChanged' is deprecated and shouldn't be used. Use RadioGroup to handle value change instead. This feature was deprecated after v3.32.0-0.0.pre - lib\screens\caregiver\caregiver_home_screen.dart:632:33 - deprecated_member_use
+   info - Don't use 'BuildContext's across async gaps, guarded by an unrelated 'mounted' check - lib\screens\caregiver\caregiver_home_screen.dart:714:42 - use_build_context_synchronously
+   info - Don't use 'BuildContext's across async gaps, guarded by an unrelated 'mounted' check - lib\screens\caregiver\caregiver_home_screen.dart:732:42 - use_build_context_synchronously
+warning - Unused import: '../../core/theme.dart' - lib\screens\caregiver\edit_medication_screen.dart:4:8 - unused_import
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\screens\caregiver\medication_detail_screen.dart:191:42 - deprecated_member_use
+warning - Unused import: '../../core/theme.dart' - lib\screens\caregiver\patient_health_status_screen.dart:5:8 - unused_import
+   info - Parameter 'key' could be a super parameter - lib\screens\caregiver\patient_health_status_screen.dart:11:9 - use_super_parameters
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\screens\caregiver\patient_health_status_screen.dart:177:74 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\screens\caregiver\patient_health_status_screen.dart:356:59 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\screens\caregiver\patient_health_status_screen.dart:389:63 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\screens\caregiver\patient_health_status_screen.dart:392:65 - deprecated_member_use
+warning - The declaration '_getStatusText' isn't referenced - lib\screens\caregiver\patient_health_status_screen.dart:451:10 - unused_element
+warning - The declaration '_getStatusLabel' isn't referenced - lib\screens\caregiver\patient_health_status_screen.dart:464:10 - unused_element
+   info - Parameter 'key' could be a super parameter - lib\screens\chat\consultation_screen.dart:17:9 - use_super_parameters
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\screens\notification_list_screen.dart:100:75 - deprecated_member_use
+   info - 'groupValue' is deprecated and shouldn't be used. Use a RadioGroup ancestor to manage group value instead. This feature was deprecated after v3.32.0-0.0.pre - lib\screens\onboarding\register_screen.dart:233:25 - deprecated_member_use
+   info - 'onChanged' is deprecated and shouldn't be used. Use RadioGroup to handle value change instead. This feature was deprecated after v3.32.0-0.0.pre - lib\screens\onboarding\register_screen.dart:234:25 - deprecated_member_use
+   info - 'groupValue' is deprecated and shouldn't be used. Use a RadioGroup ancestor to manage group value instead. This feature was deprecated after v3.32.0-0.0.pre - lib\screens\onboarding\register_screen.dart:245:25 - deprecated_member_use
+   info - 'onChanged' is deprecated and shouldn't be used. Use RadioGroup to handle value change instead. This feature was deprecated after v3.32.0-0.0.pre - lib\screens\onboarding\register_screen.dart:246:25 - deprecated_member_use
+warning - Unused import: '../../core/theme.dart' - lib\screens\patient\camera_scan_screen.dart:4:8 - unused_import
+   info - The private field _isLoading could be 'final' - lib\screens\patient\camera_scan_screen.dart:33:8 - prefer_final_fields
+warning - The value of the field '_isLoading' isn't used - lib\screens\patient\camera_scan_screen.dart:33:8 - unused_field
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\screens\patient\camera_scan_screen.dart:117:39 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\screens\patient\camera_scan_screen.dart:164:43 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\screens\patient\connect_to_caregiver_screen.dart:161:47 - deprecated_member_use
+warning - Unused import: '../../widgets/medication_card.dart' - lib\screens\patient\patient_home_screen.dart:5:8 - unused_import
+warning - Unused import: '../../widgets/empty_state.dart' - lib\screens\patient\patient_home_screen.dart:6:8 - unused_import
+warning - Unused import: '../../widgets/create_task_dialog.dart' - lib\screens\patient\patient_home_screen.dart:8:8 - unused_import
+   info - Don't use 'BuildContext's across async gaps, guarded by an unrelated 'mounted' check - lib\screens\patient\patient_home_screen.dart:169:51 - use_build_context_synchronously
+   info - Don't use 'BuildContext's across async gaps, guarded by an unrelated 'mounted' check - lib\screens\patient\patient_home_screen.dart:176:51 - use_build_context_synchronously
+   info - Don't use 'BuildContext's across async gaps, guarded by an unrelated 'mounted' check - lib\screens\patient\patient_home_screen.dart:186:51 - use_build_context_synchronously
+   info - Don't use 'BuildContext's across async gaps, guarded by an unrelated 'mounted' check - lib\screens\patient\patient_home_screen.dart:193:51 - use_build_context_synchronously
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\screens\patient\patient_home_screen.dart:303:35 - deprecated_member_use
+warning - Unused import: '../../models/medication_model.dart' - lib\screens\patient\processing_screen.dart:7:8 - unused_import
+warning - The stack trace variable 'stackTrace' isn't used and can be removed - lib\screens\patient\processing_screen.dart:97:17 - unused_catch_stack
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\screens\patient\processing_screen.dart:140:41 - deprecated_member_use
+warning - Unused import: 'package:provider/provider.dart' - lib\screens\patient\scan_result_screen.dart:2:8 - unused_import
+warning - Unused import: '../../providers/auth_provider.dart' - lib\screens\patient\scan_result_screen.dart:7:8 - unused_import
+   info - Unnecessary braces in a string interpolation - lib\screens\patient\scan_result_screen.dart:200:71 - unnecessary_brace_in_string_interps
+   info - Unnecessary braces in a string interpolation - lib\screens\patient\scan_result_screen.dart:206:38 - unnecessary_brace_in_string_interps
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\screens\patient\scan_result_screen.dart:238:62 - deprecated_member_use
+warning - Unused import: 'package:provider/provider.dart' - lib\screens\patient\task_detail_screen.dart:2:8 - unused_import
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\screens\patient\task_detail_screen.dart:179:74 - deprecated_member_use
+   info - 'value' is deprecated and shouldn't be used. Use initialValue instead. This will set the initial value for the form field. This feature was deprecated after v3.33.0-1.0.pre - lib\screens\patient\validation_screen.dart:166:19 - deprecated_member_use
+   info - 'value' is deprecated and shouldn't be used. Use initialValue instead. This will set the initial value for the form field. This feature was deprecated after v3.33.0-1.0.pre - lib\screens\patient\validation_screen.dart:181:19 - deprecated_member_use
+   info - Statements in an if should be enclosed in a block - lib\screens\patient\validation_screen.dart:269:35 - curly_braces_in_flow_control_structures
+   info - Statements in an if should be enclosed in a block - lib\screens\patient\validation_screen.dart:270:40 - curly_braces_in_flow_control_structures
+   info - Statements in an if should be enclosed in a block - lib\screens\patient\validation_screen.dart:271:40 - curly_braces_in_flow_control_structures
+   info - Unnecessary braces in a string interpolation - lib\screens\patient\validation_screen.dart:341:73 - unnecessary_brace_in_string_interps
+   info - Unnecessary braces in a string interpolation - lib\screens\patient\validation_screen.dart:345:40 - unnecessary_brace_in_string_interps
+   info - Unnecessary use of string interpolation - lib\screens\patient\validation_screen.dart:466:27 - unnecessary_string_interpolations
+warning - Unused import: 'package:intl/intl.dart' - lib\screens\profile\edit_profile_screen.dart:3:8 - unused_import
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\screens\profile\edit_profile_screen.dart:271:69 - deprecated_member_use
+   info - Unnecessary braces in a string interpolation - lib\screens\profile\edit_profile_screen.dart:280:63 - unnecessary_brace_in_string_interps
+   info - Parameter 'key' could be a super parameter - lib\screens\report\medical_report_screen.dart:14:9 - use_super_parameters
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\screens\report\medical_report_screen.dart:476:50 - deprecated_member_use
+warning - The stack trace variable 'stackTrace' isn't used and can be removed - lib\screens\report\medical_report_screen.dart:705:17 - unused_catch_stack
+   info - Don't use 'BuildContext's across async gaps - lib\screens\report\medical_report_screen.dart:783:36 - use_build_context_synchronously
+warning - The stack trace variable 'stackTrace' isn't used and can be removed - lib\screens\report\medical_report_screen.dart:800:17 - unused_catch_stack
+   info - Parameter 'key' could be a super parameter - lib\screens\report\patient_report_screen.dart:7:9 - use_super_parameters
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\screens\report\patient_report_screen.dart:118:35 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\screens\report\patient_report_screen.dart:145:41 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\screens\report\report_screen.dart:107:35 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\screens\report\report_screen.dart:134:41 - deprecated_member_use
+   info - Parameter 'message' could be a super parameter - lib\services\api\api_exceptions.dart:18:3 - use_super_parameters
+warning - Unused import: 'api_exceptions.dart' - lib\services\api\auth_service.dart:2:8 - unused_import
+   info - The prefix 'IO' isn't a lower_case_with_underscores identifier - lib\services\article_socket_service.dart:3:60 - library_prefixes
+   info - The imported package 'timezone' isn't a dependency of the importing package - lib\services\local_notification_service.dart:4:8 - depend_on_referenced_packages
+   info - The imported package 'timezone' isn't a dependency of the importing package - lib\services\local_notification_service.dart:5:8 - depend_on_referenced_packages
+  error - Undefined class 'SelectNotificationCallback' - lib\services\local_notification_service.dart:24:5 - undefined_class
+  error - The argument type 'AudioAttributesUsage?' can't be assigned to the parameter type 'AudioAttributesUsage'.  - lib\services\local_notification_service.dart:79:29 - argument_type_not_assignable
+   info - The prefix 'IO' isn't a lower_case_with_underscores identifier - lib\services\notification_service.dart:4:60 - library_prefixes
+   info - The imported package 'timezone' isn't a dependency of the importing package - lib\services\notification_service.dart:9:8 - depend_on_referenced_packages
+   info - The imported package 'timezone' isn't a dependency of the importing package - lib\services\notification_service.dart:10:8 - depend_on_referenced_packages
+warning - The value of the field '_timer' isn't used - lib\services\notification_service.dart:24:10 - unused_field
+   info - Don't use 'BuildContext's across async gaps - lib\services\notification_service.dart:534:50 - use_build_context_synchronously
+   info - Don't use 'BuildContext's across async gaps - lib\services\notification_service.dart:551:46 - use_build_context_synchronously
+warning - The value of the local variable 'scheduledCount' isn't used - lib\services\notification_service.dart:594:9 - unused_local_variable
+warning - Dead code - lib\widgets\activity_task_item.dart:38:25 - dead_code
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\widgets\activity_task_item.dart:39:62 - deprecated_member_use
+warning - Dead code - lib\widgets\activity_task_item.dart:44:25 - dead_code
+warning - Dead code - lib\widgets\activity_task_item.dart:47:25 - dead_code
+warning - Dead code - lib\widgets\activity_task_item.dart:64:51 - dead_code
+warning - Dead code - lib\widgets\activity_task_item.dart:65:46 - dead_code
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\widgets\activity_task_item.dart:76:73 - deprecated_member_use
+   info - Parameter 'key' could be a super parameter - lib\widgets\article_card.dart:14:9 - use_super_parameters
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\widgets\article_card.dart:32:49 - deprecated_member_use
+  error - The getter 'imageUrl' isn't defined for the type 'HealthArticle' - lib\widgets\article_list_item.dart:35:27 - undefined_getter
+  error - The getter 'imageUrl' isn't defined for the type 'HealthArticle' - lib\widgets\article_list_item.dart:35:55 - undefined_getter
+  error - The getter 'imageUrl' isn't defined for the type 'HealthArticle' - lib\widgets\article_list_item.dart:39:29 - undefined_getter
+   info - Parameter 'key' could be a super parameter - lib\widgets\article_sources_section.dart:8:9 - use_super_parameters
+   info - Unnecessary use of 'toList' in a spread - lib\widgets\article_sources_section.dart:47:12 - unnecessary_to_list_in_spreads
+   info - Parameter 'key' could be a super parameter - lib\widgets\category_badge.dart:6:9 - use_super_parameters
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\widgets\category_badge.dart:69:22 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\widgets\category_card.dart:33:54 - deprecated_member_use
+   info - Parameter 'key' could be a super parameter - lib\widgets\connection_status_banner.dart:11:9 - use_super_parameters
+   info - Parameter 'key' could be a super parameter - lib\widgets\consultation_input.dart:14:9 - use_super_parameters
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\widgets\consultation_input.dart:58:33 - deprecated_member_use
+warning - Unused import: '../models/chat_message.dart' - lib\widgets\consultation_message_list.dart:4:8 - unused_import
+   info - Parameter 'key' could be a super parameter - lib\widgets\consultation_message_list.dart:18:9 - use_super_parameters
+   info - 'value' is deprecated and shouldn't be used. Use initialValue instead. This will set the initial value for the form field. This feature was deprecated after v3.33.0-1.0.pre - lib\widgets\create_task_dialog.dart:133:17 - deprecated_member_use
+   info - Parameter 'key' could be a super parameter - lib\widgets\difficulty_badge.dart:6:9 - use_super_parameters
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\widgets\difficulty_badge.dart:34:22 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\widgets\difficulty_badge.dart:36:41 - deprecated_member_use
+   info - Parameter 'key' could be a super parameter - lib\widgets\error_message_bubble.dart:14:9 - use_super_parameters
+   info - Parameter 'key' could be a super parameter - lib\widgets\message_bubble.dart:16:9 - use_super_parameters
+   info - Parameter 'key' could be a super parameter - lib\widgets\processing_indicator.dart:11:9 - use_super_parameters
+   info - 'groupValue' is deprecated and shouldn't be used. Use a RadioGroup ancestor to manage group value instead. This feature was deprecated after v3.32.0-0.0.pre - lib\widgets\quick_share_dialog.dart:141:25 - deprecated_member_use
+   info - 'onChanged' is deprecated and shouldn't be used. Use RadioGroup to handle value change instead. This feature was deprecated after v3.32.0-0.0.pre - lib\widgets\quick_share_dialog.dart:142:25 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\widgets\recommendation_reason_chip.dart:18:33 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\widgets\recommendation_reason_chip.dart:21:35 - deprecated_member_use
+   info - Parameter 'key' could be a super parameter - lib\widgets\share_article_dialog.dart:12:9 - use_super_parameters
+   info - 'value' is deprecated and shouldn't be used. Use initialValue instead. This will set the initial value for the form field. This feature was deprecated after v3.33.0-1.0.pre - lib\widgets\share_article_dialog.dart:326:17 - deprecated_member_use
+   info - Parameter 'key' could be a super parameter - lib\widgets\source_list_item.dart:9:9 - use_super_parameters
+   info - Parameter 'key' could be a super parameter - lib\widgets\suggestion_chip.dart:13:9 - use_super_parameters
+   info - Parameter 'key' could be a super parameter - lib\widgets\trust_indicator_badge.dart:6:9 - use_super_parameters
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\widgets\trust_indicator_badge.dart:36:22 - deprecated_member_use
+   info - 'withOpacity' is deprecated and shouldn't be used. Use .withValues() to avoid precision loss - lib\widgets\trust_indicator_badge.dart:38:41 - deprecated_member_use
+warning - Unused import: 'package:flutter/material.dart' - test\widget_test.dart:1:8 - unused_import
+
