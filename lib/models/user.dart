@@ -12,6 +12,9 @@ class User {
   final UserRole role;
   final String? patientProfileId;
   final String? accessToken;
+  final String? address;
+  final String? gender;
+  final bool isRoleSelected;
 
   User({
     required this.id,
@@ -23,22 +26,26 @@ class User {
     required this.role,
     this.accessToken,
     this.patientProfileId,
+    this.address,
+    this.gender,
+    this.isRoleSelected = false,
   });
 
   /// Get full profile image URL
   String? get profileImageUrl {
     if (profileImage == null || profileImage!.isEmpty) return null;
-    
+
     // If already a full URL, return as is
-    if (profileImage!.startsWith('http://') || profileImage!.startsWith('https://')) {
+    if (profileImage!.startsWith('http://') ||
+        profileImage!.startsWith('https://')) {
       return profileImage;
     }
-    
+
     // Remove leading slash if present
-    final cleanPath = profileImage!.startsWith('/') 
-        ? profileImage!.substring(1) 
+    final cleanPath = profileImage!.startsWith('/')
+        ? profileImage!.substring(1)
         : profileImage!;
-    
+
     // Construct full URL
     return '${EnvConfig.baseUrl}/$cleanPath';
   }
@@ -53,6 +60,9 @@ class User {
     UserRole? role,
     String? accessToken,
     String? patientProfileId,
+    String? address,
+    String? gender,
+    bool? isRoleSelected,
   }) {
     return User(
       id: id ?? this.id,
@@ -64,6 +74,9 @@ class User {
       role: role ?? this.role,
       accessToken: accessToken ?? this.accessToken,
       patientProfileId: patientProfileId ?? this.patientProfileId,
+      address: address ?? this.address,
+      gender: gender ?? this.gender,
+      isRoleSelected: isRoleSelected ?? this.isRoleSelected,
     );
   }
 
@@ -81,6 +94,9 @@ class User {
       role: _parseRole(json['role']?.toString()),
       patientProfileId: json['patientProfileId']?.toString(),
       accessToken: json['accessToken']?.toString(),
+      address: json['address']?.toString(),
+      gender: json['gender']?.toString(),
+      isRoleSelected: json['isRoleSelected'] == true,
     );
   }
 
@@ -95,12 +111,15 @@ class User {
       'profileImage': profileImage,
       'role': role.name,
       'patientProfileId': patientProfileId,
+      'address': address,
+      'gender': gender,
+      'isRoleSelected': isRoleSelected,
     };
   }
 
   static UserRole _parseRole(String? role) {
     if (role == null) return UserRole.patient;
-    
+
     switch (role.toLowerCase()) {
       case 'patient':
         return UserRole.patient;
@@ -111,4 +130,3 @@ class User {
     }
   }
 }
-
