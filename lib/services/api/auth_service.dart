@@ -15,6 +15,8 @@ class AuthService {
     String? phoneNumber,
     String? dateOfBirth,
     String role = 'patient',
+    String? address,
+    String? gender,
   }) async {
     try {
       final response = await _apiClient.post(
@@ -26,6 +28,8 @@ class AuthService {
           if (phoneNumber != null) 'phoneNumber': phoneNumber,
           if (dateOfBirth != null) 'dateOfBirth': dateOfBirth,
           'role': role,
+          if (address != null) 'address': address,
+          if (gender != null) 'gender': gender,
         },
         requiresAuth: false,
       );
@@ -44,16 +48,28 @@ class AuthService {
     try {
       final response = await _apiClient.post(
         '/auth/login',
-        body: {
-          'email': email,
-          'password': password,
-        },
+        body: {'email': email, 'password': password},
         requiresAuth: false,
       );
 
       return AuthResponse.fromJson(response['data']);
     } catch (e) {
       rethrow;
+    }
+  }
+
+  /// Verify current token validity
+  Future<bool> verifyToken() async {
+    try {
+      final token = await _storage.getToken();
+      if (token == null) return false;
+
+      await _apiClient.get('/auth/verify', requiresAuth: true);
+      return true;
+    } on UnauthorizedException {
+      return false;
+    } catch (e) {
+      return false;
     }
   }
 
@@ -67,9 +83,7 @@ class AuthService {
     try {
       final response = await _apiClient.post(
         '/auth/refresh',
-        body: {
-          'refreshToken': refreshToken,
-        },
+        body: {'refreshToken': refreshToken},
         requiresAuth: false,
       );
 

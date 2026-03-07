@@ -6,12 +6,7 @@ import '../services/api/api_exceptions.dart';
 import '../services/storage/secure_storage.dart';
 import '../services/user_service.dart';
 
-enum AuthStatus {
-  initial,
-  loading,
-  authenticated,
-  unauthenticated,
-}
+enum AuthStatus { initial, loading, authenticated, unauthenticated }
 
 class AuthProvider extends ChangeNotifier {
   final AuthService _authService = AuthService();
@@ -32,17 +27,17 @@ class AuthProvider extends ChangeNotifier {
   Future<void> checkAuthStatus() async {
     try {
       final isLoggedIn = await _storage.isLoggedIn();
-      
+
       if (isLoggedIn) {
         final token = await _storage.getToken();
-        
+
         if (token != null) {
           // Fetch full profile from API
           try {
             final user = await _userService.getProfile();
             _currentUser = user.copyWith(accessToken: token);
             _status = AuthStatus.authenticated;
-            
+
             // Update storage with latest data including role
             await _storage.saveUserData(
               userId: user.id,
@@ -53,13 +48,15 @@ class AuthProvider extends ChangeNotifier {
             );
           } catch (e) {
             // If API call fails, fall back to stored data
-            debugPrint('Failed to fetch profile from API, using stored data: $e');
+            debugPrint(
+              'Failed to fetch profile from API, using stored data: $e',
+            );
             final userId = await _storage.getUserId();
             final email = await _storage.getUserEmail();
             final userName = await _storage.getUserName();
             final userRole = await _storage.getUserRole();
             final patientProfileId = await _storage.getPatientProfileId();
-            
+
             if (userId != null && email != null) {
               // Parse role from storage
               UserRole role = UserRole.patient; // Default
@@ -70,7 +67,7 @@ class AuthProvider extends ChangeNotifier {
                   role = UserRole.patient;
                 }
               }
-              
+
               _currentUser = User(
                 id: userId,
                 name: userName ?? '',
@@ -105,6 +102,8 @@ class AuthProvider extends ChangeNotifier {
     String? phoneNumber,
     DateTime? dateOfBirth,
     required UserRole role,
+    String? address,
+    String? gender,
   }) async {
     _status = AuthStatus.loading;
     _errorMessage = null;
@@ -118,6 +117,8 @@ class AuthProvider extends ChangeNotifier {
         phoneNumber: phoneNumber,
         dateOfBirth: dateOfBirth?.toIso8601String().split('T')[0],
         role: role.name,
+        address: address,
+        gender: gender,
       );
 
       await _handleAuthSuccess(response);
@@ -136,10 +137,7 @@ class AuthProvider extends ChangeNotifier {
   }
 
   /// Login user
-  Future<bool> login({
-    required String email,
-    required String password,
-  }) async {
+  Future<bool> login({required String email, required String password}) async {
     _status = AuthStatus.loading;
     _errorMessage = null;
     notifyListeners();
@@ -177,7 +175,7 @@ class AuthProvider extends ChangeNotifier {
   /// Handle successful authentication
   Future<void> _handleAuthSuccess(AuthResponse response) async {
     _currentUser = response.user.copyWith(accessToken: response.accessToken);
-    
+
     // Save tokens and user data
     await _storage.saveToken(response.accessToken);
     if (response.refreshToken != null) {
@@ -206,7 +204,7 @@ class AuthProvider extends ChangeNotifier {
       }
 
       final response = await _authService.refreshToken(refreshToken);
-      
+
       // Save new tokens
       await _storage.saveToken(response.accessToken);
       if (response.refreshToken != null) {
@@ -215,7 +213,9 @@ class AuthProvider extends ChangeNotifier {
 
       // Update current user with new access token
       if (_currentUser != null) {
-        _currentUser = _currentUser!.copyWith(accessToken: response.accessToken);
+        _currentUser = _currentUser!.copyWith(
+          accessToken: response.accessToken,
+        );
         notifyListeners();
       }
 
@@ -237,7 +237,7 @@ class AuthProvider extends ChangeNotifier {
     try {
       final user = await _userService.getProfile();
       _currentUser = user.copyWith(accessToken: _currentUser?.accessToken);
-      
+
       // Update storage including role
       await _storage.saveUserData(
         userId: user.id,
@@ -246,7 +246,7 @@ class AuthProvider extends ChangeNotifier {
         userRole: user.role.name,
         patientProfileId: user.patientProfileId,
       );
-      
+
       notifyListeners();
     } catch (e) {
       debugPrint('Failed to refresh profile: $e');
@@ -266,9 +266,11 @@ class AuthProvider extends ChangeNotifier {
         phoneNumber: phoneNumber,
         dateOfBirth: dateOfBirth,
       );
-      
-      _currentUser = updatedUser.copyWith(accessToken: _currentUser?.accessToken);
-      
+
+      _currentUser = updatedUser.copyWith(
+        accessToken: _currentUser?.accessToken,
+      );
+
       // Update storage including role
       await _storage.saveUserData(
         userId: updatedUser.id,
@@ -277,7 +279,7 @@ class AuthProvider extends ChangeNotifier {
         userRole: updatedUser.role.name,
         patientProfileId: updatedUser.patientProfileId,
       );
-      
+
       notifyListeners();
       return true;
     } catch (e) {
