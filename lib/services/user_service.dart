@@ -26,7 +26,8 @@ class UserService {
       final body = <String, dynamic>{};
       if (name != null) body['name'] = name;
       if (phoneNumber != null) body['phoneNumber'] = phoneNumber;
-      if (dateOfBirth != null) body['dateOfBirth'] = dateOfBirth.toIso8601String();
+      if (dateOfBirth != null)
+        body['dateOfBirth'] = dateOfBirth.toIso8601String();
 
       final response = await _client.put(
         '/users/profile',
@@ -36,6 +37,20 @@ class UserService {
       return User.fromApiJson(response['data']);
     } catch (e) {
       throw Exception('Failed to update profile: $e');
+    }
+  }
+
+  /// Update user role during onboarding
+  Future<bool> updateRole(String role) async {
+    try {
+      final response = await _client.put(
+        '/users/role',
+        body: {'role': role},
+        requiresAuth: true,
+      );
+      return response['status'] == true;
+    } catch (e) {
+      throw Exception('Failed to update role: $e');
     }
   }
 
@@ -58,7 +73,7 @@ class UserService {
   Future<List<Map<String, dynamic>>> getCaregiverPatients() async {
     try {
       final response = await _client.get('/users/patients');
-      
+
       if (response['data'] is List) {
         return List<Map<String, dynamic>>.from(response['data']);
       }
@@ -69,9 +84,13 @@ class UserService {
   }
 
   /// Get health status for a specific patient
-  Future<PatientHealthStatus> getPatientHealthStatus(String patientUserId) async {
+  Future<PatientHealthStatus> getPatientHealthStatus(
+    String patientUserId,
+  ) async {
     try {
-      final response = await _client.get('/users/patients/$patientUserId/health-status');
+      final response = await _client.get(
+        '/users/patients/$patientUserId/health-status',
+      );
       return PatientHealthStatus.fromJson(response['data']);
     } catch (e) {
       throw Exception('Failed to load patient health status: $e');
@@ -81,16 +100,22 @@ class UserService {
   /// Get medical report for a specific patient
   Future<Map<String, dynamic>> getMedicalReport(String patientUserId) async {
     try {
-      debugPrint('[UserService] getMedicalReport called with patientUserId: $patientUserId');
+      debugPrint(
+        '[UserService] getMedicalReport called with patientUserId: $patientUserId',
+      );
       debugPrint('[UserService] patientUserId length: ${patientUserId.length}');
-      debugPrint('[UserService] patientUserId isEmpty: ${patientUserId.isEmpty}');
-      
+      debugPrint(
+        '[UserService] patientUserId isEmpty: ${patientUserId.isEmpty}',
+      );
+
       // Validate patientUserId
       if (patientUserId.trim().isEmpty) {
         throw Exception('Patient User ID is required');
       }
-      
-      final response = await _client.get('/users/patients/$patientUserId/medical-report');
+
+      final response = await _client.get(
+        '/users/patients/$patientUserId/medical-report',
+      );
       return response['data'] ?? response;
     } catch (e) {
       debugPrint('[UserService] getMedicalReport error: $e');

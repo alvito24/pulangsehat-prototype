@@ -12,9 +12,8 @@ import 'providers/auth_provider.dart';
 // import 'providers/consultation_provider.dart';
 // import 'providers/article_provider.dart';
 
-
 // Screens - Onboarding
-import 'screens/onboarding/splash_screen.dart';
+import 'screens/onboarding/splash.dart';
 import 'screens/onboarding/login_screen.dart';
 import 'screens/onboarding/register_screen.dart';
 import 'screens/onboarding/role_selection_screen.dart';
@@ -70,81 +69,80 @@ class PulangSehatApp extends StatelessWidget {
         // ChangeNotifierProvider(create: (context) => ArticleProvider()),
       ],
       child: MaterialApp(
-          title: 'PulangSehat',
-          navigatorKey: APP_NAVIGATOR_KEY,
-          debugShowCheckedModeBanner: false,
-          theme: AppTheme.lightTheme,
-          initialRoute: '/',
-          onGenerateRoute: (settings) {
-            switch (settings.name) {
-              case '/':
-                return MaterialPageRoute(
-                  builder: (_) => const SplashScreen(),
-                );
-              case '/login':
-                return MaterialPageRoute(
-                  builder: (_) => const LoginScreen(),
-                );
-              case '/register':
-                return MaterialPageRoute(
-                  builder: (_) => const RegisterScreen(),
-                );
-              case '/role-selection':
-                return MaterialPageRoute(
-                  builder: (_) => const RoleSelectionScreen(),
-                );
-              case '/patient-home':
-                return MaterialPageRoute(
-                  builder: (_) => const PatientNavigation(),
-                );
-              case '/caregiver-home':
-                return MaterialPageRoute(
-                  builder: (_) => const CaregiverNavigation(),
-                );
-              case '/camera-scan':
-                return MaterialPageRoute(
-                  builder: (_) => const CameraScanScreen(),
-                );
-              case '/processing':
-                return MaterialPageRoute(
-                  builder: (_) => const ProcessingScreen(),
-                  settings: settings,
-                );
-              case '/validation':
-                return MaterialPageRoute(
-                  builder: (_) => const ValidationScreen(),
-                  settings: settings,
-                );
-              case '/task-detail':
-                return MaterialPageRoute(
-                  builder: (_) => const TaskDetailScreen(),
-                  settings: settings,
-                );
-              case '/pdf-preview':
-                return MaterialPageRoute(
-                  builder: (_) => const PdfPreviewScreen(),
-                );
-              case '/scan-result':
-                return MaterialPageRoute(
-                  builder: (_) => const ScanResultScreen(),
-                  settings: settings,
-                );
-              case '/notifications':
-                return MaterialPageRoute(
-                  builder: (_) => const NotificationListScreen(),
-                );
-              case '/connect-to-caregiver':
-                return MaterialPageRoute(
-                  builder: (_) => const ConnectToCaregiverScreen(),
-                );
-              default:
-                return MaterialPageRoute(
-                  builder: (_) => const SplashScreen(),
-                );
-            }
-          },
-        ),
+        title: 'PulangSehat',
+        navigatorKey: APP_NAVIGATOR_KEY,
+        debugShowCheckedModeBanner: false,
+        theme: AppTheme.lightTheme,
+        initialRoute: '/',
+        onGenerateRoute: (settings) {
+          switch (settings.name) {
+            case '/':
+              return MaterialPageRoute(
+                builder: (_) => const GetStartedScreen(),
+              );
+            case '/splash':
+              return MaterialPageRoute(
+                builder: (_) => const GetStartedScreen(),
+              );
+            case '/login':
+              return MaterialPageRoute(builder: (_) => const LoginScreen());
+            case '/register':
+              return MaterialPageRoute(builder: (_) => const RegisterScreen());
+            case '/role-selection':
+              return MaterialPageRoute(
+                builder: (_) => const RoleSelectionScreen(),
+              );
+            case '/patient-home':
+              return MaterialPageRoute(
+                builder: (_) => const PatientNavigation(),
+              );
+            case '/caregiver-home':
+              return MaterialPageRoute(
+                builder: (_) => const CaregiverNavigation(),
+              );
+            case '/camera-scan':
+              return MaterialPageRoute(
+                builder: (_) => const CameraScanScreen(),
+              );
+            case '/processing':
+              return MaterialPageRoute(
+                builder: (_) => const ProcessingScreen(),
+                settings: settings,
+              );
+            case '/validation':
+              return MaterialPageRoute(
+                builder: (_) => const ValidationScreen(),
+                settings: settings,
+              );
+            case '/task-detail':
+              return MaterialPageRoute(
+                builder: (_) => const TaskDetailScreen(),
+                settings: settings,
+              );
+            case '/pdf-preview':
+              return MaterialPageRoute(
+                builder: (_) => const PdfPreviewScreen(),
+              );
+            case '/scan-result':
+              return MaterialPageRoute(
+                builder: (_) => const ScanResultScreen(),
+                settings: settings,
+              );
+            case '/notifications':
+              return MaterialPageRoute(
+                builder: (_) => const NotificationListScreen(),
+              );
+            case '/connect-to-caregiver':
+              return MaterialPageRoute(
+                builder: (_) => const ConnectToCaregiverScreen(),
+              );
+            default:
+              return MaterialPageRoute(
+                builder: (_) => const GetStartedScreen(),
+              );
+          }
+        },
+      ),
     );
   }
 }
-
