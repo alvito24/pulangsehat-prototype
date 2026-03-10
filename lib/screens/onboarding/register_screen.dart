@@ -4,6 +4,7 @@ import '../../core/theme.dart';
 import '../../providers/auth_provider.dart';
 import '../../models/user.dart';
 import 'login_screen.dart';
+import 'role_selection_screen.dart';
 
 class RegisterScreen extends StatefulWidget {
   const RegisterScreen({super.key});
@@ -55,19 +56,16 @@ class _RegisterScreenState extends State<RegisterScreen> {
     setState(() => _isLoading = false);
 
     if (success) {
-      // Navigate to login + show success SnackBar
+      // Navigate to RoleSelectionScreen (user is already authenticated from register response)
       Navigator.pushReplacement(
         context,
-        PageRouteBuilder(
-          pageBuilder: (context, animation, secondaryAnimation) =>
-              const LoginScreen(),
-          transitionDuration: Duration.zero,
-          reverseTransitionDuration: Duration.zero,
-        ),
+        MaterialPageRoute(builder: (context) => const RoleSelectionScreen()),
       );
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
-          content: const Text('Registration successful. Please sign in.'),
+          content: const Text(
+            'Registration successful! Please select your role.',
+          ),
           backgroundColor: Colors.green.shade600,
           behavior: SnackBarBehavior.floating,
         ),

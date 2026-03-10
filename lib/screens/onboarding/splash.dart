@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../core/theme.dart';
 import '../../providers/auth_provider.dart';
-import '../../models/user.dart';
 import 'login_screen.dart';
 
 class GetStartedScreen extends StatefulWidget {
@@ -83,18 +82,9 @@ class _GetStartedScreenState extends State<GetStartedScreen>
     if (!mounted) return;
 
     if (authProvider.isAuthenticated && authProvider.currentUser != null) {
-      final user = authProvider.currentUser!;
-
-      if (!user.isRoleSelected) {
-        // Role not selected, go to role selection using PageRouteBuilder for transition
-        Navigator.of(context).pushReplacementNamed('/role-selection');
-      } else {
-        // Navigate based on user role
-        final route = user.role == UserRole.caregiver
-            ? '/caregiver-home'
-            : '/patient-home';
-        Navigator.of(context).pushReplacementNamed(route);
-      }
+      // User has valid token → they already selected role during registration
+      // Always navigate directly to HomeScreen
+      Navigator.of(context).pushReplacementNamed('/patient-home');
     } else {
       // Navigate to Login Screen with fade transition
       Navigator.of(context).pushReplacement(

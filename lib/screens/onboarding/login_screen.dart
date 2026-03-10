@@ -3,9 +3,7 @@ import 'package:flutter_svg/flutter_svg.dart';
 import 'package:provider/provider.dart';
 import '../../core/theme.dart';
 import '../../providers/auth_provider.dart';
-import '../../models/user.dart';
 import 'register_screen.dart';
-import 'role_selection_screen.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -41,18 +39,9 @@ class _LoginScreenState extends State<LoginScreen> {
     setState(() => _isLoading = false);
 
     if (success) {
-      final user = authProvider.currentUser!;
-      if (!user.isRoleSelected) {
-        Navigator.pushReplacement(
-          context,
-          MaterialPageRoute(builder: (context) => const RoleSelectionScreen()),
-        );
-      } else {
-        final route = user.role == UserRole.caregiver
-            ? '/caregiver-home'
-            : '/patient-home';
-        Navigator.pushReplacementNamed(context, route);
-      }
+      // Always navigate to HomeScreen after login
+      // Role selection only happens once after registration
+      Navigator.pushReplacementNamed(context, '/patient-home');
     } else {
       final errorMsg = authProvider.errorMessage ?? 'Login failed';
       ScaffoldMessenger.of(context).showSnackBar(
