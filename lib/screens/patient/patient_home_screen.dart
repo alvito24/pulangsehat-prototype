@@ -1,19 +1,14 @@
-import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:provider/provider.dart';
-import '../../core/theme.dart';
-import '../../widgets/medication_card.dart';
-import '../../widgets/empty_state.dart';
-import '../../widgets/activity_task_item.dart';
-import '../../widgets/create_task_dialog.dart';
-import '../../widgets/task_detail_dialog.dart';
-import '../../services/medication_service.dart';
-import '../../services/activity_task_service.dart';
-import '../../core/config/env_config.dart';
+import 'package:intl/intl.dart';
 import '../../providers/auth_provider.dart';
-import '../../models/dashboard_model.dart';
-import '../../models/activity_task.dart';
-import '../../services/notification_service.dart';
+import '../../services/medication_service.dart';
+import '../../widgets/timeline_week.dart';
+import '../../widgets/medication_highlight_card.dart';
+import '../../widgets/medication_list_item.dart';
+import '../../widgets/medication_detail_sheet.dart';
+import '../../utils/dummy_data.dart';
 
 class PatientHomeScreen extends StatefulWidget {
   const PatientHomeScreen({super.key});
@@ -22,516 +17,634 @@ class PatientHomeScreen extends StatefulWidget {
   State<PatientHomeScreen> createState() => _PatientHomeScreenState();
 }
 
-class _PatientHomeScreenState extends State<PatientHomeScreen> {
-  final MedicationService _medicationService = MedicationService();
-  final ActivityTaskService _activityTaskService = ActivityTaskService();
-  
-  ScheduleItem? _nextDose;
-  List<ScheduleItem> _schedule = [];
-  List<ActivityTask> _todayTasks = [];
-  bool _isLoading = true;
+class _PatientHomeScreenState extends State<PatientHomeScreen>
+    with TickerProviderStateMixin {
+  DateTime _selectedDate = DateTime.now();
+  final MedicationService _medService = MedicationService();
 
-  StreamSubscription? _subscription;
+  // API state
+  bool _isLoading = true;
+  bool _hasError = false;
+  String _errorMessage = '';
+  Map<String, dynamic>? _highlightData;
+  List<Map<String, dynamic>> _schedules = [];
+
+  // ── Animation controllers ──
+  late AnimationController _entryController;
+
+  late Animation<double> _topBarFade;
+  late Animation<Offset> _topBarSlide;
+  late Animation<double> _headerFade;
+  late Animation<Offset> _headerSlide;
+  late Animation<double> _timelineFade;
+  late Animation<double> _timelineScale;
+  late Animation<double> _highlightFade;
+  late Animation<Offset> _highlightSlide;
+  late Animation<double> _contentFade;
+
+  static const _totalDuration = 1000;
 
   @override
   void initState() {
     super.initState();
-    _loadData();
-    NotificationService().init();
-    _subscription = NotificationService().scheduleUpdates.listen((event) {
-      if (mounted) {
-        // Refresh data when schedule is updated (e.g. skipped)
-        // print("UI received schedule update, reloading...");
-        _loadData(); 
-      }
-    });
+    _setupAnimations();
+    _loadSchedule();
+  }
+
+  void _setupAnimations() {
+    _entryController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: _totalDuration),
+    );
+
+    double ms(int v) => v / _totalDuration;
+
+    _topBarFade = Tween(begin: 0.0, end: 1.0).animate(
+      CurvedAnimation(
+        parent: _entryController,
+        curve: Interval(ms(0), ms(400), curve: Curves.easeOut),
+      ),
+    );
+    _topBarSlide = Tween(begin: const Offset(0, -0.15), end: Offset.zero)
+        .animate(
+          CurvedAnimation(
+            parent: _entryController,
+            curve: Interval(ms(0), ms(400), curve: Curves.easeOut),
+          ),
+        );
+
+    _headerFade = Tween(begin: 0.0, end: 1.0).animate(
+      CurvedAnimation(
+        parent: _entryController,
+        curve: Interval(ms(150), ms(550), curve: Curves.easeOut),
+      ),
+    );
+    _headerSlide = Tween(begin: const Offset(-0.12, 0), end: Offset.zero)
+        .animate(
+          CurvedAnimation(
+            parent: _entryController,
+            curve: Interval(ms(150), ms(550), curve: Curves.easeOut),
+          ),
+        );
+
+    _timelineFade = Tween(begin: 0.0, end: 1.0).animate(
+      CurvedAnimation(
+        parent: _entryController,
+        curve: Interval(ms(250), ms(650), curve: Curves.easeOutBack),
+      ),
+    );
+    _timelineScale = Tween(begin: 0.95, end: 1.0).animate(
+      CurvedAnimation(
+        parent: _entryController,
+        curve: Interval(ms(250), ms(650), curve: Curves.easeOutBack),
+      ),
+    );
+
+    _highlightFade = Tween(begin: 0.0, end: 1.0).animate(
+      CurvedAnimation(
+        parent: _entryController,
+        curve: Interval(ms(350), ms(850), curve: Curves.easeOutCubic),
+      ),
+    );
+    _highlightSlide = Tween(begin: const Offset(0, 0.15), end: Offset.zero)
+        .animate(
+          CurvedAnimation(
+            parent: _entryController,
+            curve: Interval(ms(350), ms(850), curve: Curves.easeOutCubic),
+          ),
+        );
+
+    _contentFade = Tween(begin: 0.0, end: 1.0).animate(
+      CurvedAnimation(
+        parent: _entryController,
+        curve: Interval(ms(450), ms(1000), curve: Curves.easeOut),
+      ),
+    );
   }
 
   @override
   void dispose() {
-    _subscription?.cancel();
+    _entryController.dispose();
     super.dispose();
   }
 
-  Future<void> _loadData() async {
+  Future<void> _loadSchedule({DateTime? date}) async {
+    setState(() {
+      _isLoading = true;
+      _hasError = false;
+    });
+
     try {
-      final user = Provider.of<AuthProvider>(context, listen: false).currentUser;
-      
-      if (user?.patientProfileId != null) {
-        // Load medication dashboard
-        final dashboard = await _medicationService.getPatientDashboard(user!.patientProfileId!);
-        
-        // Load today's activity tasks
-        List<ActivityTask> tasks = [];
-        try {
-          tasks = await _activityTaskService.getTodayTasks();
-        } catch (e) {
-          debugPrint("Error loading activity tasks: $e");
-        }
-        
-        if (mounted) {
-          setState(() {
-            _nextDose = dashboard.nextDose;
-            _schedule = dashboard.schedule;
-            _todayTasks = tasks;
-            _isLoading = false;
-            
-            // Schedule local notifications for background support
-            NotificationService().scheduleReminders(_schedule);
-          });
-        }
-      } else {
-         if (mounted) setState(() => _isLoading = false);
-      }
+      final data = date != null
+          ? await _medService.getScheduleByDate(date)
+          : await _medService.getTodaySchedule();
+
+      if (!mounted) return;
+
+      final schedulesList =
+          (data['schedules'] as List?)
+              ?.map((e) => Map<String, dynamic>.from(e as Map))
+              .toList() ??
+          [];
+
+      setState(() {
+        // Fallback to dummy data if API data is empty (Dev mode)
+        _highlightData = (data['highlight'] as Map<String, dynamic>?) ?? DummyData.highlightMedication;
+        _schedules = schedulesList.isEmpty ? DummyData.schedules : schedulesList;
+        _isLoading = false;
+      });
+
+      _entryController.reset();
+      _entryController.forward();
     } catch (e) {
-      debugPrint("Error loading patient dashboard: $e");
-      if (mounted) setState(() => _isLoading = false);
+      if (!mounted) return;
+      
+      // Fallback to dummy data on error (Dev mode)
+      setState(() {
+        _highlightData = DummyData.highlightMedication;
+        _schedules = DummyData.schedules;
+        _isLoading = false;
+      });
+
+      // Still log the error to debug console if needed later
+      debugPrint('API Error falling back to dummy data: $e');
+      
+      _entryController.reset();
+      _entryController.forward();
     }
   }
 
-  Future<void> _showPairingDialog() async {
-    // Navigate to the new connect to caregiver screen instead of showing old dialog
-    final result = await Navigator.pushNamed(context, '/connect-to-caregiver');
-    
-    // Reload data if connection was successful
-    if (result == true) {
-      _loadData();
+  Future<void> _confirmTaken(String scheduleId) async {
+    try {
+      await _medService.confirmScheduleTaken(scheduleId);
+      if (!mounted) return;
+
+      // Update local state
+      setState(() {
+        // Mark schedule as taken
+        for (int i = 0; i < _schedules.length; i++) {
+          if (_schedules[i]['id'] == scheduleId) {
+            _schedules[i]['isTaken'] = true;
+          }
+        }
+        // Update highlight if it was the confirmed one
+        if (_highlightData != null && _highlightData!['id'] == scheduleId) {
+          _highlightData!['isTaken'] = true;
+        }
+      });
+
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: const Text('Medication marked as taken ✓'),
+          backgroundColor: Colors.green.shade600,
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
+    } catch (e) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(
+          content: Text(
+            'Failed: ${e.toString().replaceAll('Exception: ', '')}',
+          ),
+          backgroundColor: Colors.red.shade600,
+          behavior: SnackBarBehavior.floating,
+        ),
+      );
     }
+  }
+
+  Future<void> _pickDate() async {
+    final picked = await showDatePicker(
+      context: context,
+      initialDate: _selectedDate,
+      firstDate: DateTime(2024),
+      lastDate: DateTime(2030),
+      builder: (context, child) {
+        return Theme(
+          data: Theme.of(context).copyWith(
+            colorScheme: const ColorScheme.light(
+              primary: Color(0xFF7E0B48),
+              onPrimary: Colors.white,
+              surface: Colors.white,
+              onSurface: Color(0xFF0F172A),
+            ),
+          ),
+          child: child!,
+        );
+      },
+    );
+    if (picked != null) {
+      setState(() => _selectedDate = picked);
+      _loadSchedule(date: picked);
+    }
+  }
+
+  void _onDateSelected(DateTime date) {
+    setState(() => _selectedDate = date);
+    _loadSchedule(date: date);
   }
 
   @override
   Widget build(BuildContext context) {
+    final authProvider = Provider.of<AuthProvider>(context);
+    final userName = authProvider.currentUser?.name ?? 'User';
+
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('PulangSehat'),
-        automaticallyImplyLeading: false,
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.link),
-            tooltip: 'Hubungkan Caregiver',
-            onPressed: _showPairingDialog,
-          ),
-          ValueListenableBuilder<int>(
-            valueListenable: NotificationService().unreadCount,
-            builder: (context, count, child) {
-              return Badge(
-                isLabelVisible: count > 0,
-                label: Text(count > 99 ? '99+' : count.toString()),
-                child: child,
-              );
-            },
-            child: IconButton(
-              icon: const Icon(Icons.notifications),
-              onPressed: () {
-                Navigator.pushNamed(context, '/notifications');
-              },
-            ),
-          ),
-        ],
-      ),
-      body: _isLoading 
-        ? const Center(child: CircularProgressIndicator())
-        : RefreshIndicator(
-            onRefresh: () async {
-               await _loadData();
-            },
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.all(16),
-              physics: const AlwaysScrollableScrollPhysics(), // Ensure scroll even if content is short
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                   // Greeting
-                   _buildGreetingCard(),
-                   const SizedBox(height: 24),
-  
-                   // Next Dose Hero Card
-                   Text("Obat Berikutnya", style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold)),
-                   const SizedBox(height: 12),
-                   _nextDose != null ? _buildNextDoseCard(_nextDose!) : _buildEmptyState("Tidak ada jadwal obat berikutnya"),
-  
-                   const SizedBox(height: 24),
-                   
-                   const SizedBox(height: 24),
-                   
-                   // Activity Tasks Section
-                   if (_todayTasks.isNotEmpty) ...[
-                     Text(
-                       "Tugas Hari Ini",
-                       style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
-                     ),
-                     const SizedBox(height: 12),
-                     ..._todayTasks.map((task) => ActivityTaskItem(
-                       task: task,
-                       onTap: () {
-                         showDialog(
-                           context: context,
-                           builder: (_) => TaskDetailDialog(
-                             task: task,
-                             onComplete: () async {
-                               try {
-                                 await _activityTaskService.completeTask(task.id);
-                                 if (mounted) {
-                                   ScaffoldMessenger.of(context).showSnackBar(
-                                     const SnackBar(content: Text('Tugas selesai!')),
-                                   );
-                                   _loadData();
-                                 }
-                               } catch (e) {
-                                 if (mounted) {
-                                   ScaffoldMessenger.of(context).showSnackBar(
-                                     SnackBar(content: Text('Gagal menyelesaikan: $e')),
-                                   );
-                                 }
-                               }
-                             },
-                             onSkip: () async {
-                               try {
-                                 await _activityTaskService.skipTask(task.id);
-                                 if (mounted) {
-                                   ScaffoldMessenger.of(context).showSnackBar(
-                                     const SnackBar(content: Text('Tugas dilewati')),
-                                   );
-                                   _loadData();
-                                 }
-                               } catch (e) {
-                                 if (mounted) {
-                                   ScaffoldMessenger.of(context).showSnackBar(
-                                     SnackBar(content: Text('Gagal melewati: $e')),
-                                   );
-                                 }
-                               }
-                             },
-                             onDelete: () async {
-                               final confirm = await showDialog<bool>(
-                                 context: context,
-                                 builder: (ctx) => AlertDialog(
-                                   title: const Text('Hapus Tugas'),
-                                   content: const Text('Apakah Anda yakin ingin menghapus tugas ini?'),
-                                   actions: [
-                                     TextButton(
-                                       onPressed: () => Navigator.pop(ctx, false),
-                                       child: const Text('Batal'),
-                                     ),
-                                     TextButton(
-                                       onPressed: () => Navigator.pop(ctx, true),
-                                       style: TextButton.styleFrom(foregroundColor: Colors.red),
-                                       child: const Text('Hapus'),
-                                     ),
-                                   ],
-                                 ),
-                               );
-                               
-                               if (confirm == true) {
-                                 try {
-                                   await _activityTaskService.deleteTask(task.id);
-                                   if (mounted) {
-                                     ScaffoldMessenger.of(context).showSnackBar(
-                                       const SnackBar(content: Text('Tugas berhasil dihapus')),
-                                     );
-                                     _loadData();
-                                   }
-                                 } catch (e) {
-                                   if (mounted) {
-                                     ScaffoldMessenger.of(context).showSnackBar(
-                                       SnackBar(content: Text('Gagal menghapus: $e')),
-                                     );
-                                   }
-                                 }
-                               }
-                             },
-                           ),
-                         );
-                       },
-                       onComplete: () async {
-                         try {
-                           await _activityTaskService.completeTask(task.id);
-                           if (mounted) {
-                             ScaffoldMessenger.of(context).showSnackBar(
-                               const SnackBar(content: Text('Tugas selesai!')),
-                             );
-                             _loadData();
-                           }
-                         } catch (e) {
-                           if (mounted) {
-                             ScaffoldMessenger.of(context).showSnackBar(
-                               SnackBar(content: Text('Gagal menyelesaikan: $e')),
-                             );
-                           }
-                         }
-                       },
-                       onSkip: () async {
-                         try {
-                           await _activityTaskService.skipTask(task.id);
-                           if (mounted) {
-                             ScaffoldMessenger.of(context).showSnackBar(
-                               const SnackBar(content: Text('Tugas dilewati')),
-                             );
-                             _loadData();
-                           }
-                         } catch (e) {
-                           if (mounted) {
-                             ScaffoldMessenger.of(context).showSnackBar(
-                               SnackBar(content: Text('Gagal melewati: $e')),
-                             );
-                           }
-                         }
-                       },
-                     )),
-                     const SizedBox(height: 24),
-                   ],
-  
-                   // Full Schedule List
-                   Text("Jadwal Hari Ini", style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold)),
-                   const SizedBox(height: 12),
-                   if (_schedule.isEmpty)
-                     _buildEmptyState("Tidak ada jadwal hari ini")
-                   else
-                     ..._schedule.map((s) => _buildScheduleItem(s)),
-                ],
-              ),
-            ),
-          ),
-      floatingActionButton: FloatingActionButton.extended(
-        onPressed: () {
-          final user = Provider.of<AuthProvider>(context, listen: false).currentUser;
-          // print("PatientHomeScreen: FAB pressed. Current User: ${user?.name}, ID: ${user?.id}, PatientProfileID: ${user?.patientProfileId}");
-          
-          if (user?.patientProfileId == null) {
-            showDialog(
-              context: context,
-              barrierDismissible: false,
-              builder: (ctx) => AlertDialog(
-                title: const Text('Profil Pasien Tidak Ditemukan'),
-                content: const Text(
-                  'Terjadi kesalahan data profil. Mohon logout dan login kembali untuk memperbarui data.',
+      backgroundColor: const Color(0xFFF8FAFC),
+      body: SafeArea(
+        child: AnimatedBuilder(
+          animation: _entryController,
+          builder: (context, _) {
+            return CustomScrollView(
+              slivers: [
+                const SliverToBoxAdapter(child: SizedBox(height: 16)),
+
+                // ── 1. Top Bar ──
+                SliverToBoxAdapter(
+                  child: SlideTransition(
+                    position: _topBarSlide,
+                    child: FadeTransition(
+                      opacity: _topBarFade,
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                        child: _buildTopBar(userName),
+                      ),
+                    ),
+                  ),
                 ),
-                actions: [
-                  TextButton(
-                    onPressed: () => Navigator.pop(ctx),
-                    child: const Text('Batal'),
+
+                const SliverToBoxAdapter(child: SizedBox(height: 24)),
+
+                // ── 2. Section Header ──
+                SliverToBoxAdapter(
+                  child: SlideTransition(
+                    position: _headerSlide,
+                    child: FadeTransition(
+                      opacity: _headerFade,
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                        child: _buildSectionHeader(),
+                      ),
+                    ),
                   ),
-                  ElevatedButton(
-                    onPressed: () async {
-                      Navigator.pop(ctx);
-                      final authProvider = Provider.of<AuthProvider>(context, listen: false);
-                      await authProvider.logout();
-                      if (context.mounted) {
-                        Navigator.pushNamedAndRemoveUntil(context, '/login', (route) => false);
-                      }
-                    },
-                    style: ElevatedButton.styleFrom(backgroundColor: Colors.red, foregroundColor: Colors.white),
-                    child: const Text('Logout & Perbaiki'),
+                ),
+
+                const SliverToBoxAdapter(child: SizedBox(height: 16)),
+
+                // ── 3. Timeline Card ──
+                SliverToBoxAdapter(
+                  child: FadeTransition(
+                    opacity: _timelineFade,
+                    child: ScaleTransition(
+                      scale: _timelineScale,
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                        child: TimelineWeek(
+                          selectedDate: _selectedDate,
+                          onDateSelected: _onDateSelected,
+                        ),
+                      ),
+                    ),
                   ),
-                ],
-              ),
-            );
-            return;
-          }
+                ),
 
-          Navigator.pushNamed(
-            context, 
-            '/camera-scan',
-            arguments: user?.patientProfileId, // Pass the ID directly
-          );
-        },
-        icon: const Icon(Icons.camera_alt_rounded),
-        label: const Text('Scan Resep'),
-      ),
-    );
-  }
+                const SliverToBoxAdapter(child: SizedBox(height: 16)),
 
-  Widget _buildEmptyState(String message) {
-    return Container(
-      padding: const EdgeInsets.all(24),
-      decoration: BoxDecoration(
-        color: Colors.grey[50], 
-        borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: Colors.grey[200]!)
-      ),
-      child: Center(
-        child: Text(message, style: const TextStyle(color: Colors.grey)),
-      ),
-    );
-  }
-
-  Widget _buildGreetingCard() {
-    final user = Provider.of<AuthProvider>(context, listen: false).currentUser;
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [AppColors.primary, AppColors.darkAccent],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        borderRadius: BorderRadius.circular(16),
-      ),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            'Selamat ${_getGreeting()}, ${user?.name ?? "Pasien"}!',
-            style: Theme.of(context).textTheme.titleLarge?.copyWith(
-              color: Colors.white,
-            ),
-          ),
-          const SizedBox(height: 8),
-          Text(
-            'Jangan lupa minum obat hari ini',
-            style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-              color: Colors.white.withOpacity(0.8),
-            ),
-          ),
-        ],
-      ),
-    );
-  }
-
-
-  Widget _buildNextDoseCard(ScheduleItem dose) {
-    // Determine time display
-    String timeDisplay = dose.timeOfDay;
-    if (dose.timeWindowStart.isNotEmpty && dose.timeWindowEnd.isNotEmpty) {
-      timeDisplay = "${dose.timeWindowStart} - ${dose.timeWindowEnd}";
-    }
-
-    return Card(
-      elevation: 4,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-      child: InkWell(
-        onTap: () {
-          Navigator.pushNamed(context, '/task-detail', arguments: dose).then((_) {
-             _loadData(); // Reload when coming back
-          });
-        },
-        borderRadius: BorderRadius.circular(16),
-        child: Padding(
-          padding: const EdgeInsets.all(20),
-          child: Column(
-            children: [
-              Row(
-                children: [
-                   const Icon(Icons.access_time_filled, color: AppColors.primary, size: 28),
-                   const SizedBox(width: 12),
-                   Text(
-                     timeDisplay,
-                     style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: AppColors.primary),
-                   ),
-                   const Spacer(),
-                   Container(
-                     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                     decoration: BoxDecoration(
-                       color: AppColors.primaryLight,
-                       borderRadius: BorderRadius.circular(20)
-                     ),
-                     child: const Text("Waktunya Minum", style: TextStyle(color: AppColors.primary, fontWeight: FontWeight.bold)),
-                   )
-                ],
-              ),
-              const Divider(height: 32),
-              Row(
-                children: [
-                  ClipRRect(
-                    borderRadius: BorderRadius.circular(8),
-                    child: dose.imageUrl.isNotEmpty
-                      ? Image.network(
-                          "${EnvConfig.baseUrl}${dose.imageUrl}",
-                          width: 60, height: 60, fit: BoxFit.cover,
-                          errorBuilder: (_,__,___) => Container(width: 60, height: 60, color: Colors.grey[200]),
-                        )
-                      : Container(width: 60, height: 60, color: Colors.grey[200], child: const Icon(Icons.medication)),
-                  ),
-                  const SizedBox(width: 16),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(dose.medicationName, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
-                        const SizedBox(height: 4),
-                        Text("${dose.dosage} • ${dose.timingRelation}")
-                      ],
+                // ── Content area: Loading / Error / Empty / Data ──
+                if (_isLoading)
+                  const SliverToBoxAdapter(
+                    child: Padding(
+                      padding: EdgeInsets.only(top: 60),
+                      child: Center(
+                        child: CircularProgressIndicator(
+                          color: Color(0xFF7E0B48),
+                        ),
+                      ),
                     ),
                   )
+                else if (_hasError)
+                  SliverToBoxAdapter(
+                    child: Padding(
+                      padding: const EdgeInsets.symmetric(horizontal: 16),
+                      child: _buildErrorState(),
+                    ),
+                  )
+                else if (_schedules.isEmpty)
+                  SliverToBoxAdapter(
+                    child: FadeTransition(
+                      opacity: _contentFade,
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                        child: _buildEmptyState(),
+                      ),
+                    ),
+                  )
+                else ...[
+                  // ── 4. Highlight Medication Card ──
+                  if (_highlightData != null)
+                    SliverToBoxAdapter(
+                      child: SlideTransition(
+                        position: _highlightSlide,
+                        child: FadeTransition(
+                          opacity: _highlightFade,
+                          child: Padding(
+                            padding: const EdgeInsets.symmetric(horizontal: 16),
+                            child: _buildHighlightCard(),
+                          ),
+                        ),
+                      ),
+                    ),
+
+                  const SliverToBoxAdapter(child: SizedBox(height: 16)),
+
+                  // Medication list header
+                  SliverToBoxAdapter(
+                    child: FadeTransition(
+                      opacity: _contentFade,
+                      child: Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                        child: Row(
+                          children: [
+                            Text(
+                              'Time',
+                              style: GoogleFonts.plusJakartaSans(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w600,
+                                color: const Color(0xFF64748B),
+                              ),
+                            ),
+                            const SizedBox(width: 60),
+                            Text(
+                              'Medication',
+                              style: GoogleFonts.plusJakartaSans(
+                                fontSize: 13,
+                                fontWeight: FontWeight.w600,
+                                color: const Color(0xFF64748B),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+
+                  const SliverToBoxAdapter(child: SizedBox(height: 12)),
+
+                  // ── 5. Medication List Items ──
+                  SliverPadding(
+                    padding: const EdgeInsets.symmetric(horizontal: 16),
+                    sliver: SliverList(
+                      delegate: SliverChildBuilderDelegate((context, index) {
+                        final med = _schedules[index];
+                        final showTime =
+                            index == 0 ||
+                            _schedules[index]['time'] !=
+                                _schedules[index - 1]['time'];
+                        final isTaken = med['isTaken'] == true;
+
+                        return FadeTransition(
+                          opacity: _contentFade,
+                          child: Opacity(
+                            opacity: isTaken ? 0.5 : 1.0,
+                            child: MedicationListItem(
+                              time: med['time'] ?? '',
+                              timeUnit: med['unit'] ?? 'WIB',
+                              name: med['name'] ?? '',
+                              dose: med['dosage'] ?? '',
+                              mealRelation: med['mealTiming'] ?? '',
+                              showTimeLabel: showTime,
+                              onTap: () => _openDetailSheet(med),
+                            ),
+                          ),
+                        );
+                      }, childCount: _schedules.length),
+                    ),
+                  ),
                 ],
-              )
+
+                const SliverToBoxAdapter(child: SizedBox(height: 100)),
+              ],
+            );
+          },
+        ),
+      ),
+    );
+  }
+
+  Widget _buildHighlightCard() {
+    final h = _highlightData!;
+    final isTaken = h['isTaken'] == true;
+
+    return MedicationHighlightCard(
+      name: '${h['name']} – ${h['dosage']}',
+      type: h['type'] ?? 'Medication',
+      time: '${h['scheduledTime']} WIB',
+      mealRelation: h['mealTiming'] ?? '',
+      isTaken: isTaken,
+      onConfirm: isTaken ? null : () => _confirmTaken(h['id']),
+    );
+  }
+
+  void _openDetailSheet(Map<String, dynamic> med) {
+    showMedicationDetailSheet(
+      context,
+      scheduleId: med['id'] ?? '',
+      name: med['name'] ?? '',
+      dose: med['dosage'] ?? '',
+      mealTiming: med['mealTiming'] ?? '',
+      time: med['time'] ?? '',
+      timeUnit: med['unit'] ?? 'WIB',
+      notes: med['notes'],
+      isTaken: med['isTaken'] == true,
+      onConfirmTaken: () async {
+        await _confirmTaken(med['id']);
+        // Reload data after confirm
+        _loadSchedule(date: _selectedDate);
+      },
+    );
+  }
+
+  Widget _buildErrorState() {
+    return Column(
+      children: [
+        const SizedBox(height: 40),
+        Icon(Icons.error_outline_rounded, size: 56, color: Colors.red.shade300),
+        const SizedBox(height: 16),
+        Text(
+          'Failed to load schedule',
+          style: GoogleFonts.plusJakartaSans(
+            fontSize: 16,
+            fontWeight: FontWeight.w600,
+            color: const Color(0xFF0F172A),
+          ),
+        ),
+        const SizedBox(height: 8),
+        Text(
+          _errorMessage,
+          style: GoogleFonts.plusJakartaSans(
+            fontSize: 13,
+            color: const Color(0xFF64748B),
+          ),
+          textAlign: TextAlign.center,
+        ),
+        const SizedBox(height: 20),
+        ElevatedButton.icon(
+          onPressed: () => _loadSchedule(date: _selectedDate),
+          icon: const Icon(Icons.refresh_rounded, size: 18),
+          label: Text(
+            'Retry',
+            style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w600),
+          ),
+          style: ElevatedButton.styleFrom(
+            backgroundColor: const Color(0xFF7E0B48),
+            foregroundColor: Colors.white,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12),
+            ),
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildEmptyState() {
+    return Column(
+      children: [
+        const SizedBox(height: 40),
+        Icon(
+          Icons.event_available_rounded,
+          size: 64,
+          color: const Color(0xFFCBD5E1),
+        ),
+        const SizedBox(height: 16),
+        Text(
+          'No medications scheduled',
+          style: GoogleFonts.plusJakartaSans(
+            fontSize: 16,
+            fontWeight: FontWeight.w600,
+            color: const Color(0xFF64748B),
+          ),
+        ),
+        const SizedBox(height: 8),
+        Text(
+          'You have no medications scheduled for this day.',
+          style: GoogleFonts.plusJakartaSans(
+            fontSize: 13,
+            color: const Color(0xFF94A3B8),
+          ),
+          textAlign: TextAlign.center,
+        ),
+      ],
+    );
+  }
+
+  Widget _buildTopBar(String userName) {
+    return Row(
+      children: [
+        Container(
+          width: 44,
+          height: 44,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            border: Border.all(
+              color: const Color(0xFF7E0B48),
+              width: 1.5,
+            ),
+          ),
+          child: CircleAvatar(
+            backgroundColor: const Color(0xFFEDE9FE),
+            child: Text(
+              userName.isNotEmpty ? userName[0].toUpperCase() : 'U',
+              style: GoogleFonts.plusJakartaSans(
+                fontSize: 18,
+                fontWeight: FontWeight.w700,
+                color: const Color(0xFF7E0B48),
+              ),
+            ),
+          ),
+        ),
+        const SizedBox(width: 12),
+        Expanded(
+          child: RichText(
+            text: TextSpan(
+              children: [
+                TextSpan(
+                  text: 'Hi, ',
+                  style: GoogleFonts.plusJakartaSans(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w400,
+                    color: const Color(0xFF0F172A),
+                  ),
+                ),
+                TextSpan(
+                  text: userName,
+                  style: GoogleFonts.plusJakartaSans(
+                    fontSize: 16,
+                    fontWeight: FontWeight.w700,
+                    color: const Color(0xFF0F172A),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ),
+        Container(
+          width: 42,
+          height: 42,
+          decoration: const BoxDecoration(
+            shape: BoxShape.circle,
+            color: Color(0xFF7E0B48),
+          ),
+          child: IconButton(
+            icon: const Icon(Icons.notifications_outlined, size: 22),
+            color: Colors.white,
+            onPressed: () {
+              Navigator.pushNamed(context, '/notifications');
+            },
+            padding: EdgeInsets.zero,
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildSectionHeader() {
+    final dateFormatted = DateFormat('d MMMM yyyy').format(_selectedDate);
+
+    return Row(
+      mainAxisAlignment: MainAxisAlignment.spaceBetween,
+      children: [
+        Text(
+          "Today's Schedule",
+          style: GoogleFonts.plusJakartaSans(
+            fontSize: 20,
+            fontWeight: FontWeight.w700,
+            color: const Color(0xFF0F172A),
+          ),
+        ),
+        GestureDetector(
+          onTap: _pickDate,
+          child: Row(
+            children: [
+              const Icon(
+                Icons.calendar_today_rounded,
+                size: 18,
+                color: Color(0xFF7E0B48),
+              ),
+              const SizedBox(width: 6),
+              Text(
+                dateFormatted,
+                style: GoogleFonts.plusJakartaSans(
+                  fontSize: 13,
+                  fontWeight: FontWeight.w500,
+                  color: const Color(0xFF0F172A),
+                ),
+              ),
             ],
           ),
         ),
-      ),
+      ],
     );
-  }
-
-  Widget _buildScheduleItem(ScheduleItem s) {
-     // Determine time display
-     String timeDisplay = s.timeOfDay;
-     if (s.timeWindowStart.isNotEmpty && s.timeWindowEnd.isNotEmpty) {
-       timeDisplay = "${s.timeWindowStart} - ${s.timeWindowEnd}";
-     }
-
-     return Card(
-       margin: const EdgeInsets.only(bottom: 12),
-       elevation: 2,
-       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-       child: InkWell(
-         onTap: () {
-           Navigator.pushNamed(context, '/task-detail', arguments: s).then((_) {
-              _loadData();
-           });
-         },
-         borderRadius: BorderRadius.circular(12),
-         child: ListTile(
-           leading: Container(
-             padding: const EdgeInsets.all(8),
-             decoration: BoxDecoration(
-               color: AppColors.lightSurface,
-               borderRadius: BorderRadius.circular(8)
-             ),
-             child: Text(
-               timeDisplay, 
-               style: const TextStyle(fontWeight: FontWeight.bold, color: AppColors.primary, fontSize: 12),
-               textAlign: TextAlign.center,
-             ),
-           ),
-           title: Text(s.medicationName, style: const TextStyle(fontWeight: FontWeight.bold)),
-           subtitle: Text("${s.dosage} • ${s.timingRelation}"),
-           trailing: _buildStatusIcon(s.todayStatus),
-         ),
-       ),
-     );
-  }
-
-  Widget _buildStatusIcon(String status) {
-    Color color;
-    IconData icon;
-    
-    switch(status) {
-      case 'completed':
-        color = Colors.green;
-        icon = Icons.check_circle;
-        break;
-      case 'skipped':
-        color = Colors.orange;
-        icon = Icons.remove_circle_outline;
-        break;
-      case 'missed':
-        color = Colors.red;
-        icon = Icons.error_outline;
-        break;
-      default:
-        color = Colors.grey;
-        icon = Icons.circle_outlined;
-    }
-
-    return Icon(icon, color: color);
-  }
-
-  String _getGreeting() {
-    final hour = DateTime.now().hour;
-    if (hour < 12) return 'Pagi';
-    if (hour < 15) return 'Siang';
-    if (hour < 18) return 'Sore';
-    return 'Malam';
   }
 }

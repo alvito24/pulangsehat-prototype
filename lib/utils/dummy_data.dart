@@ -1,0 +1,60 @@
+class DummyData {
+  static final highlightMedication = {
+    'id': 'dummy-1',
+    'name': 'Vitamin A',
+    'type': 'Obat Imun',
+    'dosage': '1 pill',
+    'scheduledTime': '10.00',
+    'unit': 'WIB',
+    'mealTiming': 'After Meal',
+    'isTaken': false,
+    'imageUrl': null,
+  };
+
+  static final List<Map<String, dynamic>> schedules = [
+    {
+      'id': 'dummy-1',
+      'time': '10.00',
+      'unit': 'WIB',
+      'name': 'Vitamin A',
+      'dosage': '1 pill, 500mg',
+      'mealTiming': 'After Meal',
+      'isTaken': false,
+      'imageUrl': null,
+      'notes': 'Minum dengan air putih',
+    },
+    {
+      'id': 'dummy-2',
+      'time': '12.10',
+      'unit': 'WIB',
+      'name': 'Amoxicilin',
+      'dosage': '1 pill, 300mg',
+      'mealTiming': 'After Meal',
+      'isTaken': false,
+      'imageUrl': null,
+      'notes': 'Habiskan antibiotik',
+    },
+    {
+      'id': 'dummy-3',
+      'time': '12.10',
+      'unit': 'WIB',
+      'name': 'Vitamin C',
+      'dosage': '1 pill, 100mg',
+      'mealTiming': 'After Meal',
+      'isTaken': false,
+      'imageUrl': null,
+      'notes': null,
+    },
+    {
+      'id': 'dummy-4',
+      'time': '20.00',
+      'unit': 'WIB',
+      'name': 'Paracetamol',
+      'dosage': '1 pill, 500mg',
+      'mealTiming': 'Before Meal',
+      'isTaken': false,
+      'imageUrl': null,
+      'notes': 'Jika demam',
+    },
+  ];
+}

@@ -7,7 +7,10 @@ class MedicationService {
   final ApiClient _client = ApiClient();
 
   /// Scan medication image
-  Future<ScanResponseModel> scanMedication(File image, String patientProfileId) async {
+  Future<ScanResponseModel> scanMedication(
+    File image,
+    String patientProfileId,
+  ) async {
     final response = await _client.postMultipart(
       '/medications/scan',
       file: image,
@@ -28,7 +31,9 @@ class MedicationService {
   }
 
   /// Create multiple medications at once
-  Future<List<MedicationModel>> createMedicationsBulk(Map<String, dynamic> bulkData) async {
+  Future<List<MedicationModel>> createMedicationsBulk(
+    Map<String, dynamic> bulkData,
+  ) async {
     final response = await _client.post(
       '/medications/bulk',
       body: bulkData,
@@ -74,7 +79,9 @@ class MedicationService {
   }
 
   /// Get Patient Dashboard
-  Future<PatientDashboardModel> getPatientDashboard(String patientProfileId) async {
+  Future<PatientDashboardModel> getPatientDashboard(
+    String patientProfileId,
+  ) async {
     final response = await _client.get(
       '/medications/dashboard/patient/$patientProfileId',
       requiresAuth: true,
@@ -88,12 +95,16 @@ class MedicationService {
       '/medications/dashboard/caregiver',
       requiresAuth: true,
     );
-    
+
     // The response['data'] should match the structure of CaregiverDashboardResponseDto
     return CaregiverDashboardModel.fromJson(response['data']);
   }
+
   /// Update medication
-  Future<MedicationModel> updateMedication(String id, Map<String, dynamic> data) async {
+  Future<MedicationModel> updateMedication(
+    String id,
+    Map<String, dynamic> data,
+  ) async {
     final response = await _client.put(
       '/medications/$id',
       body: data,
@@ -104,14 +115,14 @@ class MedicationService {
 
   /// Delete medication
   Future<void> deleteMedication(String id) async {
-    await _client.delete(
-      '/medications/$id',
-      requiresAuth: true,
-    );
+    await _client.delete('/medications/$id', requiresAuth: true);
   }
 
   /// Update schedule details
-  Future<ScheduleModel> updateSchedule(String id, Map<String, dynamic> data) async {
+  Future<ScheduleModel> updateSchedule(
+    String id,
+    Map<String, dynamic> data,
+  ) async {
     final response = await _client.put(
       '/medications/schedules/$id',
       body: data,
@@ -121,7 +132,10 @@ class MedicationService {
   }
 
   /// Log schedule status (completed/skipped)
-  Future<ScheduleLogModel> logScheduleStatus(String id, Map<String, dynamic> data) async {
+  Future<ScheduleLogModel> logScheduleStatus(
+    String id,
+    Map<String, dynamic> data,
+  ) async {
     final response = await _client.post(
       '/medications/schedules/$id/log',
       body: data,
@@ -131,7 +145,11 @@ class MedicationService {
   }
 
   /// Update schedule status (helper alias for logScheduleStatus)
-  Future<void> updateScheduleStatus(String id, String status, String? notes) async {
+  Future<void> updateScheduleStatus(
+    String id,
+    String status,
+    String? notes,
+  ) async {
     await logScheduleStatus(id, {
       'status': status,
       'notes': notes,
@@ -151,12 +169,58 @@ class MedicationService {
   }
 
   /// Set reminder for schedule
-  Future<ScheduleModel> setScheduleReminder(String id, String reminderTime) async {
+  Future<ScheduleModel> setScheduleReminder(
+    String id,
+    String reminderTime,
+  ) async {
     final response = await _client.put(
       '/medications/schedules/$id/reminder',
       body: {'reminderTime': reminderTime},
       requiresAuth: true,
     );
     return ScheduleModel.fromJson(response['data']);
+  }
+
+  // --- Home Screen Methods ---
+
+  /// Get today's medication schedule for the current user
+  Future<Map<String, dynamic>> getTodaySchedule() async {
+    final response = await _client.get(
+      '/medications/schedule/today',
+      requiresAuth: true,
+    );
+    return response['data'] ?? {};
+  }
+
+  /// Get medication schedule for a specific date
+  Future<Map<String, dynamic>> getScheduleByDate(DateTime date) async {
+    final dateStr =
+        '${date.year}-${date.month.toString().padLeft(2, '0')}-${date.day.toString().padLeft(2, '0')}';
+    final response = await _client.get(
+      '/medications/schedule',
+      queryParams: {'date': dateStr},
+      requiresAuth: true,
+    );
+    return response['data'] ?? {};
+  }
+
+  /// Confirm a medication schedule as taken
+  Future<Map<String, dynamic>> confirmScheduleTaken(String scheduleId) async {
+    final response = await _client.patch(
+      '/medications/schedule/$scheduleId/confirm',
+      requiresAuth: true,
+    );
+    return response['data'] ?? {};
+  }
+
+  /// Get medication detail by ID (for Home Screen bottom sheet)
+  Future<Map<String, dynamic>> getHomeMedicationDetail(
+    String medicationId,
+  ) async {
+    final response = await _client.get(
+      '/medications/$medicationId',
+      requiresAuth: true,
+    );
+    return response['data'] ?? {};
   }
 }
