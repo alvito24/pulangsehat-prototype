@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:async';
 import 'package:http/http.dart' as http;
+import 'package:http_parser/http_parser.dart';
 import '../../core/config/env_config.dart';
 import '../storage/secure_storage.dart';
 import 'api_exceptions.dart';
@@ -21,13 +22,17 @@ class ApiClient {
 
     try {
       final refreshToken = await _storage.getRefreshToken();
-      if (refreshToken == null) return false;
+      final userId = await _storage.getUserId();       // ← wajib disertakan!
+      if (refreshToken == null || userId == null) return false;
 
       final url = Uri.parse('$baseUrl/auth/refresh');
       final response = await http.post(
         url,
         headers: {'Content-Type': 'application/json'},
-        body: json.encode({'refreshToken': refreshToken}),
+        body: json.encode({
+          'refreshToken': refreshToken,
+          'userId': userId,                            // ← backend wajib ini
+        }),
       ).timeout(const Duration(seconds: 10));
 
       if (response.statusCode == 200) {
@@ -177,11 +182,15 @@ class ApiClient {
       final stream = http.ByteStream(file.openRead());
       final length = await file.length();
       
+      final filename = file.path.split('/').last;
+      final ext = filename.split('.').last.toLowerCase();
+      
       final multipartFile = http.MultipartFile(
         fieldName,
         stream,
         length,
-        filename: file.path.split('/').last,
+        filename: filename,
+        contentType: MediaType('image', ext == 'jpg' ? 'jpeg' : ext),
       );
       
       request.files.add(multipartFile);

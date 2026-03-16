@@ -96,7 +96,8 @@ class User {
       accessToken: json['accessToken']?.toString(),
       address: json['address']?.toString(),
       gender: json['gender']?.toString(),
-      isRoleSelected: json['isRoleSelected'] == true,
+      // Backend tidak mengirim isRoleSelected, tapi user sudah punya role dari backend
+      isRoleSelected: true, // Always true karena backend sudah assign role
     );
   }
 

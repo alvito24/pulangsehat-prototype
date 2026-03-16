@@ -79,11 +79,15 @@ class AuthService {
   }
 
   /// Refresh access token using a refresh token
-  Future<AuthResponse> refreshToken(String refreshToken) async {
+  /// IMPORTANT: Backend requires both refreshToken AND userId
+  Future<AuthResponse> refreshToken(String refreshToken, String userId) async {
     try {
       final response = await _apiClient.post(
         '/auth/refresh',
-        body: {'refreshToken': refreshToken},
+        body: {
+          'refreshToken': refreshToken,
+          'userId': userId,         // ← WAJIB! Backend reject tanpa ini
+        },
         requiresAuth: false,
       );
 

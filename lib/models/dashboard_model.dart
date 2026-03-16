@@ -51,12 +51,32 @@ class ScheduleItem {
       patientId: json['patientId'],
     );
   }
+
+  Map<String, dynamic> toJson() {
+    return {
+      'id': id,
+      'timeOfDay': timeOfDay,
+      'timeWindowStart': timeWindowStart,
+      'timeWindowEnd': timeWindowEnd,
+      'medicationName': medicationName,
+      'dosage': dosage,
+      'imageUrl': imageUrl,
+      'timingRelation': timingRelation,
+      'frequency': frequency,
+      'reminderTime': reminderTime,
+      'todayStatus': todayStatus,
+      'instructions': instructions,
+      'patientName': patientName,
+      'patientId': patientId,
+    };
+  }
 }
 
 class PatientData {
   final String id;
   final String name;
   final String userId;
+  final String? profileImage;
   final List<ScheduleItem> schedules;
   final List<MedicationModel> medications;
 
@@ -64,6 +84,7 @@ class PatientData {
     required this.id,
     required this.name,
     required this.userId,
+    this.profileImage,
     required this.schedules,
     this.medications = const [],
   });
@@ -74,6 +95,7 @@ class PatientData {
       id: patient['id'] ?? '',
       name: patient['name'] ?? '',
       userId: patient['userId'] ?? '',
+      profileImage: patient['profileImage']?.toString(),
       schedules: (json['schedules'] as List<dynamic>?)
               ?.map((e) => ScheduleItem.fromJson(e))
               .toList() ??
@@ -83,6 +105,38 @@ class PatientData {
               .toList() ??
           [],
     );
+  }
+
+  Map<String, dynamic> toJson() {
+    return {
+      'patient': {
+        'id': id,
+        'name': name,
+        'userId': userId,
+        'profileImage': profileImage,
+      },
+      'schedules': schedules.map((e) => e.toJson()).toList(),
+      'medications': medications.map((e) => e.toJson()).toList(),
+    };
+  }
+  
+  /// Get full profile image URL
+  String? get profileImageUrl {
+    if (profileImage == null || profileImage!.isEmpty) return null;
+
+    // If already a full URL, return as is
+    if (profileImage!.startsWith('http://') ||
+        profileImage!.startsWith('https://')) {
+      return profileImage;
+    }
+
+    // Remove leading slash if present
+    final cleanPath = profileImage!.startsWith('/')
+        ? profileImage!.substring(1)
+        : profileImage!;
+
+    // Construct full URL (assuming same base URL as API)
+    return 'https://pulangsehat-api.up.railway.app/$cleanPath';
   }
 }
 
@@ -106,6 +160,13 @@ class CaregiverDashboardModel {
               .toList() ??
           [],
     );
+  }
+
+  Map<String, dynamic> toJson() {
+    return {
+      'upcomingSchedules': upcomingSchedules.map((e) => e.toJson()).toList(),
+      'patients': patients.map((e) => e.toJson()).toList(),
+    };
   }
 }
 
