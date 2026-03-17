@@ -1,9 +1,15 @@
+import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:intl/intl.dart';
+import 'package:google_fonts/google_fonts.dart';
+import 'package:image_picker/image_picker.dart';
 import '../../core/theme.dart';
 import '../../providers/auth_provider.dart';
+import '../../services/user_service.dart';
 import '../../models/user.dart';
 import 'login_screen.dart';
+import 'role_selection_screen.dart';
 
 class RegisterScreen extends StatefulWidget {
   const RegisterScreen({super.key});
@@ -20,11 +26,24 @@ class _RegisterScreenState extends State<RegisterScreen> {
   final _confirmPasswordController = TextEditingController();
   final _phoneController = TextEditingController();
   final _addressController = TextEditingController();
+  final _dateOfBirthController = TextEditingController();
+  DateTime? _selectedDate;
   bool _obscurePassword = true;
   bool _obscureConfirmPassword = true;
-  String _selectedGender = 'Male';
+  String _selectedGender = 'Laki-laki'; // Fixed: match with radio button values
   bool _autoValidate = false;
   bool _isLoading = false;
+  File? _profileImage;
+
+  Future<void> _pickImage() async {
+    final picker = ImagePicker();
+    final pickedFile = await picker.pickImage(source: ImageSource.gallery);
+    if (pickedFile != null) {
+      setState(() {
+        _profileImage = File(pickedFile.path);
+      });
+    }
+  }
 
   Future<void> _handleRegister() async {
     if (!_isFormValid) return;
@@ -33,55 +52,37 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
     setState(() => _isLoading = true);
 
-    final authProvider = Provider.of<AuthProvider>(context, listen: false);
-
     // Build phone number with +62 prefix
     String phone = _phoneController.text.trim();
     if (!phone.startsWith('+62')) {
       phone = '+62$phone';
     }
 
-    final success = await authProvider.register(
-      name: _nameController.text.trim(),
-      email: _emailController.text.trim(),
-      password: _passwordController.text,
-      phoneNumber: phone,
-      role: UserRole.patient,
-      address: _addressController.text.trim(),
-      gender: _selectedGender == 'Male' ? 'MALE' : 'FEMALE',
-    );
+    // Prepare registration data (don't register yet, just validate and prepare)
+    // Store file PATH instead of File object to avoid issues after navigation
+    final registrationData = {
+      'name': _nameController.text.trim(),
+      'email': _emailController.text.trim(),
+      'password': _passwordController.text,
+      'phoneNumber': phone,
+      'address': _addressController.text.trim(),
+      'gender': _selectedGender == 'Laki-laki' ? 'MALE' : 'FEMALE',
+      'dateOfBirth': _selectedDate,
+      'profileImagePath': _profileImage?.path, // Store path string, not File object
+    };
 
     if (!mounted) return;
     setState(() => _isLoading = false);
 
-    if (success) {
-      // Navigate to login + show success SnackBar
-      Navigator.pushReplacement(
-        context,
-        PageRouteBuilder(
-          pageBuilder: (context, animation, secondaryAnimation) =>
-              const LoginScreen(),
-          transitionDuration: Duration.zero,
-          reverseTransitionDuration: Duration.zero,
+    // Navigate to role selection screen with registration data (use push, not pushReplacement)
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => RoleSelectionScreen(
+          registrationData: registrationData,
         ),
-      );
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: const Text('Registration successful. Please sign in.'),
-          backgroundColor: Colors.green.shade600,
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
-    } else {
-      final errorMsg = authProvider.errorMessage ?? 'Registration failed';
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(errorMsg),
-          backgroundColor: Colors.red.shade600,
-          behavior: SnackBarBehavior.floating,
-        ),
-      );
-    }
+      ),
+    );
   }
 
   @override
@@ -93,6 +94,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
     _confirmPasswordController.addListener(_onFormChanged);
     _phoneController.addListener(_onFormChanged);
     _addressController.addListener(_onFormChanged);
+    _dateOfBirthController.addListener(_onFormChanged);
   }
 
   void _onFormChanged() {
@@ -107,81 +109,127 @@ class _RegisterScreenState extends State<RegisterScreen> {
     _confirmPasswordController.removeListener(_onFormChanged);
     _phoneController.removeListener(_onFormChanged);
     _addressController.removeListener(_onFormChanged);
+    _dateOfBirthController.removeListener(_onFormChanged);
     _nameController.dispose();
     _emailController.dispose();
     _passwordController.dispose();
     _confirmPasswordController.dispose();
     _phoneController.dispose();
     _addressController.dispose();
+    _dateOfBirthController.dispose();
     super.dispose();
   }
 
   String? _validateName(String? value) {
     if (value == null || value.isEmpty) {
-      return 'Full name is required';
+      return 'Nama lengkap wajib diisi';
     }
     if (value.length < 3) {
-      return 'Name must be at least 3 characters';
+      return 'Nama harus minimal 3 karakter';
     }
     return null;
   }
 
   String? _validateEmail(String? value) {
     if (value == null || value.isEmpty) {
-      return 'Email is required';
+      return 'Email wajib diisi';
     }
     final emailRegex = RegExp(r'^[\w.-]+@[\w-]+(\.[\w-]+)+$');
     if (!emailRegex.hasMatch(value)) {
-      return 'Enter a valid email address';
+      return 'Masukkan email yang valid';
     }
     return null;
   }
 
   String? _validatePassword(String? value) {
     if (value == null || value.isEmpty) {
-      return 'Password is required';
+      return 'Password wajib diisi';
     }
     if (value.length < 8) {
-      return 'Password must be at least 8 characters';
+      return 'Password minimal 8 karakter';
     }
     if (!value.contains(RegExp(r'[A-Z]'))) {
-      return 'Password must contain at least 1 uppercase letter';
+      return 'Password harus mengandung setidaknya 1 huruf besar';
     }
     if (!value.contains(RegExp(r'[0-9]'))) {
-      return 'Password must contain at least 1 number';
+      return 'Password harus mengandung setidaknya 1 angka';
     }
     return null;
   }
 
   String? _validateConfirmPassword(String? value) {
     if (value == null || value.isEmpty) {
-      return 'Please confirm your password';
+      return 'Konfirmasi password wajib diisi';
     }
     if (value != _passwordController.text) {
-      return 'Passwords do not match';
+      return 'Password tidak cocok';
     }
     return null;
   }
 
   String? _validatePhone(String? value) {
     if (value == null || value.isEmpty) {
-      return 'Phone number is required';
+      return 'Nomor telepon wajib diisi';
     }
     final digitsOnly = value.replaceAll(RegExp(r'[^0-9]'), '');
     if (digitsOnly.length < 10) {
-      return 'Phone number must be at least 10 digits';
+      return 'Nomor telepon minimal 10 digit';
     }
     return null;
   }
 
   String? _validateAddress(String? value) {
     if (value == null || value.isEmpty) {
-      return 'Address is required';
+      return 'Alamat wajib diisi';
     }
     if (value.length < 10) {
-      return 'Address must be at least 10 characters';
+      return 'Alamat minimal 10 karakter';
     }
     return null;
+  }
+
+  String? _validateDateOfBirth(String? value) {
+    if (value == null || value.isEmpty) {
+      return 'Tanggal lahir wajib diisi';
+    }
+    if (_selectedDate == null) {
+      return 'Pilih tanggal lahir yang valid';
+    }
+    // Check if user is at least 13 years old
+    final now = DateTime.now();
+    final age = now.year - _selectedDate!.year;
+    if (age < 13) {
+      return 'Anda harus berusia minimal 13 tahun';
+    }
+    return null;
+  }
+
+  Future<void> _selectDate(BuildContext context) async {
+    final DateTime? picked = await showDatePicker(
+      context: context,
+      initialDate: DateTime.now().subtract(const Duration(days: 365 * 30)), // 30 years ago
+      firstDate: DateTime(1900),
+      lastDate: DateTime.now(),
+      builder: (context, child) {
+        return Theme(
+          data: Theme.of(context).copyWith(
+            colorScheme: const ColorScheme.light(
+              primary: AppColors.primary,
+              onPrimary: Colors.white,
+              onSurface: AppColors.textPrimary,
+            ),
+          ),
+          child: child!,
+        );
+      },
+    );
+
+    if (picked != null && picked != _selectedDate) {
+      setState(() {
+        _selectedDate = picked;
+        _dateOfBirthController.text = DateFormat('dd MMMM yyyy').format(picked);
+      });
+    }
   }
 
   bool get _isFormValid {
@@ -191,6 +239,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
     final confirmPassword = _confirmPasswordController.text;
     final phone = _phoneController.text.trim();
     final address = _addressController.text.trim();
+    final dateOfBirth = _dateOfBirthController.text.trim();
 
     // Enable button as long as all fields have at least some input.
     // The actual strict validation (length, regex) happens when the button
@@ -200,7 +249,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
         password.isNotEmpty &&
         confirmPassword.isNotEmpty &&
         phone.isNotEmpty &&
-        address.isNotEmpty;
+        address.isNotEmpty &&
+        dateOfBirth.isNotEmpty;
   }
 
   @override
@@ -208,35 +258,45 @@ class _RegisterScreenState extends State<RegisterScreen> {
     final size = MediaQuery.of(context).size;
     final width = size.width;
 
-    return Scaffold(
-      backgroundColor: AppColors.white,
-      body: SizedBox(
-        width: double.infinity,
-        height: double.infinity,
-        child: Stack(
-          children: [
-            // Background Gradients at corners
-            Positioned(
-              top: -width * 0.5,
-              left: -width * 0.5,
-              child: _buildGradientOrb(size: width * 1.6),
-            ),
-            Positioned(
-              bottom: -width * 0.5,
-              right: -width * 0.5,
-              child: _buildGradientOrb(size: width * 1.6),
-            ),
-
-            // Top left decorative plus shape
-            Positioned(
-              top: 10,
-              left: 20,
-              child: Image.asset(
-                'assets/images/medical-short.png',
-                width: 40,
-                height: 50,
+    return WillPopScope(
+      onWillPop: () async {
+        // Prevent back button from going to blank screen
+        // Instead, go to login screen
+        Navigator.pushReplacement(
+          context,
+          MaterialPageRoute(builder: (context) => const LoginScreen()),
+        );
+        return false; // Prevent default back behavior
+      },
+      child: Scaffold(
+        backgroundColor: AppColors.white,
+        body: SizedBox(
+          width: double.infinity,
+          height: double.infinity,
+          child: Stack(
+            children: [
+              // Background Gradients at corners
+              Positioned(
+                top: -width * 0.5,
+                left: -width * 0.5,
+                child: _buildGradientOrb(size: width * 1.6),
               ),
-            ),
+              Positioned(
+                bottom: -width * 0.5,
+                right: -width * 0.5,
+                child: _buildGradientOrb(size: width * 1.6),
+              ),
+
+              // Top left decorative plus shape
+              Positioned(
+                top: 10,
+                left: 20,
+                child: Image.asset(
+                  'assets/images/medical-short.png',
+                  width: 40,
+                  height: 50,
+                ),
+              ),
 
             SafeArea(
               child: SingleChildScrollView(
@@ -251,14 +311,14 @@ class _RegisterScreenState extends State<RegisterScreen> {
                     const SizedBox(height: 40),
 
                     // 2. Subtitle
-                    Text(
-                      'Enter your information below to started our service',
-                      style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                        color: AppColors.textSecondary,
-                        height: 1.5,
-                      ),
-                    ),
-                    const SizedBox(height: 32),
+                    // Text(
+                    //   'Masukkan informasi di bawah untuk memulai layanan kami',
+                    //   style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                    //     color: AppColors.textSecondary,
+                    //     height: 1.5,
+                    //   ),
+                    // ),
+                    // const SizedBox(height: 32),
 
                     // Form fields wrapped in Form
                     Form(
@@ -269,14 +329,56 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       child: Column(
                         crossAxisAlignment: CrossAxisAlignment.start,
                         children: [
+                          // 2.5 Profile Image
+                          Center(
+                            child: GestureDetector(
+                              onTap: _pickImage,
+                              child: Stack(
+                                children: [
+                                  CircleAvatar(
+                                    radius: 50,
+                                    backgroundColor: AppColors.lightSurface,
+                                    backgroundImage: _profileImage != null
+                                        ? FileImage(_profileImage!)
+                                        : null,
+                                    child: _profileImage == null
+                                        ? const Icon(
+                                            Icons.person_outline,
+                                            size: 50,
+                                            color: AppColors.textSecondary,
+                                          )
+                                        : null,
+                                  ),
+                                  Positioned(
+                                    bottom: 0,
+                                    right: 0,
+                                    child: Container(
+                                      padding: const EdgeInsets.all(4),
+                                      decoration: const BoxDecoration(
+                                        color: AppColors.primary,
+                                        shape: BoxShape.circle,
+                                      ),
+                                      child: const Icon(
+                                        Icons.camera_alt,
+                                        color: Colors.white,
+                                        size: 20,
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ),
+                          ),
+                          const SizedBox(height: 32),
+
                           // 3. Full Name
-                          _buildSectionLabel('Enter your name'),
+                          _buildSectionLabel('Masukkan nama lengkap anda'),
                           const SizedBox(height: 8),
                           TextFormField(
                             controller: _nameController,
                             decoration: const InputDecoration(
-                              labelText: 'Full name',
-                              hintText: 'Enter your full name',
+                              labelText: 'Nama lengkap',
+                              hintText: 'Masukkan nama lengkap anda',
                             ),
                             validator: _validateName,
                             onChanged: (_) => setState(() {}),
@@ -284,14 +386,14 @@ class _RegisterScreenState extends State<RegisterScreen> {
                           const SizedBox(height: 20),
 
                           // 4. Email
-                          _buildSectionLabel('Enter your email'),
+                          _buildSectionLabel('Masukkan email anda'),
                           const SizedBox(height: 8),
                           TextFormField(
                             controller: _emailController,
                             keyboardType: TextInputType.emailAddress,
                             decoration: const InputDecoration(
                               labelText: 'Email',
-                              hintText: 'Enter your email',
+                              hintText: 'Masukkan email anda',
                             ),
                             validator: _validateEmail,
                             onChanged: (_) => setState(() {}),
@@ -299,14 +401,14 @@ class _RegisterScreenState extends State<RegisterScreen> {
                           const SizedBox(height: 20),
 
                           // 5. Password
-                          _buildSectionLabel('Enter your password'),
+                          _buildSectionLabel('Masukkan password anda'),
                           const SizedBox(height: 8),
                           TextFormField(
                             controller: _passwordController,
                             obscureText: _obscurePassword,
                             decoration: InputDecoration(
                               labelText: 'Password',
-                              hintText: 'Enter your password',
+                              hintText: 'Masukkan password anda',
                               suffixIcon: IconButton(
                                 icon: Icon(
                                   _obscurePassword
@@ -327,14 +429,14 @@ class _RegisterScreenState extends State<RegisterScreen> {
                           const SizedBox(height: 20),
 
                           // 6. Confirm Password
-                          _buildSectionLabel('Confirm your password'),
+                          _buildSectionLabel('Konfirmasi password anda'),
                           const SizedBox(height: 8),
                           TextFormField(
                             controller: _confirmPasswordController,
                             obscureText: _obscureConfirmPassword,
                             decoration: InputDecoration(
-                              labelText: 'Confirm Password',
-                              hintText: 'Confirm your password',
+                              labelText: 'Konfirmasi password',
+                              hintText: 'Konfirmasi password anda',
                               suffixIcon: IconButton(
                                 icon: Icon(
                                   _obscureConfirmPassword
@@ -356,14 +458,14 @@ class _RegisterScreenState extends State<RegisterScreen> {
                           const SizedBox(height: 20),
 
                           // 7. Phone Number
-                          _buildSectionLabel('Enter your telephone number'),
+                          _buildSectionLabel('Masukkan nomor telepon anda'),
                           const SizedBox(height: 8),
                           TextFormField(
                             controller: _phoneController,
                             keyboardType: TextInputType.phone,
                             decoration: InputDecoration(
-                              labelText: 'Phone number',
-                              hintText: 'Enter your phone number',
+                              labelText: 'Nomor telepon',
+                              hintText: 'Masukkan nomor telepon anda',
                               prefixIcon: Row(
                                 mainAxisSize: MainAxisSize.min,
                                 children: [
@@ -376,7 +478,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                   const SizedBox(width: 8),
                                   Text(
                                     '+62',
-                                    style: TextStyle(
+                                    style: GoogleFonts.plusJakartaSans(
                                       color: AppColors.textPrimary,
                                       fontWeight: FontWeight.w600,
                                       fontSize: 14,
@@ -398,13 +500,13 @@ class _RegisterScreenState extends State<RegisterScreen> {
                           const SizedBox(height: 20),
 
                           // 8. Address
-                          _buildSectionLabel('Enter your address'),
+                          _buildSectionLabel('Masukkan alamat anda'),
                           const SizedBox(height: 8),
                           TextFormField(
                             controller: _addressController,
                             decoration: const InputDecoration(
-                              labelText: 'Address',
-                              hintText: 'Enter your address',
+                              labelText: 'Alamat',
+                              hintText: 'Masukkan alamat anda',
                               prefixIcon: Icon(
                                 Icons.location_on_outlined,
                                 color: AppColors.textSecondary,
@@ -413,16 +515,42 @@ class _RegisterScreenState extends State<RegisterScreen> {
                             validator: _validateAddress,
                             onChanged: (_) => setState(() {}),
                           ),
+                          const SizedBox(height: 20),
+
+                          // 9. Date of Birth
+                          _buildSectionLabel('Masukkan tanggal lahir anda'),
+                          const SizedBox(height: 8),
+                          TextFormField(
+                            controller: _dateOfBirthController,
+                            readOnly: true,
+                            decoration: InputDecoration(
+                              labelText: 'Tanggal lahir',
+                              hintText: 'Masukkan tanggal lahir anda',
+                              prefixIcon: const Icon(
+                                Icons.calendar_today_outlined,
+                                color: AppColors.textSecondary,
+                              ),
+                              suffixIcon: IconButton(
+                                icon: const Icon(
+                                  Icons.arrow_drop_down,
+                                  color: AppColors.textSecondary,
+                                ),
+                                onPressed: () => _selectDate(context),
+                              ),
+                            ),
+                            validator: _validateDateOfBirth,
+                            onTap: () => _selectDate(context),
+                          ),
                         ],
                       ),
                     ),
                     const SizedBox(height: 28),
 
-                    // 9. Gender Radio
+                    // 10. Gender Radio
                     _buildGenderRadio(),
                     const SizedBox(height: 40),
 
-                    // 10. Sign Up Button
+                    // 11. Sign Up Button
                     SizedBox(
                       width: double.infinity,
                       child: ElevatedButton(
@@ -435,7 +563,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(12),
                           ),
-                          textStyle: const TextStyle(
+                          textStyle: GoogleFonts.plusJakartaSans(
                             fontSize: 16,
                             fontWeight: FontWeight.w700,
                           ),
@@ -452,7 +580,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                                   color: Colors.white,
                                 ),
                               )
-                            : const Text('Sign up'),
+                            : const Text('Daftar'),
                       ),
                     ),
                     const SizedBox(height: 40),
@@ -463,7 +591,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
           ],
         ),
       ),
-    );
+    ), // End of Scaffold
+  ); // End of WillPopScope
   }
 
   Widget _buildSectionLabel(String text) {
@@ -497,8 +626,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'Sign in',
-                style: TextStyle(
+                'Masuk',
+                style: GoogleFonts.plusJakartaSans(
                   fontSize: 16,
                   fontWeight: FontWeight.w700,
                   color: AppColors.textSecondary,
@@ -521,8 +650,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             Text(
-              'Sign up',
-              style: TextStyle(
+              'Daftar',
+              style: GoogleFonts.plusJakartaSans(
                 fontSize: 16,
                 fontWeight: FontWeight.w700,
                 color: AppColors.textPrimary,
@@ -549,7 +678,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
       children: [
         // Male
         GestureDetector(
-          onTap: () => setState(() => _selectedGender = 'Male'),
+          onTap: () => setState(() => _selectedGender = 'Laki-laki'),
           child: Row(
             children: [
               Container(
@@ -558,13 +687,13 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
                   border: Border.all(
-                    color: _selectedGender == 'Male'
+                    color: _selectedGender == 'Laki-laki'
                         ? AppColors.primary
                         : AppColors.borderLight,
                     width: 2,
                   ),
                 ),
-                child: _selectedGender == 'Male'
+                child: _selectedGender == 'Laki-laki'
                     ? Center(
                         child: Container(
                           width: 12,
@@ -579,11 +708,11 @@ class _RegisterScreenState extends State<RegisterScreen> {
               ),
               const SizedBox(width: 8),
               Text(
-                'Male',
-                style: TextStyle(
+                'Laki-laki',
+                style: GoogleFonts.plusJakartaSans(
                   fontSize: 14,
                   fontWeight: FontWeight.w500,
-                  color: _selectedGender == 'Male'
+                  color: _selectedGender == 'Laki-laki'
                       ? AppColors.textPrimary
                       : AppColors.textSecondary,
                 ),
@@ -594,7 +723,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
         const SizedBox(width: 40),
         // Female
         GestureDetector(
-          onTap: () => setState(() => _selectedGender = 'Female'),
+          onTap: () => setState(() => _selectedGender = 'Perempuan'),
           child: Row(
             children: [
               Container(
@@ -603,13 +732,13 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
                   border: Border.all(
-                    color: _selectedGender == 'Female'
+                    color: _selectedGender == 'Perempuan'
                         ? AppColors.primary
                         : AppColors.borderLight,
                     width: 2,
                   ),
                 ),
-                child: _selectedGender == 'Female'
+                child: _selectedGender == 'Perempuan'
                     ? Center(
                         child: Container(
                           width: 12,
@@ -624,11 +753,11 @@ class _RegisterScreenState extends State<RegisterScreen> {
               ),
               const SizedBox(width: 8),
               Text(
-                'Female',
-                style: TextStyle(
+                'Perempuan',
+                style: GoogleFonts.plusJakartaSans(
                   fontSize: 14,
                   fontWeight: FontWeight.w500,
-                  color: _selectedGender == 'Female'
+                  color: _selectedGender == 'Perempuan'
                       ? AppColors.textPrimary
                       : AppColors.textSecondary,
                 ),

@@ -198,12 +198,14 @@ class AuthProvider extends ChangeNotifier {
   Future<bool> refreshAccessToken() async {
     try {
       final refreshToken = await _storage.getRefreshToken();
-      if (refreshToken == null) {
-        debugPrint('AuthProvider: No refresh token available');
+      final userId = await _storage.getUserId(); // ← wajib kirim ke backend
+
+      if (refreshToken == null || userId == null) {
+        debugPrint('AuthProvider: No refresh token or userId available');
         return false;
       }
 
-      final response = await _authService.refreshToken(refreshToken);
+      final response = await _authService.refreshToken(refreshToken, userId);
 
       // Save new tokens
       await _storage.saveToken(response.accessToken);

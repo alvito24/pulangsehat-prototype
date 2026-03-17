@@ -4,9 +4,16 @@ import 'package:provider/provider.dart';
 import '../../core/theme.dart';
 import '../../providers/auth_provider.dart';
 import '../../services/user_service.dart';
+import '../../models/user.dart';
+import 'login_screen.dart';
 
 class RoleSelectionScreen extends StatefulWidget {
-  const RoleSelectionScreen({super.key});
+  final Map<String, dynamic>? registrationData;
+  
+  const RoleSelectionScreen({
+    super.key,
+    this.registrationData,
+  });
 
   @override
   State<RoleSelectionScreen> createState() => _RoleSelectionScreenState();
@@ -118,30 +125,79 @@ class _RoleSelectionScreenState extends State<RoleSelectionScreen>
       setState(() => _isLoading = true);
 
       try {
-        final userService = UserService();
-        // The endpoint is PATCH /users/role -> API expects 'patient' or 'caregiver'
+        final authProvider = Provider.of<AuthProvider>(context, listen: false);
         final apiRoleStr = _selectedRole == 'PATIENT' ? 'patient' : 'caregiver';
 
-        final success = await userService.updateRole(apiRoleStr);
-        if (success) {
-          // Tell AuthProvider to refresh profile so we have updated data incl. isRoleSelected=true
-          final authProvider = Provider.of<AuthProvider>(
-            context,
-            listen: false,
+        // Check if this is from registration flow (has registrationData)
+        if (widget.registrationData != null) {
+          // NEW FLOW: Register user with selected role
+          final data = widget.registrationData!;
+          final success = await authProvider.register(
+            name: data['name'],
+            email: data['email'],
+            password: data['password'],
+            phoneNumber: data['phoneNumber'],
+            role: apiRoleStr == 'patient' ? UserRole.patient : UserRole.caregiver,
+            address: data['address'],
+            gender: data['gender'],
+            dateOfBirth: data['dateOfBirth'],
           );
-          await authProvider.refreshProfile();
+
+          if (!success) {
+            _showError(authProvider.errorMessage ?? 'Pendaftaran gagal. Silakan coba lagi.');
+            if (mounted) setState(() => _isLoading = false);
+            return;
+          }
+
+          // Upload profile image if exists
+          if (data['profileImagePath'] != null) {
+            try {
+              debugPrint('[RoleSelection] Starting profile image upload...');
+              debugPrint('[RoleSelection] Image path: ${data['profileImagePath']}');
+              
+              // Longer delay to ensure token is fully saved
+              await Future.delayed(const Duration(milliseconds: 1000));
+              
+              final imagePath = await UserService().uploadProfileImage(data['profileImagePath']);
+              debugPrint('[RoleSelection] Image uploaded successfully: $imagePath');
+              
+              await authProvider.refreshProfile();
+              debugPrint('[RoleSelection] Profile refreshed');
+            } catch (e) {
+              debugPrint('[RoleSelection] Failed to upload profile image: $e');
+              if (mounted) {
+                ScaffoldMessenger.of(context).showSnackBar(
+                  SnackBar(
+                    content: Text('Pendaftaran berhasil, tetapi gagal mengunggah foto profil: ${e.toString()}'),
+                    backgroundColor: Colors.orange,
+                    duration: const Duration(seconds: 3),
+                  ),
+                );
+              }
+            }
+          }
 
           if (!mounted) return;
-          // Navigate to appropriate home
-          final route = apiRoleStr == 'caregiver'
-              ? '/caregiver-home'
-              : '/patient-home';
-          Navigator.pushReplacementNamed(context, route);
+          // Navigate to appropriate home (use pushReplacementNamed to clear stack)
+          final route = apiRoleStr == 'caregiver' ? '/caregiver-home' : '/patient-home';
+          Navigator.pushNamedAndRemoveUntil(context, route, (route) => false);
         } else {
-          _showError('Gagal menyimpan peran. Silakan coba lagi.');
+          // OLD FLOW: Update existing user role (for users who already registered)
+          final userService = UserService();
+          final success = await userService.updateRole(apiRoleStr);
+          
+          if (success) {
+            await authProvider.refreshProfile();
+            if (!mounted) return;
+            final route = apiRoleStr == 'caregiver' ? '/caregiver-home' : '/patient-home';
+            Navigator.pushNamedAndRemoveUntil(context, route, (route) => false);
+          } else {
+            _showError('Gagal menyimpan peran. Silakan coba lagi.');
+          }
         }
       } catch (e) {
-        _showError('Connection failed. Please try again.');
+        _showError('Terjadi kesalahan. Silakan coba lagi.');
+        debugPrint('Role selection error: $e');
       } finally {
         if (mounted) {
           setState(() => _isLoading = false);
@@ -321,6 +377,30 @@ class _RoleSelectionScreenState extends State<RoleSelectionScreen>
                 color: const Color(
                   0xFFE41482,
                 ).withOpacity(0.25), // Warna pink tegas
+              ),
+            ),
+
+            // Back Button
+            Positioned(
+              top: MediaQuery.of(context).padding.top + 8,
+              left: 16,
+              child: IconButton(
+                icon: const Icon(Icons.arrow_back_ios_new, color: AppColors.primary),
+                onPressed: () async {
+                  if (widget.registrationData != null) {
+                    // From registration flow - go back to register screen
+                    Navigator.pop(context);
+                  } else {
+                    // From settings/profile - logout and go to login
+                    final authProvider = Provider.of<AuthProvider>(context, listen: false);
+                    await authProvider.logout();
+                    if (!context.mounted) return;
+                    Navigator.pushReplacement(
+                      context,
+                      MaterialPageRoute(builder: (context) => const LoginScreen()),
+                    );
+                  }
+                },
               ),
             ),
 

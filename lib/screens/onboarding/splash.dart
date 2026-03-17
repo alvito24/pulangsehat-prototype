@@ -85,16 +85,11 @@ class _GetStartedScreenState extends State<GetStartedScreen>
     if (authProvider.isAuthenticated && authProvider.currentUser != null) {
       final user = authProvider.currentUser!;
 
-      if (!user.isRoleSelected) {
-        // Role not selected, go to role selection using PageRouteBuilder for transition
-        Navigator.of(context).pushReplacementNamed('/role-selection');
-      } else {
-        // Navigate based on user role
-        final route = user.role == UserRole.caregiver
-            ? '/caregiver-home'
-            : '/patient-home';
-        Navigator.of(context).pushReplacementNamed(route);
-      }
+      // User sudah punya role dari backend, langsung ke home
+      final route = user.role == UserRole.caregiver
+          ? '/caregiver-home'
+          : '/patient-home';
+      Navigator.of(context).pushReplacementNamed(route);
     } else {
       // Navigate to Login Screen with fade transition
       Navigator.of(context).pushReplacement(

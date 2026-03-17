@@ -1,11 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_svg/flutter_svg.dart';
 import 'package:provider/provider.dart';
+import 'package:google_fonts/google_fonts.dart';
 import '../../core/theme.dart';
 import '../../providers/auth_provider.dart';
 import '../../models/user.dart';
 import 'register_screen.dart';
-import 'role_selection_screen.dart';
+
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -42,17 +43,11 @@ class _LoginScreenState extends State<LoginScreen> {
 
     if (success) {
       final user = authProvider.currentUser!;
-      if (!user.isRoleSelected) {
-        Navigator.pushReplacement(
-          context,
-          MaterialPageRoute(builder: (context) => const RoleSelectionScreen()),
-        );
-      } else {
-        final route = user.role == UserRole.caregiver
-            ? '/caregiver-home'
-            : '/patient-home';
-        Navigator.pushReplacementNamed(context, route);
-      }
+      // User sudah punya role dari backend, langsung ke home
+      final route = user.role == UserRole.caregiver
+          ? '/caregiver-home'
+          : '/patient-home';
+      Navigator.pushReplacementNamed(context, route);
     } else {
       final errorMsg = authProvider.errorMessage ?? 'Login failed';
       ScaffoldMessenger.of(context).showSnackBar(
@@ -160,7 +155,7 @@ class _LoginScreenState extends State<LoginScreen> {
 
                     // 2. Heading
                     Text(
-                      'WELCOME',
+                      'Selamat Datang',
                       style: Theme.of(context).textTheme.headlineLarge
                           ?.copyWith(
                             fontWeight: FontWeight.w800,
@@ -179,7 +174,7 @@ class _LoginScreenState extends State<LoginScreen> {
                           height: 1.5,
                         ),
                         children: [
-                          const TextSpan(text: 'Welcome to our service, '),
+                          const TextSpan(text: 'Selamat datang di layanan kami, '),
                           const TextSpan(
                             text: 'PulangSehat',
                             style: TextStyle(
@@ -189,7 +184,7 @@ class _LoginScreenState extends State<LoginScreen> {
                           ),
                           const TextSpan(
                             text:
-                                '.\nPlease fill in your personal data, to start.',
+                                '.\nSilahkan isi data diri Anda, untuk memulai.',
                           ),
                         ],
                       ),
@@ -211,7 +206,7 @@ class _LoginScreenState extends State<LoginScreen> {
                             keyboardType: TextInputType.emailAddress,
                             decoration: const InputDecoration(
                               labelText: 'Email',
-                              hintText: 'Enter your email',
+                              hintText: 'Masukkan email Anda',
                             ),
                             validator: _validateEmail,
                             onChanged: (_) => setState(() {}),
@@ -224,7 +219,7 @@ class _LoginScreenState extends State<LoginScreen> {
                             obscureText: _obscurePassword,
                             decoration: InputDecoration(
                               labelText: 'Password',
-                              hintText: 'Enter your password',
+                              hintText: 'Masukkan password Anda',
                               suffixIcon: IconButton(
                                 icon: Icon(
                                   _obscurePassword
@@ -275,7 +270,7 @@ class _LoginScreenState extends State<LoginScreen> {
                             ),
                             const SizedBox(width: 8),
                             Text(
-                              'Remember me',
+                              'Ingat Saya',
                               style: Theme.of(context).textTheme.bodyMedium
                                   ?.copyWith(
                                     color: AppColors.textSecondary,
@@ -288,7 +283,7 @@ class _LoginScreenState extends State<LoginScreen> {
                           onPressed: () {
                             ScaffoldMessenger.of(context).showSnackBar(
                               const SnackBar(
-                                content: Text('Coming soon'),
+                                content: Text('Akan segera hadir'),
                                 behavior: SnackBarBehavior.floating,
                               ),
                             );
@@ -299,7 +294,7 @@ class _LoginScreenState extends State<LoginScreen> {
                             tapTargetSize: MaterialTapTargetSize.shrinkWrap,
                           ),
                           child: Text(
-                            'Forgot Password?',
+                            'Lupa Password?',
                             style: Theme.of(context).textTheme.bodyMedium
                                 ?.copyWith(
                                   color: AppColors.primary,
@@ -324,7 +319,7 @@ class _LoginScreenState extends State<LoginScreen> {
                           shape: RoundedRectangleBorder(
                             borderRadius: BorderRadius.circular(12),
                           ),
-                          textStyle: const TextStyle(
+                          textStyle: GoogleFonts.plusJakartaSans(
                             fontSize: 16,
                             fontWeight: FontWeight.w700,
                           ),
@@ -341,7 +336,7 @@ class _LoginScreenState extends State<LoginScreen> {
                                   color: Colors.white,
                                 ),
                               )
-                            : const Text('Sign in'),
+                            : const Text('Masuk'),
                       ),
                     ),
                     const SizedBox(height: 32),
@@ -390,8 +385,8 @@ class _LoginScreenState extends State<LoginScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'Sign in',
-                style: TextStyle(
+                'Masuk',
+                style: GoogleFonts.plusJakartaSans(
                   fontSize: 16,
                   fontWeight: FontWeight.w700,
                   color: _isSignIn
@@ -428,8 +423,8 @@ class _LoginScreenState extends State<LoginScreen> {
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
               Text(
-                'Sign up',
-                style: TextStyle(
+                'Daftar',
+                style: GoogleFonts.plusJakartaSans(
                   fontSize: 16,
                   fontWeight: FontWeight.w700,
                   color: !_isSignIn
@@ -454,20 +449,20 @@ class _LoginScreenState extends State<LoginScreen> {
   }
 
   Widget _buildDivider() {
-    return const Row(
+    return Row(
       children: [
-        Expanded(child: Divider(color: AppColors.borderLight, thickness: 1)),
+        const Expanded(child: Divider(color: AppColors.borderLight, thickness: 1)),
         Padding(
-          padding: EdgeInsets.symmetric(horizontal: 16.0),
+          padding: const EdgeInsets.symmetric(horizontal: 16.0),
           child: Text(
-            'Or',
-            style: TextStyle(
+            'Atau',
+            style: GoogleFonts.plusJakartaSans(
               color: AppColors.textSecondary,
               fontWeight: FontWeight.w500,
             ),
           ),
         ),
-        Expanded(child: Divider(color: AppColors.borderLight, thickness: 1)),
+        const Expanded(child: Divider(color: AppColors.borderLight, thickness: 1)),
       ],
     );
   }
@@ -510,7 +505,7 @@ class _LoginScreenState extends State<LoginScreen> {
           const SizedBox(width: 6),
           Text(
             'SECURE CONNECTION ACTIVE',
-            style: TextStyle(
+            style: GoogleFonts.plusJakartaSans(
               fontSize: 10,
               fontWeight: FontWeight.bold,
               letterSpacing: 1.0,
