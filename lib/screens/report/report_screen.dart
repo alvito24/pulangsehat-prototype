@@ -46,20 +46,33 @@ class _ReportScreenState extends State<ReportScreen> {
     }
   }
 
+  Color _getAdherenceColor(int adherenceRate) {
+    if (adherenceRate >= 80) return Colors.green;
+    if (adherenceRate >= 60) return Colors.orange;
+    return Colors.red;
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: Colors.grey[50],
       appBar: AppBar(
-        title: const Text('Laporan Kesehatan'),
+        backgroundColor: AppColors.primary,
+        elevation: 0,
+        title: const Text(
+          'Laporan Kesehatan',
+          style: TextStyle(color: Colors.white),
+        ),
+        centerTitle: true,
         actions: [
           IconButton(
-            icon: const Icon(Icons.refresh),
+            icon: const Icon(Icons.refresh, color: Colors.white),
             onPressed: _loadPatients,
           ),
         ],
       ),
       body: _isLoading
-          ? const Center(child: CircularProgressIndicator())
+          ? _buildSkeletonLoader()
           : _error != null
               ? _buildErrorState()
               : _patients.isEmpty
@@ -71,7 +84,7 @@ class _ReportScreenState extends State<ReportScreen> {
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
-                            _buildHeader(),
+                            _buildInfoBanner(),
                             const SizedBox(height: 24),
                             Text(
                               'Pilih Pasien',
@@ -81,6 +94,8 @@ class _ReportScreenState extends State<ReportScreen> {
                             ),
                             const SizedBox(height: 12),
                             ..._patients.map((patient) => _buildPatientCard(patient)),
+                            const SizedBox(height: 24),
+                            _buildTipsCard(),
                           ],
                         ),
                       ),
@@ -88,7 +103,7 @@ class _ReportScreenState extends State<ReportScreen> {
     );
   }
 
-  Widget _buildHeader() {
+  Widget _buildInfoBanner() {
     return Container(
       padding: const EdgeInsets.all(24),
       decoration: BoxDecoration(
@@ -99,44 +114,54 @@ class _ReportScreenState extends State<ReportScreen> {
         ),
         borderRadius: BorderRadius.circular(16),
       ),
-      child: Row(
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Container(
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: Colors.white.withOpacity(0.2),
-              borderRadius: BorderRadius.circular(12),
-            ),
-            child: const Icon(
-              Icons.description_outlined,
+          const Text(
+            'Rekam Medis Digital',
+            style: TextStyle(
+              fontSize: 22,
+              fontWeight: FontWeight.bold,
               color: Colors.white,
-              size: 32,
             ),
           ),
-          const SizedBox(width: 16),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text(
-                  'Laporan Bulanan',
-                  style: TextStyle(
-                    fontSize: 20,
-                    fontWeight: FontWeight.bold,
-                    color: Colors.white,
-                  ),
-                ),
-                const SizedBox(height: 4),
-                Text(
-                  'Unduh dan bagikan laporan kesehatan pasien',
-                  style: TextStyle(
-                    fontSize: 14,
-                    color: Colors.white.withOpacity(0.8),
-                  ),
-                ),
-              ],
+          const SizedBox(height: 8),
+          Text(
+            'Pilih profil pasien di bawah untuk melihat ringkasan kepatuhan dan mengunduh laporan PDF.',
+            style: TextStyle(
+              fontSize: 14,
+              color: Colors.white.withOpacity(0.9),
+              height: 1.4,
             ),
           ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildSkeletonLoader() {
+    return SingleChildScrollView(
+      padding: const EdgeInsets.all(16),
+      child: Column(
+        children: [
+          // Banner skeleton
+          Container(
+            height: 120,
+            decoration: BoxDecoration(
+              color: Colors.grey[300],
+              borderRadius: BorderRadius.circular(16),
+            ),
+          ),
+          const SizedBox(height: 24),
+          // Patient cards skeleton
+          ...List.generate(3, (index) => Container(
+            margin: const EdgeInsets.only(bottom: 12),
+            height: 90,
+            decoration: BoxDecoration(
+              color: Colors.grey[300],
+              borderRadius: BorderRadius.circular(16),
+            ),
+          )),
         ],
       ),
     );
@@ -166,6 +191,10 @@ class _ReportScreenState extends State<ReportScreen> {
               onPressed: _loadPatients,
               icon: const Icon(Icons.refresh),
               label: const Text('Coba Lagi'),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppColors.primary,
+                foregroundColor: Colors.white,
+              ),
             ),
           ],
         ),
@@ -205,89 +234,193 @@ class _ReportScreenState extends State<ReportScreen> {
   Widget _buildPatientCard(Map<String, dynamic> patient) {
     final patientName = patient['name']?.toString() ?? 'Pasien';
     final patientUserId = patient['id']?.toString() ?? '';
-    final patientProfile = patient['patientProfile'] as Map<String, dynamic>?;
-    final dateOfBirth = patientProfile?['dateOfBirth']?.toString();
+    final activeMedicationsCount = patient['activeMedicationsCount'] as int? ?? 0;
+    final adherenceRate = patient['adherenceRate'] as int? ?? 0;
     
     // Skip if no valid patient ID
     if (patientUserId.isEmpty || patientUserId.trim().isEmpty) {
       debugPrint('[ReportScreen] Skipping patient with empty ID: $patientName');
       return const SizedBox.shrink();
     }
+
+    final initial = patientName.isNotEmpty ? patientName[0].toUpperCase() : 'P';
     
-    int? age;
-    if (dateOfBirth != null) {
-      try {
-        final dob = DateTime.parse(dateOfBirth);
-        age = DateTime.now().year - dob.year;
-      } catch (e) {
-        // Ignore parsing errors
-      }
+    // Determine adherence display and color
+    String adherenceText;
+    Color adherenceColor;
+    
+    if (activeMedicationsCount == 0) {
+      // No medications = no adherence data (neutral)
+      adherenceText = 'Belum Ada Obat';
+      adherenceColor = Colors.grey;
+    } else {
+      // Has medications = show adherence percentage with color coding
+      adherenceText = 'Kepatuhan: $adherenceRate%';
+      adherenceColor = _getAdherenceColor(adherenceRate);
     }
 
-    return Card(
+    return Container(
       margin: const EdgeInsets.only(bottom: 12),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-      elevation: 2,
-      child: InkWell(
-        onTap: () {
-          debugPrint('[ReportScreen] Opening report for patient: $patientName (ID: $patientUserId)');
-          Navigator.push(
-            context,
-            MaterialPageRoute(
-              builder: (context) => MedicalReportScreen(
-                patientUserId: patientUserId,
-                patientName: patientName,
-              ),
-            ),
-          );
-        },
+      decoration: BoxDecoration(
+        color: Colors.white,
         borderRadius: BorderRadius.circular(16),
-        child: Padding(
-          padding: const EdgeInsets.all(16),
-          child: Row(
-            children: [
-              Container(
-                padding: const EdgeInsets.all(12),
-                decoration: BoxDecoration(
-                  color: AppColors.primaryLight,
-                  borderRadius: BorderRadius.circular(12),
-                ),
-                child: const Icon(
-                  Icons.description,
-                  color: AppColors.primary,
-                  size: 28,
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.04),
+            blurRadius: 8,
+            offset: const Offset(0, 2),
+          ),
+        ],
+      ),
+      child: Material(
+        color: Colors.transparent,
+        child: InkWell(
+          onTap: () {
+            debugPrint('[ReportScreen] Opening report for patient: $patientName (ID: $patientUserId)');
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (context) => MedicalReportScreen(
+                  patientUserId: patientUserId,
+                  patientName: patientName,
                 ),
               ),
-              const SizedBox(width: 16),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      patientName,
-                      style: const TextStyle(
-                        fontSize: 18,
-                        fontWeight: FontWeight.bold,
-                      ),
+            );
+          },
+          borderRadius: BorderRadius.circular(16),
+          child: Padding(
+            padding: const EdgeInsets.all(16),
+            child: Row(
+              children: [
+                // Avatar with initial
+                CircleAvatar(
+                  radius: 28,
+                  backgroundColor: AppColors.primaryLight,
+                  child: Text(
+                    initial,
+                    style: const TextStyle(
+                      color: AppColors.primary,
+                      fontSize: 24,
+                      fontWeight: FontWeight.bold,
                     ),
-                    const SizedBox(height: 4),
-                    Text(
-                      age != null ? '$age tahun' : 'Lihat laporan kesehatan',
-                      style: TextStyle(
-                        fontSize: 14,
-                        color: Colors.grey[600],
-                      ),
-                    ),
-                  ],
+                  ),
                 ),
-              ),
-              const Icon(
-                Icons.chevron_right,
-                color: AppColors.textSecondary,
-              ),
-            ],
+                const SizedBox(width: 16),
+                // Patient info
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        patientName,
+                        style: const TextStyle(
+                          fontSize: 17,
+                          fontWeight: FontWeight.w600,
+                          color: Colors.black87,
+                        ),
+                      ),
+                      const SizedBox(height: 6),
+                      Row(
+                        children: [
+                          Icon(
+                            Icons.medication,
+                            size: 14,
+                            color: Colors.grey[600],
+                          ),
+                          const SizedBox(width: 4),
+                          Text(
+                            '$activeMedicationsCount Obat Aktif',
+                            style: TextStyle(
+                              fontSize: 13,
+                              color: Colors.grey[700],
+                            ),
+                          ),
+                          const SizedBox(width: 12),
+                          Icon(
+                            activeMedicationsCount == 0 
+                                ? Icons.info_outline 
+                                : Icons.show_chart,
+                            size: 14,
+                            color: adherenceColor,
+                          ),
+                          const SizedBox(width: 4),
+                          Text(
+                            adherenceText,
+                            style: TextStyle(
+                              fontSize: 13,
+                              color: adherenceColor,
+                              fontWeight: activeMedicationsCount == 0 
+                                  ? FontWeight.normal 
+                                  : FontWeight.w600,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ],
+                  ),
+                ),
+                Icon(
+                  Icons.chevron_right,
+                  color: Colors.grey[400],
+                  size: 24,
+                ),
+              ],
+            ),
           ),
         ),
+      ),
+    );
+  }
+
+  Widget _buildTipsCard() {
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: Colors.blue[50],
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: Colors.blue[100]!),
+      ),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Container(
+            padding: const EdgeInsets.all(8),
+            decoration: BoxDecoration(
+              color: Colors.blue[100],
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: const Icon(
+              Icons.lightbulb_outline,
+              color: Colors.blue,
+              size: 24,
+            ),
+          ),
+          const SizedBox(width: 16),
+          Expanded(
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                const Text(
+                  'Tips Caregiver',
+                  style: TextStyle(
+                    fontSize: 16,
+                    fontWeight: FontWeight.bold,
+                    color: Colors.blue,
+                  ),
+                ),
+                const SizedBox(height: 6),
+                Text(
+                  'Bahas laporan ini bersama dokter untuk menyesuaikan dosis obat yang paling efektif',
+                  style: TextStyle(
+                    fontSize: 13,
+                    color: Colors.grey[700],
+                    height: 1.4,
+                  ),
+                ),
+              ],
+            ),
+          ),
+        ],
       ),
     );
   }

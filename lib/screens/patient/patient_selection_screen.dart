@@ -67,8 +67,20 @@ class _PatientSelectionScreenState extends State<PatientSelectionScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: Colors.grey[50],
       appBar: AppBar(
-        title: const Text('Pilih Pasien'),
+        backgroundColor: AppColors.primary,
+        elevation: 0,
+        
+        title: const Text(
+          'Pilih Pasien',
+          style: TextStyle(
+            color: Colors.white,
+            fontSize: 18,
+            fontWeight: FontWeight.w600,
+          ),
+        ),
+        centerTitle: true,
       ),
       body: _buildBody(),
     );
@@ -105,28 +117,61 @@ class _PatientSelectionScreenState extends State<PatientSelectionScreen> {
     }
 
     return ListView.builder(
-      padding: const EdgeInsets.all(16),
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
       itemCount: _patients.length,
       itemBuilder: (context, index) {
         final patient = _patients[index];
         final name = patient['name'] ?? 'Tanpa Nama';
         final relation = 'Pasien'; // Backend doesn't support relation yet
 
-        return Card(
+        return Container(
           margin: const EdgeInsets.only(bottom: 12),
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(12),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withOpacity(0.05),
+                blurRadius: 4,
+                offset: const Offset(0, 2),
+              ),
+            ],
+          ),
           child: ListTile(
+            contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
             leading: CircleAvatar(
+              radius: 24,
               backgroundColor: AppColors.primaryLight,
-              child: Text(name.isNotEmpty ? name[0].toUpperCase() : '?'),
+              child: Text(
+                name.isNotEmpty ? name[0].toUpperCase() : '?',
+                style: const TextStyle(
+                  color: AppColors.primary,
+                  fontSize: 20,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
             ),
-            title: Text(name),
-            subtitle: Text(relation),
-            trailing: const Icon(Icons.arrow_forward_ios, size: 16),
+            title: Text(
+              name,
+              style: const TextStyle(
+                fontSize: 16,
+                fontWeight: FontWeight.w600,
+                color: Colors.black87,
+              ),
+            ),
+            subtitle: Text(
+              relation,
+              style: TextStyle(
+                fontSize: 14,
+                color: Colors.grey[600],
+              ),
+            ),
+            trailing: Icon(
+              Icons.chevron_right,
+              color: Colors.grey[400],
+              size: 24,
+            ),
             onTap: () {
-              // print('[PatientSelection] Selected patient: $name');
-              // print('[PatientSelection] Patient data: $patient');
-              // print('[PatientSelection] patientProfileId: ${patient['patientProfileId']}');
-              
               Navigator.push(
                 context,
                 MaterialPageRoute(
