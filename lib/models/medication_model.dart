@@ -137,6 +137,22 @@ class ScheduleModel {
       updatedAt: DateTime.parse(json['updatedAt'] ?? DateTime.now().toIso8601String()),
     );
   }
+
+  Map<String, dynamic> toJson() {
+    return {
+      'id': id,
+      'medicationId': medicationId,
+      'timeOfDay': timeOfDay,
+      'timeWindowStart': timeWindowStart,
+      'timeWindowEnd': timeWindowEnd,
+      'timingRelation': timingRelation,
+      'frequency': frequency,
+      'reminderTime': reminderTime,
+      'isActive': isActive,
+      'createdAt': createdAt.toIso8601String(),
+      'updatedAt': updatedAt.toIso8601String(),
+    };
+  }
 }
 
 class ScheduleLogModel {
@@ -215,6 +231,22 @@ class MedicationModel {
               .toList() ??
           [],
     );
+  }
+
+  Map<String, dynamic> toJson() {
+    return {
+      'id': id,
+      'patientProfileId': patientProfileId,
+      'name': name,
+      'dosage': dosage,
+      'instructions': instructions,
+      'imageUrl': imageUrl,
+      'ocrRawData': ocrRawData,
+      'status': status,
+      'createdAt': createdAt.toIso8601String(),
+      'updatedAt': updatedAt.toIso8601String(),
+      'schedules': schedules.map((e) => e.toJson()).toList(),
+    };
   }
 }
 
