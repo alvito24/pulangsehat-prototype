@@ -48,16 +48,16 @@ class PdfService {
     pdf.addPage(
       pw.MultiPage(
         pageFormat: PdfPageFormat.a4,
-        margin: const pw.EdgeInsets.all(32),
+        margin: const pw.EdgeInsets.all(24),
         build: (context) => [
           _buildHeader(report),
-          pw.SizedBox(height: 20),
+          pw.SizedBox(height: 12),
           _buildSummary(report),
-          pw.SizedBox(height: 20),
+          pw.SizedBox(height: 12),
           _buildMedicationsList(report),
-          pw.SizedBox(height: 20),
+          pw.SizedBox(height: 12),
           _buildIncidentsList(report),
-          pw.SizedBox(height: 20),
+          pw.SizedBox(height: 12),
           _buildFooter(report),
         ],
       ),
@@ -128,83 +128,17 @@ class PdfService {
     return pw.Column(
       crossAxisAlignment: pw.CrossAxisAlignment.start,
       children: [
-        pw.Row(
-          mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
-          children: [
-            pw.Column(
-              crossAxisAlignment: pw.CrossAxisAlignment.start,
-              children: [
-                pw.Text(
-                  'LAPORAN KESEHATAN',
-                  style: pw.TextStyle(
-                    fontSize: 24,
-                    fontWeight: pw.FontWeight.bold,
-                    color: PdfColors.blue900,
-                  ),
-                ),
-                pw.SizedBox(height: 4),
-                pw.Text(
-                  report.patient.name,
-                  style: pw.TextStyle(
-                    fontSize: 18,
-                    fontWeight: pw.FontWeight.bold,
-                  ),
-                ),
-              ],
-            ),
-            pw.Column(
-              crossAxisAlignment: pw.CrossAxisAlignment.end,
-              children: [
-                pw.Text(
-                  '${report.period.month} ${report.period.year}',
-                  style: const pw.TextStyle(
-                    fontSize: 14,
-                    color: PdfColors.grey700,
-                  ),
-                ),
-                if (report.caregiver != null) ...[
-                  pw.SizedBox(height: 4),
-                  pw.Text(
-                    'Caregiver: ${report.caregiver!.name}',
-                    style: const pw.TextStyle(
-                      fontSize: 12,
-                      color: PdfColors.grey600,
-                    ),
-                  ),
-                ],
-              ],
-            ),
-          ],
-        ),
-        pw.SizedBox(height: 8),
-        pw.Divider(thickness: 2, color: PdfColors.blue900),
-      ],
-    );
-  }
-
-  pw.Widget _buildSummary(MedicalReport report) {
-    final summary = report.summary;
-    final adherenceColor = _getAdherenceColor(summary.adherenceRate);
-    final backgroundColor = _getLightColor(summary.adherenceRate);
-
-    return pw.Column(
-      crossAxisAlignment: pw.CrossAxisAlignment.start,
-      children: [
-        pw.Text(
-          'RINGKASAN',
-          style: pw.TextStyle(
-            fontSize: 16,
-            fontWeight: pw.FontWeight.bold,
-            color: PdfColors.blue900,
-          ),
-        ),
-        pw.SizedBox(height: 12),
+        // Header with brand color
         pw.Container(
-          padding: const pw.EdgeInsets.all(16),
+          padding: const pw.EdgeInsets.all(14),
           decoration: pw.BoxDecoration(
-            color: backgroundColor,
+            gradient: pw.LinearGradient(
+              colors: [
+                PdfColor.fromHex('#7E0B48'), // Deep Magenta
+                PdfColor.fromHex('#4A0629'), // Dark Accent
+              ],
+            ),
             borderRadius: pw.BorderRadius.circular(8),
-            border: pw.Border.all(color: adherenceColor, width: 2),
           ),
           child: pw.Row(
             mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
@@ -213,42 +147,48 @@ class PdfService {
                 crossAxisAlignment: pw.CrossAxisAlignment.start,
                 children: [
                   pw.Text(
-                    'Tingkat Kepatuhan',
-                    style: const pw.TextStyle(
-                      fontSize: 12,
-                      color: PdfColors.grey700,
-                    ),
-                  ),
-                  pw.SizedBox(height: 4),
-                  pw.Text(
-                    '${summary.adherenceRate}%',
+                    'LAPORAN KESEHATAN',
                     style: pw.TextStyle(
-                      fontSize: 36,
+                      fontSize: 18,
                       fontWeight: pw.FontWeight.bold,
-                      color: adherenceColor,
+                      color: PdfColors.white,
                     ),
                   ),
                   pw.SizedBox(height: 4),
                   pw.Text(
-                    _getAdherenceMessage(summary.adherenceRate),
-                    style: const pw.TextStyle(
-                      fontSize: 10,
-                      color: PdfColors.grey600,
+                    report.patient.name,
+                    style: pw.TextStyle(
+                      fontSize: 14,
+                      fontWeight: pw.FontWeight.bold,
+                      color: PdfColors.white,
                     ),
                   ),
+                  if (report.caregiver != null) ...[
+                    pw.SizedBox(height: 2),
+                    pw.Text(
+                      'Caregiver: ${report.caregiver!.name}',
+                      style: pw.TextStyle(
+                        fontSize: 10,
+                        color: PdfColors.white.shade(0.8),
+                      ),
+                    ),
+                  ],
                 ],
               ),
-              pw.Column(
-                crossAxisAlignment: pw.CrossAxisAlignment.end,
-                children: [
-                  _buildStatRow('Total Jadwal', '${summary.totalSchedules}'),
-                  pw.SizedBox(height: 4),
-                  _buildStatRow('Selesai', '${summary.completedSchedules}'),
-                  pw.SizedBox(height: 4),
-                  _buildStatRow('Terlewat', '${summary.skippedSchedules}'),
-                  pw.SizedBox(height: 4),
-                  _buildStatRow('Obat Aktif', '${summary.activeMedications}'),
-                ],
+              pw.Container(
+                padding: const pw.EdgeInsets.symmetric(horizontal: 10, vertical: 5),
+                decoration: pw.BoxDecoration(
+                  color: PdfColors.white,
+                  borderRadius: pw.BorderRadius.circular(6),
+                ),
+                child: pw.Text(
+                  '${report.period.month} ${report.period.year}',
+                  style: pw.TextStyle(
+                    fontSize: 11,
+                    fontWeight: pw.FontWeight.bold,
+                    color: PdfColor.fromHex('#7E0B48'),
+                  ),
+                ),
               ),
             ],
           ),
@@ -257,24 +197,126 @@ class PdfService {
     );
   }
 
-  pw.Widget _buildStatRow(String label, String value) {
-    return pw.Row(
+  pw.Widget _buildSummary(MedicalReport report) {
+    final summary = report.summary;
+    final adherenceColor = _getAdherenceColor(summary.adherenceRate);
+
+    return pw.Column(
+      crossAxisAlignment: pw.CrossAxisAlignment.start,
       children: [
         pw.Text(
-          '$label: ',
-          style: const pw.TextStyle(
-            fontSize: 10,
-            color: PdfColors.grey700,
+          'RINGKASAN',
+          style: pw.TextStyle(
+            fontSize: 13,
+            fontWeight: pw.FontWeight.bold,
+            color: PdfColor.fromHex('#4A0629'), // Dark Accent
           ),
         ),
-        pw.Text(
-          value,
-          style: pw.TextStyle(
-            fontSize: 10,
-            fontWeight: pw.FontWeight.bold,
-          ),
+        pw.SizedBox(height: 8),
+        
+        pw.Row(
+          children: [
+            // Main adherence card
+            pw.Expanded(
+              flex: 2,
+              child: pw.Container(
+                padding: const pw.EdgeInsets.all(14),
+                decoration: pw.BoxDecoration(
+                  color: adherenceColor,
+                  borderRadius: pw.BorderRadius.circular(8),
+                ),
+                child: pw.Column(
+                  crossAxisAlignment: pw.CrossAxisAlignment.start,
+                  children: [
+                    pw.Text(
+                      'Tingkat Kepatuhan',
+                      style: pw.TextStyle(
+                        fontSize: 10,
+                        color: PdfColors.white.shade(0.8),
+                      ),
+                    ),
+                    pw.SizedBox(height: 4),
+                    pw.Text(
+                      '${summary.adherenceRate}%',
+                      style: pw.TextStyle(
+                        fontSize: 36,
+                        fontWeight: pw.FontWeight.bold,
+                        color: PdfColors.white,
+                      ),
+                    ),
+                    pw.SizedBox(height: 2),
+                    pw.Text(
+                      _getAdherenceMessage(summary.adherenceRate),
+                      style: pw.TextStyle(
+                        fontSize: 10,
+                        fontWeight: pw.FontWeight.bold,
+                        color: PdfColors.white,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            pw.SizedBox(width: 10),
+            
+            // Stats grid
+            pw.Expanded(
+              flex: 3,
+              child: pw.Column(
+                children: [
+                  pw.Row(
+                    children: [
+                      pw.Expanded(child: _buildStatCard('Total Jadwal', '${summary.totalSchedules}', PdfColors.blue)),
+                      pw.SizedBox(width: 8),
+                      pw.Expanded(child: _buildStatCard('Selesai', '${summary.completedSchedules}', PdfColors.green)),
+                    ],
+                  ),
+                  pw.SizedBox(height: 8),
+                  pw.Row(
+                    children: [
+                      pw.Expanded(child: _buildStatCard('Terlewat', '${summary.skippedSchedules}', PdfColors.orange)),
+                      pw.SizedBox(width: 8),
+                      pw.Expanded(child: _buildStatCard('Obat Aktif', '${summary.activeMedications}', PdfColor.fromHex('#7E0B48'))),
+                    ],
+                  ),
+                ],
+              ),
+            ),
+          ],
         ),
       ],
+    );
+  }
+
+  pw.Widget _buildStatCard(String label, String value, PdfColor color) {
+    return pw.Container(
+      padding: const pw.EdgeInsets.all(10),
+      decoration: pw.BoxDecoration(
+        color: PdfColors.white,
+        borderRadius: pw.BorderRadius.circular(6),
+        border: pw.Border.all(color: PdfColors.grey300, width: 1),
+      ),
+      child: pw.Column(
+        children: [
+          pw.Text(
+            value,
+            style: pw.TextStyle(
+              fontSize: 20,
+              fontWeight: pw.FontWeight.bold,
+              color: color,
+            ),
+          ),
+          pw.SizedBox(height: 2),
+          pw.Text(
+            label,
+            style: pw.TextStyle(
+              fontSize: 9,
+              color: PdfColors.grey700,
+            ),
+            textAlign: pw.TextAlign.center,
+          ),
+        ],
+      ),
     );
   }
 
@@ -289,19 +331,25 @@ class PdfService {
         pw.Text(
           'DAFTAR OBAT',
           style: pw.TextStyle(
-            fontSize: 16,
+            fontSize: 13,
             fontWeight: pw.FontWeight.bold,
-            color: PdfColors.blue900,
+            color: PdfColor.fromHex('#4A0629'), // Dark Accent
           ),
         ),
-        pw.SizedBox(height: 12),
+        pw.SizedBox(height: 8),
         pw.Table(
-          border: pw.TableBorder.all(color: PdfColors.grey400),
+          border: pw.TableBorder.all(color: PdfColors.grey300, width: 0.5),
+          columnWidths: {
+            0: const pw.FlexColumnWidth(2.5),
+            1: const pw.FlexColumnWidth(1.3),
+            2: const pw.FlexColumnWidth(1.5),
+            3: const pw.FlexColumnWidth(1.8),
+          },
           children: [
             // Header
             pw.TableRow(
-              decoration: const pw.BoxDecoration(
-                color: PdfColors.grey300,
+              decoration: pw.BoxDecoration(
+                color: PdfColor.fromHex('#7E0B48'), // Deep Magenta
               ),
               children: [
                 _buildTableCell('Nama Obat', isHeader: true),
@@ -311,14 +359,23 @@ class PdfService {
               ],
             ),
             // Data rows
-            ...report.medications.map((med) => pw.TableRow(
-              children: [
-                _buildTableCell(med.name),
-                _buildTableCell(med.dosage),
-                _buildTableCell(med.frequency),
-                _buildTableCell(med.schedules),
-              ],
-            )),
+            ...report.medications.asMap().entries.map((entry) {
+              final index = entry.key;
+              final med = entry.value;
+              final isEven = index % 2 == 0;
+              
+              return pw.TableRow(
+                decoration: pw.BoxDecoration(
+                  color: isEven ? PdfColors.white : PdfColors.grey100,
+                ),
+                children: [
+                  _buildTableCell(med.name),
+                  _buildTableCell(med.dosage),
+                  _buildTableCell(med.frequency),
+                  _buildTableCell(med.schedules),
+                ],
+              );
+            }),
           ],
         ),
       ],
@@ -327,12 +384,13 @@ class PdfService {
 
   pw.Widget _buildTableCell(String text, {bool isHeader = false}) {
     return pw.Padding(
-      padding: const pw.EdgeInsets.all(8),
+      padding: const pw.EdgeInsets.all(6),
       child: pw.Text(
         text,
         style: pw.TextStyle(
-          fontSize: 10,
+          fontSize: isHeader ? 10 : 9,
           fontWeight: isHeader ? pw.FontWeight.bold : pw.FontWeight.normal,
+          color: isHeader ? PdfColors.white : PdfColors.black,
         ),
       ),
     );
@@ -345,34 +403,36 @@ class PdfService {
         pw.Text(
           'CATATAN INSIDEN',
           style: pw.TextStyle(
-            fontSize: 16,
+            fontSize: 13,
             fontWeight: pw.FontWeight.bold,
-            color: PdfColors.blue900,
+            color: PdfColor.fromHex('#4A0629'), // Dark Accent
           ),
         ),
-        pw.SizedBox(height: 12),
+        pw.SizedBox(height: 8),
         if (report.incidents.isEmpty)
           pw.Container(
             padding: const pw.EdgeInsets.all(12),
             decoration: pw.BoxDecoration(
               color: PdfColors.green50,
               borderRadius: pw.BorderRadius.circular(8),
-              border: pw.Border.all(color: PdfColors.green, width: 1),
+              border: pw.Border.all(color: PdfColors.green700, width: 1),
             ),
             child: pw.Row(
               children: [
                 pw.Text(
                   '✓ ',
                   style: pw.TextStyle(
-                    fontSize: 16,
+                    fontSize: 14,
                     fontWeight: pw.FontWeight.bold,
-                    color: PdfColors.green,
+                    color: PdfColors.green700,
                   ),
                 ),
+                pw.SizedBox(width: 6),
                 pw.Text(
                   'Tidak ada insiden tercatat bulan ini',
-                  style: const pw.TextStyle(
-                    fontSize: 12,
+                  style: pw.TextStyle(
+                    fontSize: 11,
+                    fontWeight: pw.FontWeight.bold,
                     color: PdfColors.green900,
                   ),
                 ),
@@ -381,48 +441,63 @@ class PdfService {
           )
         else
           ...report.incidents.map((incident) => pw.Container(
-            margin: const pw.EdgeInsets.only(bottom: 8),
-            padding: const pw.EdgeInsets.all(12),
+            margin: const pw.EdgeInsets.only(bottom: 6),
+            padding: const pw.EdgeInsets.all(10),
             decoration: pw.BoxDecoration(
               color: PdfColors.orange50,
               borderRadius: pw.BorderRadius.circular(8),
-              border: pw.Border.all(color: PdfColors.orange, width: 1),
+              border: pw.Border.all(color: PdfColors.orange700, width: 1),
             ),
-            child: pw.Column(
+            child: pw.Row(
               crossAxisAlignment: pw.CrossAxisAlignment.start,
               children: [
-                pw.Row(
-                  mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
-                  children: [
-                    pw.Text(
-                      incident.medicationName,
-                      style: pw.TextStyle(
-                        fontSize: 12,
-                        fontWeight: pw.FontWeight.bold,
+                pw.Expanded(
+                  flex: 2,
+                  child: pw.Column(
+                    crossAxisAlignment: pw.CrossAxisAlignment.start,
+                    children: [
+                      pw.Text(
+                        incident.medicationName,
+                        style: pw.TextStyle(
+                          fontSize: 11,
+                          fontWeight: pw.FontWeight.bold,
+                          color: PdfColors.orange900,
+                        ),
                       ),
-                    ),
-                    pw.Text(
-                      DateFormat('dd MMM yyyy, HH:mm').format(incident.date),
-                      style: const pw.TextStyle(
-                        fontSize: 10,
-                        color: PdfColors.grey700,
+                      pw.SizedBox(height: 2),
+                      pw.Text(
+                        'Jadwal: ${incident.scheduledTime}',
+                        style: const pw.TextStyle(
+                          fontSize: 9,
+                          color: PdfColors.orange800,
+                        ),
                       ),
-                    ),
-                  ],
-                ),
-                pw.SizedBox(height: 4),
-                pw.Text(
-                  'Jadwal: ${incident.scheduledTime}',
-                  style: const pw.TextStyle(
-                    fontSize: 10,
-                    color: PdfColors.grey600,
+                    ],
                   ),
                 ),
-                pw.SizedBox(height: 4),
-                pw.Text(
-                  incident.note,
-                  style: const pw.TextStyle(
-                    fontSize: 10,
+                pw.SizedBox(width: 8),
+                pw.Expanded(
+                  flex: 3,
+                  child: pw.Column(
+                    crossAxisAlignment: pw.CrossAxisAlignment.start,
+                    children: [
+                      pw.Text(
+                        DateFormat('dd MMM yyyy, HH:mm').format(incident.date),
+                        style: pw.TextStyle(
+                          fontSize: 10,
+                          fontWeight: pw.FontWeight.bold,
+                          color: PdfColors.orange800,
+                        ),
+                      ),
+                      pw.SizedBox(height: 2),
+                      pw.Text(
+                        incident.note,
+                        style: const pw.TextStyle(
+                          fontSize: 9,
+                          color: PdfColors.orange900,
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ],
@@ -435,23 +510,24 @@ class PdfService {
   pw.Widget _buildFooter(MedicalReport report) {
     return pw.Column(
       children: [
-        pw.Divider(thickness: 1, color: PdfColors.grey400),
-        pw.SizedBox(height: 8),
+        pw.Divider(thickness: 1.5, color: PdfColor.fromHex('#7E0B48').shade(0.3)),
+        pw.SizedBox(height: 12),
         pw.Row(
           mainAxisAlignment: pw.MainAxisAlignment.spaceBetween,
           children: [
             pw.Text(
               'Dicetak: ${DateFormat('dd MMMM yyyy, HH:mm').format(DateTime.now())}',
               style: const pw.TextStyle(
-                fontSize: 8,
+                fontSize: 9,
                 color: PdfColors.grey600,
               ),
             ),
             pw.Text(
               'PulangSehat - Aplikasi Manajemen Obat',
-              style: const pw.TextStyle(
-                fontSize: 8,
-                color: PdfColors.grey600,
+              style: pw.TextStyle(
+                fontSize: 9,
+                fontWeight: pw.FontWeight.bold,
+                color: PdfColor.fromHex('#7E0B48'),
               ),
             ),
           ],
@@ -464,12 +540,6 @@ class PdfService {
     if (rate >= 80) return PdfColors.green;
     if (rate >= 60) return PdfColors.orange;
     return PdfColors.red;
-  }
-
-  PdfColor _getLightColor(int rate) {
-    if (rate >= 80) return PdfColors.green50;
-    if (rate >= 60) return PdfColors.orange50;
-    return PdfColors.red50;
   }
 
   String _getAdherenceMessage(int rate) {

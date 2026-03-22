@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'dart:io';
 import '../../models/medical_report.dart';
@@ -29,10 +30,18 @@ class _MedicalReportScreenState extends State<MedicalReportScreen> {
   bool _isGeneratingPdf = false;
   MedicalReport? _report;
   String? _error;
+  
+  // Date range filter
+  DateTime? _startDate;
+  DateTime? _endDate;
 
   @override
   void initState() {
     super.initState();
+    // Default to current month
+    final now = DateTime.now();
+    _startDate = DateTime(now.year, now.month, 1);
+    _endDate = DateTime(now.year, now.month + 1, 0);
     _loadReport();
   }
 
@@ -43,7 +52,11 @@ class _MedicalReportScreenState extends State<MedicalReportScreen> {
     });
 
     try {
-      final data = await _userService.getMedicalReport(widget.patientUserId);
+      final data = await _userService.getMedicalReport(
+        widget.patientUserId,
+        startDate: _startDate,
+        endDate: _endDate,
+      );
       if (mounted) {
         setState(() {
           _report = MedicalReport.fromJson(data);
@@ -60,12 +73,267 @@ class _MedicalReportScreenState extends State<MedicalReportScreen> {
     }
   }
 
+  Future<void> _showDateRangePicker() async {
+    debugPrint('[MedicalReportScreen] Opening date range picker');
+    debugPrint('[MedicalReportScreen] Current range: $_startDate to $_endDate');
+    
+    final result = await showDialog<Map<String, DateTime>>(
+      context: context,
+      builder: (BuildContext context) {
+        DateTime tempStartDate = _startDate!;
+        DateTime tempEndDate = _endDate!;
+        
+        return StatefulBuilder(
+          builder: (context, setDialogState) {
+            return AlertDialog(
+              title: Text(
+                'Pilih Rentang Waktu',
+                style: GoogleFonts.plusJakartaSans(
+                  fontWeight: FontWeight.bold,
+                  color: AppColors.darkAccent,
+                ),
+              ),
+              content: Column(
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  // Start Date
+                  InkWell(
+                    onTap: () async {
+                      final picked = await showDatePicker(
+                        context: context,
+                        initialDate: tempStartDate,
+                        firstDate: DateTime(2020),
+                        lastDate: tempEndDate,
+                        builder: (context, child) {
+                          return Theme(
+                            data: Theme.of(context).copyWith(
+                              colorScheme: ColorScheme.light(
+                                primary: AppColors.primary,
+                                onPrimary: Colors.white,
+                              ),
+                            ),
+                            child: child!,
+                          );
+                        },
+                      );
+                      if (picked != null) {
+                        setDialogState(() {
+                          tempStartDate = picked;
+                        });
+                      }
+                    },
+                    child: Container(
+                      padding: const EdgeInsets.all(16),
+                      decoration: BoxDecoration(
+                        border: Border.all(color: Colors.grey[300]!),
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: Row(
+                        children: [
+                          const Icon(Icons.calendar_today, color: AppColors.primary, size: 20),
+                          const SizedBox(width: 12),
+                          Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Tanggal Mulai',
+                                style: GoogleFonts.plusJakartaSans(
+                                  fontSize: 12,
+                                  color: AppColors.textSecondary,
+                                ),
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                DateFormat('dd MMMM yyyy').format(tempStartDate),
+                                style: GoogleFonts.plusJakartaSans(
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w600,
+                                  color: AppColors.darkAccent,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  // End Date
+                  InkWell(
+                    onTap: () async {
+                      final picked = await showDatePicker(
+                        context: context,
+                        initialDate: tempEndDate,
+                        firstDate: tempStartDate,
+                        lastDate: DateTime.now(),
+                        builder: (context, child) {
+                          return Theme(
+                            data: Theme.of(context).copyWith(
+                              colorScheme: ColorScheme.light(
+                                primary: AppColors.primary,
+                                onPrimary: Colors.white,
+                              ),
+                            ),
+                            child: child!,
+                          );
+                        },
+                      );
+                      if (picked != null) {
+                        setDialogState(() {
+                          tempEndDate = picked;
+                        });
+                      }
+                    },
+                    child: Container(
+                      padding: const EdgeInsets.all(16),
+                      decoration: BoxDecoration(
+                        border: Border.all(color: Colors.grey[300]!),
+                        borderRadius: BorderRadius.circular(8),
+                      ),
+                      child: Row(
+                        children: [
+                          const Icon(Icons.event, color: AppColors.primary, size: 20),
+                          const SizedBox(width: 12),
+                          Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                'Tanggal Akhir',
+                                style: GoogleFonts.plusJakartaSans(
+                                  fontSize: 12,
+                                  color: AppColors.textSecondary,
+                                ),
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                DateFormat('dd MMMM yyyy').format(tempEndDate),
+                                style: GoogleFonts.plusJakartaSans(
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.w600,
+                                  color: AppColors.darkAccent,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ],
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              actions: [
+                TextButton(
+                  onPressed: () => Navigator.pop(context),
+                  child: Text(
+                    'Batal',
+                    style: GoogleFonts.plusJakartaSans(
+                      color: AppColors.textSecondary,
+                    ),
+                  ),
+                ),
+                ElevatedButton(
+                  onPressed: () {
+                    Navigator.pop(context, {
+                      'start': tempStartDate,
+                      'end': tempEndDate,
+                    });
+                  },
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppColors.primary,
+                    foregroundColor: Colors.white,
+                  ),
+                  child: Text(
+                    'Terapkan',
+                    style: GoogleFonts.plusJakartaSans(
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                ),
+              ],
+            );
+          },
+        );
+      },
+    );
+
+    debugPrint('[MedicalReportScreen] Dialog result: $result');
+
+    if (result != null) {
+      debugPrint('[MedicalReportScreen] New range: ${result['start']} to ${result['end']}');
+      setState(() {
+        _startDate = result['start'];
+        _endDate = result['end'];
+      });
+      _loadReport();
+    }
+  }
+
+  Widget _buildDateRangeChip() {
+    return InkWell(
+      onTap: _showDateRangePicker,
+      borderRadius: BorderRadius.circular(20),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+        decoration: BoxDecoration(
+          color: AppColors.primaryLight,
+          borderRadius: BorderRadius.circular(20),
+          border: Border.all(color: AppColors.primary, width: 1),
+        ),
+        child: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Icon(
+              Icons.calendar_today_rounded,
+              size: 16,
+              color: AppColors.primary,
+            ),
+            const SizedBox(width: 8),
+            Text(
+              '${DateFormat('dd MMM yyyy').format(_startDate!)} - ${DateFormat('dd MMM yyyy').format(_endDate!)}',
+              style: GoogleFonts.plusJakartaSans(
+                fontSize: 13,
+                fontWeight: FontWeight.w600,
+                color: AppColors.primary,
+              ),
+            ),
+            const SizedBox(width: 4),
+            const Icon(
+              Icons.arrow_drop_down_rounded,
+              size: 20,
+              color: AppColors.primary,
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     return Scaffold(
+      backgroundColor: Colors.grey[50],
       appBar: AppBar(
-        title: const Text('Laporan Kesehatan'),
+        backgroundColor: AppColors.primary,
+        foregroundColor: Colors.white,
+        elevation: 0,
+        leading: IconButton(
+          icon: const Icon(Icons.arrow_back),
+          onPressed: () => Navigator.pop(context),
+        ),
+        title: Text(
+          'Laporan Kesehatan',
+          style: GoogleFonts.plusJakartaSans(
+            fontSize: 18,
+            fontWeight: FontWeight.bold,
+            color: Colors.white,
+          ),
+        ),
         actions: [
+          IconButton(
+            icon: const Icon(Icons.date_range_rounded),
+            onPressed: _showDateRangePicker,
+            tooltip: 'Pilih Rentang Waktu',
+          ),
           if (_report != null)
             IconButton(
               key: _shareButtonKey,
@@ -78,7 +346,7 @@ class _MedicalReportScreenState extends State<MedicalReportScreen> {
                         valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
                       ),
                     )
-                  : const Icon(Icons.share),
+                  : const Icon(Icons.share_rounded),
               onPressed: _isGeneratingPdf ? null : _shareReport,
               tooltip: 'Bagikan Laporan',
             ),
@@ -89,44 +357,38 @@ class _MedicalReportScreenState extends State<MedicalReportScreen> {
           : _error != null
               ? _buildErrorState()
               : _report == null
-                  ? const Center(child: Text('Data tidak tersedia'))
-                  : RefreshIndicator(
-                      onRefresh: _loadReport,
-                      child: SingleChildScrollView(
-                        padding: const EdgeInsets.all(16),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            _buildHeader(),
-                            const SizedBox(height: 24),
-                            _buildSummaryCards(),
-                            const SizedBox(height: 24),
-                            _buildAdherenceChart(),
-                            const SizedBox(height: 24),
-                            _buildMedicationsList(),
-                            const SizedBox(height: 24),
-                            _buildIncidentsList(),
-                          ],
+                  ? _buildEmptyState()
+                  : Column(
+                      children: [
+                        Expanded(
+                          child: RefreshIndicator(
+                            onRefresh: _loadReport,
+                            color: AppColors.primary,
+                            child: SingleChildScrollView(
+                              padding: const EdgeInsets.all(16),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  _buildDateRangeChip(),
+                                  const SizedBox(height: 16),
+                                  _buildPatientInfo(),
+                                  const SizedBox(height: 20),
+                                  _buildSummaryCards(),
+                                  const SizedBox(height: 20),
+                                  _buildAdherenceChart(),
+                                  const SizedBox(height: 20),
+                                  _buildMedicationsList(),
+                                  const SizedBox(height: 20),
+                                  _buildIncidentsList(),
+                                ],
+                              ),
+                            ),
+                          ),
                         ),
-                      ),
+                        // Bottom Sticky Button
+                        _buildBottomButton(),
+                      ],
                     ),
-      floatingActionButton: _report != null
-          ? FloatingActionButton.extended(
-              onPressed: _isGeneratingPdf ? null : _downloadPDF,
-              icon: _isGeneratingPdf
-                  ? const SizedBox(
-                      width: 20,
-                      height: 20,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
-                      ),
-                    )
-                  : const Icon(Icons.download),
-              label: Text(_isGeneratingPdf ? 'Membuat PDF...' : 'Unduh PDF'),
-              backgroundColor: _isGeneratingPdf ? Colors.grey : null,
-            )
-          : null,
     );
   }
 
@@ -137,23 +399,43 @@ class _MedicalReportScreenState extends State<MedicalReportScreen> {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            const Icon(Icons.error_outline, size: 64, color: Colors.red),
+            Icon(Icons.error_outline, size: 80, color: Colors.red[300]),
             const SizedBox(height: 16),
             Text(
               'Gagal memuat laporan',
-              style: Theme.of(context).textTheme.titleLarge,
+              style: GoogleFonts.plusJakartaSans(
+                fontSize: 18,
+                fontWeight: FontWeight.bold,
+                color: AppColors.darkAccent,
+              ),
             ),
             const SizedBox(height: 8),
             Text(
               _error ?? 'Terjadi kesalahan',
               textAlign: TextAlign.center,
-              style: const TextStyle(color: Colors.grey),
+              style: GoogleFonts.plusJakartaSans(
+                fontSize: 14,
+                color: AppColors.textSecondary,
+              ),
             ),
             const SizedBox(height: 24),
             ElevatedButton.icon(
               onPressed: _loadReport,
-              icon: const Icon(Icons.refresh),
-              label: const Text('Coba Lagi'),
+              icon: const Icon(Icons.refresh_rounded),
+              label: Text(
+                'Coba Lagi',
+                style: GoogleFonts.plusJakartaSans(
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppColors.primary,
+                foregroundColor: Colors.white,
+                padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+              ),
             ),
           ],
         ),
@@ -161,82 +443,102 @@ class _MedicalReportScreenState extends State<MedicalReportScreen> {
     );
   }
 
-  Widget _buildHeader() {
-    return Card(
-      elevation: 2,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-      child: Padding(
-        padding: const EdgeInsets.all(20),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            Row(
-              children: [
-                Container(
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
-                    color: AppColors.primaryLight,
-                    borderRadius: BorderRadius.circular(12),
-                  ),
-                  child: const Icon(
-                    Icons.description,
-                    color: AppColors.primary,
-                    size: 32,
-                  ),
-                ),
-                const SizedBox(width: 16),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(
-                        'Rangkuman Kesehatan',
-                        style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                              fontWeight: FontWeight.bold,
-                            ),
-                      ),
-                      const SizedBox(height: 4),
-                      Text(
-                        _report!.patient.name,
-                        style: const TextStyle(
-                          fontSize: 16,
-                          color: Colors.grey,
-                        ),
-                      ),
-                    ],
-                  ),
-                ),
-              ],
+  Widget _buildEmptyState() {
+    return Center(
+      child: Column(
+        mainAxisAlignment: MainAxisAlignment.center,
+        children: [
+          Icon(Icons.description_outlined, size: 80, color: AppColors.textSecondary.withOpacity(0.3)),
+          const SizedBox(height: 16),
+          Text(
+            'Data tidak tersedia',
+            style: GoogleFonts.plusJakartaSans(
+              fontSize: 16,
+              fontWeight: FontWeight.w500,
+              color: AppColors.textSecondary,
             ),
-            const Divider(height: 24),
-            Row(
-              children: [
-                const Icon(Icons.calendar_today, size: 16, color: Colors.grey),
-                const SizedBox(width: 8),
-                Text(
-                  '${_report!.period.month} ${_report!.period.year}',
-                  style: const TextStyle(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w500,
-                  ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildPatientInfo() {
+    return Container(
+      padding: const EdgeInsets.all(20),
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(16),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.04),
+            blurRadius: 8,
+            offset: const Offset(0, 2),
+          ),
+        ],
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: AppColors.primaryLight,
+                  borderRadius: BorderRadius.circular(12),
                 ),
-              ],
-            ),
-            if (_report!.caregiver != null) ...[
-              const SizedBox(height: 8),
-              Row(
-                children: [
-                  const Icon(Icons.person, size: 16, color: Colors.grey),
-                  const SizedBox(width: 8),
-                  Text(
-                    'Caregiver: ${_report!.caregiver!.name}',
-                    style: const TextStyle(fontSize: 14),
-                  ),
-                ],
+                child: const Icon(
+                  Icons.description_outlined,
+                  color: AppColors.primary,
+                  size: 28,
+                ),
+              ),
+              const SizedBox(width: 16),
+              Expanded(
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    Text(
+                      _report!.patient.name,
+                      style: GoogleFonts.plusJakartaSans(
+                        fontSize: 18,
+                        fontWeight: FontWeight.bold,
+                        color: AppColors.darkAccent,
+                      ),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      '${_report!.period.month} ${_report!.period.year}',
+                      style: GoogleFonts.plusJakartaSans(
+                        fontSize: 14,
+                        color: AppColors.textSecondary,
+                      ),
+                    ),
+                  ],
+                ),
               ),
             ],
+          ),
+          if (_report!.caregiver != null) ...[
+            const SizedBox(height: 12),
+            Divider(color: Colors.grey[200]),
+            const SizedBox(height: 12),
+            Row(
+              children: [
+                Icon(Icons.person_outline, size: 18, color: AppColors.textSecondary),
+                const SizedBox(width: 8),
+                Text(
+                  'Caregiver: ${_report!.caregiver!.name}',
+                  style: GoogleFonts.plusJakartaSans(
+                    fontSize: 14,
+                    color: AppColors.textSecondary,
+                  ),
+                ),
+              ],
+            ),
           ],
-        ),
+        ],
       ),
     );
   }
@@ -249,37 +551,47 @@ class _MedicalReportScreenState extends State<MedicalReportScreen> {
       children: [
         Text(
           'Ringkasan',
-          style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                fontWeight: FontWeight.bold,
-              ),
+          style: GoogleFonts.plusJakartaSans(
+            fontSize: 18,
+            fontWeight: FontWeight.bold,
+            color: AppColors.darkAccent,
+          ),
         ),
         const SizedBox(height: 12),
         
         // Main adherence card
-        Card(
-          elevation: 3,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-          color: _getAdherenceColor(summary.adherenceRate),
+        Container(
+          decoration: BoxDecoration(
+            color: _getAdherenceColor(summary.adherenceRate),
+            borderRadius: BorderRadius.circular(16),
+            boxShadow: [
+              BoxShadow(
+                color: _getAdherenceColor(summary.adherenceRate).withOpacity(0.3),
+                blurRadius: 12,
+                offset: const Offset(0, 4),
+              ),
+            ],
+          ),
           child: Padding(
-            padding: const EdgeInsets.all(20),
+            padding: const EdgeInsets.all(24),
             child: Row(
               children: [
                 Expanded(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      const Text(
+                      Text(
                         'Tingkat Kepatuhan',
-                        style: TextStyle(
-                          fontSize: 14,
+                        style: GoogleFonts.plusJakartaSans(
+                          fontSize: 15,
                           color: Colors.white70,
                         ),
                       ),
-                      const SizedBox(height: 4),
+                      const SizedBox(height: 8),
                       Text(
                         '${summary.adherenceRate}%',
-                        style: const TextStyle(
-                          fontSize: 48,
+                        style: GoogleFonts.plusJakartaSans(
+                          fontSize: 52,
                           fontWeight: FontWeight.bold,
                           color: Colors.white,
                         ),
@@ -287,18 +599,19 @@ class _MedicalReportScreenState extends State<MedicalReportScreen> {
                       const SizedBox(height: 4),
                       Text(
                         _getAdherenceMessage(summary.adherenceRate),
-                        style: const TextStyle(
-                          fontSize: 12,
-                          color: Colors.white70,
+                        style: GoogleFonts.plusJakartaSans(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w500,
+                          color: Colors.white,
                         ),
                       ),
                     ],
                   ),
                 ),
-                const Icon(
-                  Icons.favorite,
-                  size: 64,
-                  color: Colors.white38,
+                Icon(
+                  Icons.favorite_rounded,
+                  size: 72,
+                  color: Colors.white.withOpacity(0.3),
                 ),
               ],
             ),
@@ -314,7 +627,7 @@ class _MedicalReportScreenState extends State<MedicalReportScreen> {
               child: _buildStatCard(
                 'Total Jadwal',
                 '${summary.totalSchedules}',
-                Icons.event,
+                Icons.event_rounded,
                 Colors.blue,
               ),
             ),
@@ -323,7 +636,7 @@ class _MedicalReportScreenState extends State<MedicalReportScreen> {
               child: _buildStatCard(
                 'Selesai',
                 '${summary.completedSchedules}',
-                Icons.check_circle,
+                Icons.check_circle_rounded,
                 Colors.green,
               ),
             ),
@@ -336,7 +649,7 @@ class _MedicalReportScreenState extends State<MedicalReportScreen> {
               child: _buildStatCard(
                 'Terlewat',
                 '${summary.skippedSchedules}',
-                Icons.cancel,
+                Icons.cancel_rounded,
                 Colors.orange,
               ),
             ),
@@ -345,7 +658,7 @@ class _MedicalReportScreenState extends State<MedicalReportScreen> {
               child: _buildStatCard(
                 'Obat Aktif',
                 '${summary.activeMedications}',
-                Icons.medication,
+                Icons.medication_rounded,
                 AppColors.primary,
               ),
             ),
@@ -356,19 +669,28 @@ class _MedicalReportScreenState extends State<MedicalReportScreen> {
   }
 
   Widget _buildStatCard(String label, String value, IconData icon, Color color) {
-    return Card(
-      elevation: 2,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+    return Container(
+      decoration: BoxDecoration(
+        color: Colors.white,
+        borderRadius: BorderRadius.circular(12),
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.04),
+            blurRadius: 8,
+            offset: const Offset(0, 2),
+          ),
+        ],
+      ),
       child: Padding(
         padding: const EdgeInsets.all(16),
         child: Column(
           children: [
-            Icon(icon, color: color, size: 28),
+            Icon(icon, color: color, size: 32),
             const SizedBox(height: 8),
             Text(
               value,
-              style: TextStyle(
-                fontSize: 24,
+              style: GoogleFonts.plusJakartaSans(
+                fontSize: 32,
                 fontWeight: FontWeight.bold,
                 color: color,
               ),
@@ -376,7 +698,10 @@ class _MedicalReportScreenState extends State<MedicalReportScreen> {
             const SizedBox(height: 4),
             Text(
               label,
-              style: const TextStyle(fontSize: 12, color: Colors.grey),
+              style: GoogleFonts.plusJakartaSans(
+                fontSize: 13,
+                color: AppColors.textSecondary,
+              ),
               textAlign: TextAlign.center,
             ),
           ],
@@ -391,26 +716,78 @@ class _MedicalReportScreenState extends State<MedicalReportScreen> {
       children: [
         Text(
           'Grafik Kepatuhan Harian',
-          style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                fontWeight: FontWeight.bold,
-              ),
+          style: GoogleFonts.plusJakartaSans(
+            fontSize: 18,
+            fontWeight: FontWeight.bold,
+            color: AppColors.darkAccent,
+          ),
         ),
         const SizedBox(height: 12),
-        Card(
-          elevation: 2,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        Container(
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(16),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withOpacity(0.04),
+                blurRadius: 8,
+                offset: const Offset(0, 2),
+              ),
+            ],
+          ),
           child: Padding(
-            padding: const EdgeInsets.all(16),
+            padding: const EdgeInsets.all(20),
             child: SizedBox(
               height: 200,
-              child: LineChart(
-                LineChartData(
-                  gridData: FlGridData(
-                    show: true,
-                    drawVerticalLine: false,
-                    horizontalInterval: 25,
+              child: BarChart(
+                BarChartData(
+                  alignment: BarChartAlignment.spaceAround,
+                  maxY: 100,
+                  minY: 0,
+                  barTouchData: BarTouchData(
+                    enabled: true,
+                    touchTooltipData: BarTouchTooltipData(
+                      getTooltipItem: (group, groupIndex, rod, rodIndex) {
+                        final date = DateTime.parse(_report!.dailyAdherence[groupIndex].date);
+                        return BarTooltipItem(
+                          '${date.day} ${DateFormat('MMM').format(date)}\n${rod.toY.toInt()}%',
+                          GoogleFonts.plusJakartaSans(
+                            color: Colors.white,
+                            fontWeight: FontWeight.bold,
+                            fontSize: 12,
+                          ),
+                        );
+                      },
+                    ),
                   ),
                   titlesData: FlTitlesData(
+                    show: true,
+                    bottomTitles: AxisTitles(
+                      sideTitles: SideTitles(
+                        showTitles: true,
+                        getTitlesWidget: (value, meta) {
+                          if (value.toInt() >= 0 && value.toInt() < _report!.dailyAdherence.length) {
+                            final date = DateTime.parse(_report!.dailyAdherence[value.toInt()].date);
+                            // Show every 5th day
+                            if (value.toInt() % 5 == 0 || value.toInt() == _report!.dailyAdherence.length - 1) {
+                              return Padding(
+                                padding: const EdgeInsets.only(top: 8),
+                                child: Text(
+                                  '${date.day}',
+                                  style: GoogleFonts.plusJakartaSans(
+                                    fontSize: 11,
+                                    color: AppColors.textSecondary,
+                                    fontWeight: FontWeight.w500,
+                                  ),
+                                ),
+                              );
+                            }
+                          }
+                          return const SizedBox.shrink();
+                        },
+                        reservedSize: 30,
+                      ),
+                    ),
                     leftTitles: AxisTitles(
                       sideTitles: SideTitles(
                         showTitles: true,
@@ -419,67 +796,103 @@ class _MedicalReportScreenState extends State<MedicalReportScreen> {
                         getTitlesWidget: (value, meta) {
                           return Text(
                             '${value.toInt()}%',
-                            style: const TextStyle(fontSize: 10),
+                            style: GoogleFonts.plusJakartaSans(
+                              fontSize: 11,
+                              color: AppColors.textSecondary,
+                              fontWeight: FontWeight.w500,
+                            ),
                           );
-                        },
-                      ),
-                    ),
-                    bottomTitles: AxisTitles(
-                      sideTitles: SideTitles(
-                        showTitles: true,
-                        interval: 5,
-                        getTitlesWidget: (value, meta) {
-                          if (value.toInt() >= 0 && value.toInt() < _report!.dailyAdherence.length) {
-                            final date = DateTime.parse(_report!.dailyAdherence[value.toInt()].date);
-                            return Padding(
-                              padding: const EdgeInsets.only(top: 8),
-                              child: Text(
-                                '${date.day}',
-                                style: const TextStyle(fontSize: 10),
-                              ),
-                            );
-                          }
-                          return const Text('');
                         },
                       ),
                     ),
                     topTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
                     rightTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
                   ),
+                  gridData: FlGridData(
+                    show: true,
+                    drawVerticalLine: false,
+                    horizontalInterval: 25,
+                    getDrawingHorizontalLine: (value) {
+                      return FlLine(
+                        color: Colors.grey[200]!,
+                        strokeWidth: 1,
+                      );
+                    },
+                  ),
                   borderData: FlBorderData(show: false),
-                  minY: 0,
-                  maxY: 100,
-                  lineBarsData: [
-                    LineChartBarData(
-                      spots: _report!.dailyAdherence.asMap().entries.map((entry) {
-                        return FlSpot(
-                          entry.key.toDouble(),
-                          entry.value.adherenceRate.toDouble(),
-                        );
-                      }).toList(),
-                      isCurved: true,
-                      color: AppColors.primary,
-                      barWidth: 3,
-                      dotData: FlDotData(
-                        show: true,
-                        getDotPainter: (spot, percent, barData, index) {
-                          return FlDotCirclePainter(
-                            radius: 4,
-                            color: Colors.white,
-                            strokeWidth: 2,
-                            strokeColor: AppColors.primary,
-                          );
-                        },
-                      ),
-                      belowBarData: BarAreaData(
-                        show: true,
-                        color: AppColors.primary.withOpacity(0.1),
-                      ),
-                    ),
-                  ],
+                  barGroups: _report!.dailyAdherence.asMap().entries.map((entry) {
+                    final index = entry.key;
+                    final data = entry.value;
+                    final rate = data.adherenceRate.toDouble();
+                    
+                    // Color based on adherence rate
+                    Color barColor;
+                    if (rate >= 80) {
+                      barColor = Colors.green;
+                    } else if (rate >= 60) {
+                      barColor = Colors.orange;
+                    } else if (rate > 0) {
+                      barColor = Colors.red;
+                    } else {
+                      barColor = Colors.grey[300]!;
+                    }
+                    
+                    return BarChartGroupData(
+                      x: index,
+                      barRods: [
+                        BarChartRodData(
+                          toY: rate,
+                          color: barColor,
+                          width: 8,
+                          borderRadius: const BorderRadius.only(
+                            topLeft: Radius.circular(4),
+                            topRight: Radius.circular(4),
+                          ),
+                        ),
+                      ],
+                    );
+                  }).toList(),
                 ),
               ),
             ),
+          ),
+        ),
+        const SizedBox(height: 8),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 4),
+          child: Row(
+            mainAxisAlignment: MainAxisAlignment.center,
+            children: [
+              _buildLegendItem(Colors.green, 'Baik (≥80%)'),
+              const SizedBox(width: 16),
+              _buildLegendItem(Colors.orange, 'Cukup (60-79%)'),
+              const SizedBox(width: 16),
+              _buildLegendItem(Colors.red, 'Kurang (<60%)'),
+            ],
+          ),
+        ),
+      ],
+    );
+  }
+
+  Widget _buildLegendItem(Color color, String label) {
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Container(
+          width: 12,
+          height: 12,
+          decoration: BoxDecoration(
+            color: color,
+            borderRadius: BorderRadius.circular(2),
+          ),
+        ),
+        const SizedBox(width: 6),
+        Text(
+          label,
+          style: GoogleFonts.plusJakartaSans(
+            fontSize: 11,
+            color: AppColors.textSecondary,
           ),
         ),
       ],
@@ -494,33 +907,122 @@ class _MedicalReportScreenState extends State<MedicalReportScreen> {
       children: [
         Text(
           'Daftar Obat',
-          style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                fontWeight: FontWeight.bold,
-              ),
+          style: GoogleFonts.plusJakartaSans(
+            fontSize: 18,
+            fontWeight: FontWeight.bold,
+            color: AppColors.darkAccent,
+          ),
         ),
         const SizedBox(height: 12),
-        Card(
-          elevation: 2,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        Container(
+          decoration: BoxDecoration(
+            color: Colors.white,
+            borderRadius: BorderRadius.circular(16),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withOpacity(0.04),
+                blurRadius: 8,
+                offset: const Offset(0, 2),
+              ),
+            ],
+          ),
           child: Column(
-            children: _report!.medications.map((med) {
-              return ListTile(
-                leading: Container(
-                  padding: const EdgeInsets.all(8),
-                  decoration: BoxDecoration(
-                    color: AppColors.primaryLight,
-                    borderRadius: BorderRadius.circular(8),
+            children: _report!.medications.asMap().entries.map((entry) {
+              final index = entry.key;
+              final med = entry.value;
+              final isLast = index == _report!.medications.length - 1;
+              
+              return Column(
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Container(
+                          padding: const EdgeInsets.all(10),
+                          decoration: BoxDecoration(
+                            color: AppColors.primaryLight,
+                            borderRadius: BorderRadius.circular(10),
+                          ),
+                          child: const Icon(
+                            Icons.medication_rounded,
+                            color: AppColors.primary,
+                            size: 24,
+                          ),
+                        ),
+                        const SizedBox(width: 16),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                med.name,
+                                style: GoogleFonts.plusJakartaSans(
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.bold,
+                                  color: AppColors.darkAccent,
+                                ),
+                              ),
+                              const SizedBox(height: 6),
+                              Text(
+                                med.dosage,
+                                style: GoogleFonts.plusJakartaSans(
+                                  fontSize: 14,
+                                  color: AppColors.textSecondary,
+                                ),
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                med.frequency,
+                                style: GoogleFonts.plusJakartaSans(
+                                  fontSize: 14,
+                                  color: AppColors.textSecondary,
+                                ),
+                              ),
+                              const SizedBox(height: 8),
+                              Container(
+                                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                                decoration: BoxDecoration(
+                                  color: Colors.grey[100],
+                                  borderRadius: BorderRadius.circular(8),
+                                ),
+                                child: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    Icon(
+                                      Icons.schedule_rounded,
+                                      size: 16,
+                                      color: AppColors.primary,
+                                    ),
+                                    const SizedBox(width: 6),
+                                    Flexible(
+                                      child: Text(
+                                        med.schedules,
+                                        style: GoogleFonts.plusJakartaSans(
+                                          fontSize: 13,
+                                          color: AppColors.darkAccent,
+                                        ),
+                                        overflow: TextOverflow.ellipsis,
+                                        maxLines: 2,
+                                      ),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
                   ),
-                  child: const Icon(Icons.medication, color: AppColors.primary),
-                ),
-                title: Text(
-                  med.name,
-                  style: const TextStyle(fontWeight: FontWeight.bold),
-                ),
-                subtitle: Text(
-                  '${med.dosage} • ${med.frequency}\nJadwal: ${med.schedules}',
-                ),
-                isThreeLine: true,
+                  if (!isLast)
+                    Divider(
+                      height: 1,
+                      indent: 66,
+                      color: Colors.grey[200],
+                    ),
+                ],
               );
             }).toList(),
           ),
@@ -536,25 +1038,36 @@ class _MedicalReportScreenState extends State<MedicalReportScreen> {
         children: [
           Text(
             'Catatan Insiden',
-            style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                  fontWeight: FontWeight.bold,
-                ),
+            style: GoogleFonts.plusJakartaSans(
+              fontSize: 18,
+              fontWeight: FontWeight.bold,
+              color: AppColors.darkAccent,
+            ),
           ),
           const SizedBox(height: 12),
-          Card(
-            elevation: 2,
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-            color: Colors.green.shade50,
+          Container(
+            decoration: BoxDecoration(
+              color: Colors.green.shade50,
+              borderRadius: BorderRadius.circular(16),
+              boxShadow: [
+                BoxShadow(
+                  color: Colors.black.withOpacity(0.04),
+                  blurRadius: 8,
+                  offset: const Offset(0, 2),
+                ),
+              ],
+            ),
             child: Padding(
               padding: const EdgeInsets.all(20),
               child: Row(
                 children: [
-                  Icon(Icons.check_circle, color: Colors.green.shade700, size: 32),
+                  Icon(Icons.check_circle_rounded, color: Colors.green.shade700, size: 36),
                   const SizedBox(width: 16),
                   Expanded(
                     child: Text(
                       'Tidak ada insiden tercatat bulan ini',
-                      style: TextStyle(
+                      style: GoogleFonts.plusJakartaSans(
+                        fontSize: 15,
                         color: Colors.green.shade900,
                         fontWeight: FontWeight.w500,
                       ),
@@ -573,27 +1086,85 @@ class _MedicalReportScreenState extends State<MedicalReportScreen> {
       children: [
         Text(
           'Catatan Insiden',
-          style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                fontWeight: FontWeight.bold,
-              ),
+          style: GoogleFonts.plusJakartaSans(
+            fontSize: 18,
+            fontWeight: FontWeight.bold,
+            color: AppColors.darkAccent,
+          ),
         ),
         const SizedBox(height: 12),
-        Card(
-          elevation: 2,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-          color: Colors.orange.shade50,
+        Container(
+          decoration: BoxDecoration(
+            color: Colors.orange.shade50,
+            borderRadius: BorderRadius.circular(16),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withOpacity(0.04),
+                blurRadius: 8,
+                offset: const Offset(0, 2),
+              ),
+            ],
+          ),
           child: Column(
-            children: _report!.incidents.map((incident) {
-              return ListTile(
-                leading: Icon(Icons.warning_amber, color: Colors.orange.shade700),
-                title: Text(
-                  DateFormat('dd MMM yyyy, HH:mm').format(incident.date),
-                  style: const TextStyle(fontWeight: FontWeight.bold),
-                ),
-                subtitle: Text(
-                  '${incident.medicationName} (${incident.scheduledTime})\n${incident.note}',
-                ),
-                isThreeLine: true,
+            children: _report!.incidents.asMap().entries.map((entry) {
+              final index = entry.key;
+              final incident = entry.value;
+              final isLast = index == _report!.incidents.length - 1;
+              
+              return Column(
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.all(16),
+                    child: Row(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Icon(
+                          Icons.warning_amber_rounded,
+                          color: Colors.orange.shade700,
+                          size: 28,
+                        ),
+                        const SizedBox(width: 16),
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                DateFormat('dd MMM yyyy, HH:mm').format(incident.date),
+                                style: GoogleFonts.plusJakartaSans(
+                                  fontSize: 14,
+                                  fontWeight: FontWeight.bold,
+                                  color: Colors.orange.shade900,
+                                ),
+                              ),
+                              const SizedBox(height: 6),
+                              Text(
+                                '${incident.medicationName} (${incident.scheduledTime})',
+                                style: GoogleFonts.plusJakartaSans(
+                                  fontSize: 14,
+                                  color: Colors.orange.shade800,
+                                ),
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                incident.note,
+                                style: GoogleFonts.plusJakartaSans(
+                                  fontSize: 13,
+                                  color: Colors.orange.shade700,
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  if (!isLast)
+                    Divider(
+                      height: 1,
+                      indent: 60,
+                      color: Colors.orange.shade200,
+                    ),
+                ],
               );
             }).toList(),
           ),
@@ -613,6 +1184,58 @@ class _MedicalReportScreenState extends State<MedicalReportScreen> {
     if (rate >= 80) return 'Baik';
     if (rate >= 60) return 'Cukup';
     return 'Perlu Perhatian';
+  }
+
+  Widget _buildBottomButton() {
+    return Container(
+      decoration: BoxDecoration(
+        color: Colors.white,
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.08),
+            blurRadius: 8,
+            offset: const Offset(0, -2),
+          ),
+        ],
+      ),
+      child: SafeArea(
+        child: Padding(
+          padding: const EdgeInsets.all(16),
+          child: SizedBox(
+            width: double.infinity,
+            child: ElevatedButton.icon(
+              onPressed: _isGeneratingPdf ? null : _downloadPDF,
+              icon: _isGeneratingPdf
+                  ? const SizedBox(
+                      width: 20,
+                      height: 20,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                      ),
+                    )
+                  : const Icon(Icons.download_rounded),
+              label: Text(
+                _isGeneratingPdf ? 'Membuat PDF...' : 'Unduh PDF',
+                style: GoogleFonts.plusJakartaSans(
+                  fontSize: 16,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              style: ElevatedButton.styleFrom(
+                backgroundColor: AppColors.primary,
+                foregroundColor: Colors.white,
+                padding: const EdgeInsets.symmetric(vertical: 16),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(12),
+                ),
+                elevation: 0,
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
   }
 
   void _downloadPDF() async {

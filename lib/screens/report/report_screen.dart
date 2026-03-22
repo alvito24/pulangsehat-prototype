@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:google_fonts/google_fonts.dart';
 import '../../core/theme.dart';
 import '../../services/user_service.dart';
 import 'medical_report_screen.dart';
@@ -56,21 +57,6 @@ class _ReportScreenState extends State<ReportScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Colors.grey[50],
-      appBar: AppBar(
-        backgroundColor: AppColors.primary,
-        elevation: 0,
-        title: const Text(
-          'Laporan Kesehatan',
-          style: TextStyle(color: Colors.white),
-        ),
-        centerTitle: true,
-        actions: [
-          IconButton(
-            icon: const Icon(Icons.refresh, color: Colors.white),
-            onPressed: _loadPatients,
-          ),
-        ],
-      ),
       body: _isLoading
           ? _buildSkeletonLoader()
           : _error != null
@@ -80,22 +66,41 @@ class _ReportScreenState extends State<ReportScreen> {
                   : RefreshIndicator(
                       onRefresh: _loadPatients,
                       child: SingleChildScrollView(
-                        padding: const EdgeInsets.all(16),
                         child: Column(
                           crossAxisAlignment: CrossAxisAlignment.start,
                           children: [
+                            const SizedBox(height: 16), // Top spacing
                             _buildInfoBanner(),
-                            const SizedBox(height: 24),
-                            Text(
-                              'Pilih Pasien',
-                              style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                                    fontWeight: FontWeight.bold,
+                            Padding(
+                              padding: const EdgeInsets.symmetric(horizontal: 16),
+                              child: Column(
+                                crossAxisAlignment: CrossAxisAlignment.start,
+                                children: [
+                                  const SizedBox(height: 24),
+                                  Text(
+                                    'Pilih Pasien',
+                                    style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                                          fontWeight: FontWeight.bold,
+                                        ),
                                   ),
+                                  const SizedBox(height: 12),
+                                ],
+                              ),
                             ),
-                            const SizedBox(height: 12),
-                            ..._patients.map((patient) => _buildPatientCard(patient)),
-                            const SizedBox(height: 24),
-                            _buildTipsCard(),
+                            ..._patients.map((patient) => Padding(
+                              padding: const EdgeInsets.symmetric(horizontal: 16),
+                              child: _buildPatientCard(patient),
+                            )),
+                            Padding(
+                              padding: const EdgeInsets.symmetric(horizontal: 16),
+                              child: Column(
+                                children: [
+                                  const SizedBox(height: 24),
+                                  _buildTipsCard(),
+                                  const SizedBox(height: 100), // Bottom spacing for nav bar
+                                ],
+                              ),
+                            ),
                           ],
                         ),
                       ),
@@ -105,33 +110,46 @@ class _ReportScreenState extends State<ReportScreen> {
 
   Widget _buildInfoBanner() {
     return Container(
+      margin: const EdgeInsets.fromLTRB(16, 16, 16, 0), // Left, Top, Right, Bottom
       padding: const EdgeInsets.all(24),
       decoration: BoxDecoration(
         gradient: const LinearGradient(
-          colors: [AppColors.primary, AppColors.darkAccent],
           begin: Alignment.topLeft,
           end: Alignment.bottomRight,
+          colors: [
+            Color(0xFF7E0B48), // Deep magenta
+            Color(0xFF4A0629), // Dark accent
+          ],
         ),
         borderRadius: BorderRadius.circular(16),
+        boxShadow: [
+          BoxShadow(
+            color: const Color(0xFF7E0B48).withOpacity(0.3),
+            blurRadius: 12,
+            offset: const Offset(0, 4),
+          ),
+        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Text(
+          Text(
             'Rekam Medis Digital',
-            style: TextStyle(
-              fontSize: 22,
-              fontWeight: FontWeight.bold,
+            style: GoogleFonts.plusJakartaSans(
+              fontSize: 16,
+              fontWeight: FontWeight.w700,
               color: Colors.white,
+              letterSpacing: 1.2,
             ),
           ),
           const SizedBox(height: 8),
           Text(
-            'Pilih profil pasien di bawah untuk melihat ringkasan kepatuhan dan mengunduh laporan PDF.',
-            style: TextStyle(
+            'Pantau dan kelola kepatuhan minum obat keluarga Anda.',
+            style: GoogleFonts.plusJakartaSans(
               fontSize: 14,
+              fontWeight: FontWeight.w400,
               color: Colors.white.withOpacity(0.9),
-              height: 1.4,
+              height: 1.5,
             ),
           ),
         ],

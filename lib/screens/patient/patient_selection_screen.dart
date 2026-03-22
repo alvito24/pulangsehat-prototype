@@ -73,7 +73,7 @@ class _PatientSelectionScreenState extends State<PatientSelectionScreen> {
         elevation: 0,
         
         title: const Text(
-          'Pilih Pasien',
+          'Scan Resep Dokter',
           style: TextStyle(
             color: Colors.white,
             fontSize: 18,

@@ -187,7 +187,11 @@ class UserService {
   }
 
   /// Get medical report for a specific patient
-  Future<Map<String, dynamic>> getMedicalReport(String patientUserId) async {
+  Future<Map<String, dynamic>> getMedicalReport(
+    String patientUserId, {
+    DateTime? startDate,
+    DateTime? endDate,
+  }) async {
     try {
       debugPrint(
         '[UserService] getMedicalReport called with patientUserId: $patientUserId',
@@ -196,14 +200,27 @@ class UserService {
       debugPrint(
         '[UserService] patientUserId isEmpty: ${patientUserId.isEmpty}',
       );
+      debugPrint('[UserService] startDate: $startDate, endDate: $endDate');
 
       // Validate patientUserId
       if (patientUserId.trim().isEmpty) {
         throw Exception('Patient User ID is required');
       }
 
+      // Build query parameters
+      final queryParams = <String, String>{};
+      if (startDate != null) {
+        queryParams['startDate'] = startDate.toIso8601String().split('T')[0];
+      }
+      if (endDate != null) {
+        queryParams['endDate'] = endDate.toIso8601String().split('T')[0];
+      }
+
+      final uri = Uri.parse('/users/patients/$patientUserId/medical-report')
+          .replace(queryParameters: queryParams.isNotEmpty ? queryParams : null);
+
       final response = await _client.get(
-        '/users/patients/$patientUserId/medical-report',
+        uri.toString(),
       );
       return response['data'] ?? response;
     } catch (e) {
