@@ -44,6 +44,7 @@ class ScheduleUtils {
     int missed = 0;
     int skipped = 0;
     int pending = 0;
+    int late = 0;
     
     for (final schedule in schedules) {
       switch (schedule.todayStatus.toLowerCase()) {
@@ -52,6 +53,9 @@ class ScheduleUtils {
           break;
         case 'missed':
           missed++;
+          break;
+        case 'late':
+          late++;
           break;
         case 'skipped':
           skipped++;
@@ -64,9 +68,10 @@ class ScheduleUtils {
     return {
       'completed': completed,
       'missed': missed,
+      'late': late,
       'skipped': skipped,
       'pending': pending,
-      'total': completed + missed + skipped + pending,
+      'total': completed + missed + late + skipped + pending,
     };
   }
   

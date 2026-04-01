@@ -3,6 +3,7 @@ import '../../models/medication_model.dart';
 import '../../services/medication_service.dart';
 import '../../core/theme.dart';
 import '../../core/config/env_config.dart';
+import '../../utils/snackbar_utils.dart';
 import 'edit_medication_screen.dart';
 
 class MedicationDetailScreen extends StatefulWidget {
@@ -56,9 +57,7 @@ class _MedicationDetailScreenState extends State<MedicationDetailScreen> {
     } catch (e) {
       if (!mounted) return;
       setState(() => _isLoading = false);
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Gagal menghapus: $e')),
-      );
+      SnackBarUtils.showError(context, 'Gagal menghapus: $e');
     }
   }
 
@@ -123,12 +122,7 @@ class _MedicationDetailScreenState extends State<MedicationDetailScreen> {
       await _service.updateSchedule(scheduleId, data);
       
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('Jadwal berhasil diperbarui'),
-            backgroundColor: Colors.green,
-          ),
-        );
+        SnackBarUtils.showSuccess(context, 'Jadwal berhasil diperbarui');
         
         // Pop back to refresh the list
         Navigator.pop(context, true);
@@ -136,12 +130,7 @@ class _MedicationDetailScreenState extends State<MedicationDetailScreen> {
     } catch (e) {
       if (mounted) {
         setState(() => _isLoading = false);
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Gagal memperbarui jadwal: $e'),
-            backgroundColor: Colors.red,
-          ),
-        );
+        SnackBarUtils.showError(context, 'Gagal memperbarui jadwal: $e');
       }
     }
   }

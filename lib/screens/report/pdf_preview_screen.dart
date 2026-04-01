@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../core/theme.dart';
+import '../../utils/snackbar_utils.dart';
 
 class PdfPreviewScreen extends StatelessWidget {
   const PdfPreviewScreen({super.key});
@@ -306,12 +307,6 @@ class PdfPreviewScreen extends StatelessWidget {
   }
 
   void _showSnackbar(BuildContext context, String message) {
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text(message),
-        behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-      ),
-    );
+    SnackBarUtils.showInfo(context, message);
   }
 }

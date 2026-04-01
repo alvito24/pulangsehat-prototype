@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import '../../core/theme.dart';
 import '../../services/user_service.dart';
+import '../../utils/snackbar_utils.dart';
 
 class ConnectPatientScreen extends StatefulWidget {
   const ConnectPatientScreen({super.key});
@@ -58,20 +59,7 @@ class _ConnectPatientScreenState extends State<ConnectPatientScreen> {
     } catch (e) {
       if (mounted) {
         setState(() => _isLoading = false);
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Row(
-              children: [
-                const Icon(Icons.error, color: Colors.white),
-                const SizedBox(width: 12),
-                Expanded(child: Text('Gagal generate kode: ${e.toString()}')),
-              ],
-            ),
-            backgroundColor: Colors.red,
-            behavior: SnackBarBehavior.floating,
-            duration: const Duration(seconds: 4),
-          ),
-        );
+        SnackBarUtils.showError(context, 'Gagal generate kode: ${e.toString()}');
       }
     }
   }
@@ -218,12 +206,7 @@ class _ConnectPatientScreenState extends State<ConnectPatientScreen> {
                       OutlinedButton.icon(
                         onPressed: () {
                           Clipboard.setData(ClipboardData(text: _generatedCode!));
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            const SnackBar(
-                              content: Text('Kode berhasil disalin'),
-                              duration: Duration(seconds: 2),
-                            ),
-                          );
+                          SnackBarUtils.showSuccess(context, 'Kode berhasil disalin', duration: const Duration(seconds: 2));
                         },
                         icon: const Icon(Icons.copy),
                         label: const Text('Salin Kode'),

@@ -4,6 +4,7 @@ import 'package:intl/intl.dart';
 import '../services/api_notification_service.dart';
 import '../services/notification_service.dart';
 import '../core/theme.dart';
+import '../utils/snackbar_utils.dart';
 
 class NotificationListScreen extends StatefulWidget {
   const NotificationListScreen({super.key});
@@ -42,15 +43,7 @@ class _NotificationListScreenState extends State<NotificationListScreen> {
       debugPrintStack(stackTrace: stackTrace);
       if (mounted) {
         setState(() => _isLoading = false);
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              'Error loading notifications: $e',
-              style: GoogleFonts.plusJakartaSans(),
-            ),
-            backgroundColor: AppColors.error,
-          ),
-        );
+        SnackBarUtils.showError(context, 'Error loading notifications: $e');
       }
     }
   }
@@ -105,16 +98,7 @@ class _NotificationListScreenState extends State<NotificationListScreen> {
       NotificationService().refreshUnreadCount();
       
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              'Semua notifikasi ditandai sudah dibaca',
-              style: GoogleFonts.plusJakartaSans(),
-            ),
-            backgroundColor: AppColors.success,
-            duration: const Duration(seconds: 2),
-          ),
-        );
+        SnackBarUtils.showSuccess(context, 'Semua notifikasi ditandai sudah dibaca', duration: const Duration(seconds: 2));
       }
     } catch (e) {
       debugPrint("Error marking all as read: $e");

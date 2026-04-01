@@ -199,13 +199,43 @@ class ApiClient {
       final streamedResponse = await request.send().timeout(const Duration(seconds: 120));
       final response = await http.Response.fromStream(streamedResponse);
 
+      // Auto-refresh on 401 for authenticated requests
+      if (response.statusCode == 401 && requiresAuth) {
+        final refreshed = await _tryRefreshToken();
+        if (refreshed) {
+          // Retry the multipart request with new token
+          final retryRequest = http.MultipartRequest('POST', url);
+          final newToken = await _storage.getToken();
+          if (newToken != null) {
+            retryRequest.headers['Authorization'] = 'Bearer $newToken';
+          }
+          if (fields != null) {
+            retryRequest.fields.addAll(fields);
+          }
+          
+          // Re-add file
+          final retryStream = http.ByteStream(file.openRead());
+          final retryMultipartFile = http.MultipartFile(
+            fieldName,
+            retryStream,
+            length,
+            filename: filename,
+            contentType: MediaType('image', ext == 'jpg' ? 'jpeg' : ext),
+          );
+          retryRequest.files.add(retryMultipartFile);
+          
+          final retryStreamedResponse = await retryRequest.send().timeout(const Duration(seconds: 120));
+          final retryResponse = await http.Response.fromStream(retryStreamedResponse);
+          return _handleResponse(retryResponse);
+        }
+      }
+
       return _handleResponse(response);
     } on SocketException {
       throw NetworkException('No internet connection');
     } on TimeoutException {
       throw ApiException('Upload timed out. Please try again.', 408);
     } catch (e) {
-      // print('API Client Upload Error: $e');
       throw ApiException('Upload failed: $e');
     }
   }
@@ -244,6 +274,20 @@ class ApiClient {
         body: body != null ? json.encode(body) : null,
       ).timeout(const Duration(seconds: 60));
 
+      // Auto-refresh on 401 for authenticated requests
+      if (response.statusCode == 401 && requiresAuth) {
+        final refreshed = await _tryRefreshToken();
+        if (refreshed) {
+          final retryHeaders = await _getHeaders(includeAuth: true);
+          final retryResponse = await http.put(
+            url,
+            headers: retryHeaders,
+            body: body != null ? json.encode(body) : null,
+          ).timeout(const Duration(seconds: 60));
+          return _handleResponse(retryResponse);
+        }
+      }
+
       return _handleResponse(response);
     } on SocketException {
       throw NetworkException('No internet connection');
@@ -270,6 +314,20 @@ class ApiClient {
         body: body != null ? json.encode(body) : null,
       ).timeout(const Duration(seconds: 60));
 
+      // Auto-refresh on 401 for authenticated requests
+      if (response.statusCode == 401 && requiresAuth) {
+        final refreshed = await _tryRefreshToken();
+        if (refreshed) {
+          final retryHeaders = await _getHeaders(includeAuth: true);
+          final retryResponse = await http.patch(
+            url,
+            headers: retryHeaders,
+            body: body != null ? json.encode(body) : null,
+          ).timeout(const Duration(seconds: 60));
+          return _handleResponse(retryResponse);
+        }
+      }
+
       return _handleResponse(response);
     } on SocketException {
       throw NetworkException('No internet connection');
@@ -293,6 +351,19 @@ class ApiClient {
         url,
         headers: headers,
       ).timeout(const Duration(seconds: 60));
+
+      // Auto-refresh on 401 for authenticated requests
+      if (response.statusCode == 401 && requiresAuth) {
+        final refreshed = await _tryRefreshToken();
+        if (refreshed) {
+          final retryHeaders = await _getHeaders(includeAuth: true);
+          final retryResponse = await http.delete(
+            url,
+            headers: retryHeaders,
+          ).timeout(const Duration(seconds: 60));
+          return _handleResponse(retryResponse);
+        }
+      }
 
       return _handleResponse(response);
     } on SocketException {

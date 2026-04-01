@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../models/medication_model.dart';
 import '../../services/medication_service.dart';
 import '../../core/theme.dart';
+import '../../utils/snackbar_utils.dart';
 
 class EditMedicationScreen extends StatefulWidget {
   final MedicationModel medication;
@@ -53,15 +54,11 @@ class _EditMedicationScreenState extends State<EditMedicationScreen> {
       
       if (!mounted) return;
       
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Data obat berhasil diperbarui')),
-      );
+      SnackBarUtils.showSuccess(context, 'Data obat berhasil diperbarui');
       Navigator.pop(context, true); // Return true to indicate success
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Gagal memperbarui: $e')),
-      );
+      SnackBarUtils.showError(context, 'Gagal memperbarui: $e');
       setState(() => _isSaving = false);
     }
   }

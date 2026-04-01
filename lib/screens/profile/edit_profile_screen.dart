@@ -8,6 +8,7 @@ import '../../core/config/env_config.dart';
 import '../../services/api/api_client.dart';
 import '../../services/storage/secure_storage.dart';
 import '../../providers/auth_provider.dart';
+import '../../utils/snackbar_utils.dart';
 
 class EditProfileScreen extends StatefulWidget {
   const EditProfileScreen({super.key});
@@ -92,15 +93,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
         debugPrint('Error loading from storage: $storageError');
         if (mounted) {
           setState(() => _isLoading = false);
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(
-                'Gagal memuat data profil',
-                style: GoogleFonts.plusJakartaSans(),
-              ),
-              backgroundColor: AppColors.error,
-            ),
-          );
+          SnackBarUtils.showError(context, 'Gagal memuat data profil');
         }
       }
     }
@@ -200,28 +193,12 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
       }
 
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              'Profil berhasil diperbarui',
-              style: GoogleFonts.plusJakartaSans(),
-            ),
-            backgroundColor: AppColors.success,
-          ),
-        );
+        SnackBarUtils.showSuccess(context, 'Profil berhasil diperbarui');
         Navigator.pop(context, true);
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              'Gagal memperbarui profil: ${e.toString()}',
-              style: GoogleFonts.plusJakartaSans(),
-            ),
-            backgroundColor: AppColors.error,
-          ),
-        );
+        SnackBarUtils.showError(context, 'Gagal memperbarui profil: ${e.toString()}');
       }
     } finally {
       if (mounted) {

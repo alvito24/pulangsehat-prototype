@@ -5,12 +5,12 @@ import '../../core/theme.dart';
 import '../../services/user_service.dart';
 import '../../services/medication_service.dart';
 import '../../services/api_notification_service.dart';
-import '../../services/article_service.dart';
 import '../../services/notification_service.dart';
 import '../../services/dashboard_cache_service.dart';
 import '../../models/dashboard_model.dart';
-import '../../models/health_article.dart';
 import '../../utils/schedule_utils.dart';
+import '../../utils/snackbar_utils.dart';
+import '../../utils/secure_logger.dart';
 import '../notification_list_screen.dart';
 import 'connect_patient_screen.dart';
 import 'dart:async';
@@ -26,14 +26,14 @@ class _CaregiverHomeScreenState extends State<CaregiverHomeScreen> {
   final MedicationService _medicationService = MedicationService();
   final UserService _userService = UserService();
   final ApiNotificationService _notificationService = ApiNotificationService();
-  final ArticleService _articleService = ArticleService();
   
   bool _isLoading = true;
   List<ScheduleItem> _upcomingSchedules = [];
   List<PatientData> _patients = [];
-  List<HealthArticle> _recommendedArticles = [];
   int _selectedPatientIndex = 0;
   String _caregiverName = 'Caregiver';
+  String? _caregiverProfileImage;
+  int _unreadNotificationCount = 0;
   
   // Performance optimizations
   final Map<String, List<ScheduleItem>> _sortedSchedulesCache = {};
@@ -46,12 +46,18 @@ class _CaregiverHomeScreenState extends State<CaregiverHomeScreen> {
   DateTime? _lastSyncTime;
   StreamSubscription? _socketSubscription;
   Timer? _reconnectTimer;
+  
+  // WebSocket listener references (for proper cleanup)
+  void Function(dynamic)? _statusUpdateListener;
+  void Function(dynamic)? _missedAlertListener;
+  void Function(dynamic)? _patientConnectedListener;
 
   @override
   void initState() {
     super.initState();
     _loadData();
     _loadCaregiverName();
+    _loadUnreadNotificationCount();
     _initializeWebSocket();
   }
 
@@ -60,10 +66,18 @@ class _CaregiverHomeScreenState extends State<CaregiverHomeScreen> {
     _socketSubscription?.cancel();
     _reconnectTimer?.cancel();
     
-    // Proper socket cleanup
+    // Proper socket cleanup - remove only our listeners
     if (_socket != null) {
-      _socket!.clearListeners();
-      _socket!.disconnect();
+      if (_statusUpdateListener != null) {
+        _socket!.off('medication:status-update', _statusUpdateListener);
+      }
+      if (_missedAlertListener != null) {
+        _socket!.off('medication:missed-alert', _missedAlertListener);
+      }
+      if (_patientConnectedListener != null) {
+        _socket!.off('patient:connected', _patientConnectedListener);
+      }
+      // Don't call clearListeners() or disconnect() - socket is shared with NotificationService
       _socket = null;
     }
     
@@ -126,6 +140,22 @@ class _CaregiverHomeScreenState extends State<CaregiverHomeScreen> {
     
     debugPrint('[CaregiverHome] Setting up socket listeners');
     
+    // Store listener functions for proper cleanup
+    _statusUpdateListener = (data) {
+      SecureLogger.logSocket(event: 'medication:status-update', data: data);
+      _handleMedicationStatusUpdate(data);
+    };
+    
+    _missedAlertListener = (data) {
+      SecureLogger.logSocket(event: 'medication:missed-alert', data: data);
+      _handleMissedMedicationAlert(data);
+    };
+    
+    _patientConnectedListener = (data) {
+      SecureLogger.logSocket(event: 'patient:connected', data: data);
+      _handlePatientConnected(data);
+    };
+    
     // Connection state listeners
     _socket!.onConnect((_) {
       debugPrint('[CaregiverHome] ✅ Socket connected');
@@ -161,23 +191,10 @@ class _CaregiverHomeScreenState extends State<CaregiverHomeScreen> {
       }
     });
     
-    // Medication status update event
-    _socket!.on('medication:status-update', (data) {
-      debugPrint('[CaregiverHome] 📊 Medication status update received: $data');
-      _handleMedicationStatusUpdate(data);
-    });
-    
-    // Missed medication alert event
-    _socket!.on('medication:missed-alert', (data) {
-      debugPrint('[CaregiverHome] ⚠️ Missed medication alert received: $data');
-      _handleMissedMedicationAlert(data);
-    });
-    
-    // Patient connected event
-    _socket!.on('patient:connected', (data) {
-      debugPrint('[CaregiverHome] 👥 Patient connected: $data');
-      _handlePatientConnected(data);
-    });
+    // Register event listeners
+    _socket!.on('medication:status-update', _statusUpdateListener!);
+    _socket!.on('medication:missed-alert', _missedAlertListener!);
+    _socket!.on('patient:connected', _patientConnectedListener!);
   }
 
   /// Schedule WebSocket reconnection
@@ -242,25 +259,17 @@ class _CaregiverHomeScreenState extends State<CaregiverHomeScreen> {
       // Show snackbar notification
       if (mounted) {
         final statusText = newStatus == 'completed' ? 'meminum' : 'melewati';
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Row(
-              children: [
-                Icon(
-                  newStatus == 'completed' ? Icons.check_circle : Icons.cancel,
-                  color: Colors.white,
-                ),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Text('${patient.name} telah $statusText ${schedule.medicationName}'),
-                ),
-              ],
-            ),
-            backgroundColor: newStatus == 'completed' ? Colors.green : Colors.orange,
-            behavior: SnackBarBehavior.floating,
-            duration: const Duration(seconds: 3),
-          ),
-        );
+        if (newStatus == 'completed') {
+          SnackBarUtils.showSuccess(
+            context,
+            '${patient.name} telah $statusText ${schedule.medicationName}',
+          );
+        } else {
+          SnackBarUtils.showWarning(
+            context,
+            '${patient.name} telah $statusText ${schedule.medicationName}',
+          );
+        }
       }
     } catch (e) {
       debugPrint('[CaregiverHome] Error handling medication update: $e');
@@ -309,28 +318,15 @@ class _CaregiverHomeScreenState extends State<CaregiverHomeScreen> {
       
       // Show critical alert
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Row(
-              children: [
-                const Icon(Icons.warning, color: Colors.white),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Text('⚠️ $patientName melewatkan $medicationName'),
-                ),
-              ],
-            ),
-            backgroundColor: Colors.red,
-            behavior: SnackBarBehavior.floating,
-            duration: const Duration(seconds: 5),
-            action: SnackBarAction(
-              label: 'Telepon',
-              textColor: Colors.white,
-              onPressed: () {
-                _showSendReminderDialog(patient.userId, patient.name);
-              },
-            ),
-          ),
+        SnackBarUtils.showWithAction(
+          context,
+          '⚠️ $patientName melewatkan $medicationName',
+          actionLabel: 'Telepon',
+          onAction: () {
+            _showSendReminderDialog(patient.userId, patient.name);
+          },
+          backgroundColor: Colors.red,
+          duration: const Duration(seconds: 5),
         );
       }
     } catch (e) {
@@ -352,10 +348,25 @@ class _CaregiverHomeScreenState extends State<CaregiverHomeScreen> {
       if (mounted) {
         setState(() {
           _caregiverName = profile.name ?? 'Caregiver';
+          _caregiverProfileImage = profile.profileImageUrl;
         });
       }
     } catch (e) {
       debugPrint('Error loading caregiver name: $e');
+    }
+  }
+
+  Future<void> _loadUnreadNotificationCount() async {
+    try {
+      final notifications = await _notificationService.getNotifications();
+      final unreadCount = notifications.where((n) => !n.isRead).length;
+      if (mounted) {
+        setState(() {
+          _unreadNotificationCount = unreadCount;
+        });
+      }
+    } catch (e) {
+      debugPrint('Error loading unread notification count: $e');
     }
   }
 
@@ -382,19 +393,10 @@ class _CaregiverHomeScreenState extends State<CaregiverHomeScreen> {
       // Cache the successful result
       await DashboardCacheService.cacheDashboard(dashboard);
       
-      // Load article recommendations in parallel
-      List<HealthArticle> articles = [];
-      try {
-        articles = await _articleService.getRecommendations(limit: 5);
-      } catch (e) {
-        debugPrint("Error loading article recommendations: $e");
-      }
-      
       if (mounted) {
         setState(() {
           _upcomingSchedules = dashboard!.upcomingSchedules;
           _patients = dashboard.patients;
-          _recommendedArticles = articles;
           _isLoading = false;
           
           // Clear caches when new data arrives
@@ -409,9 +411,7 @@ class _CaregiverHomeScreenState extends State<CaregiverHomeScreen> {
       debugPrint('Error loading home data: $e');
       if (mounted) {
         setState(() => _isLoading = false);
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Gagal memuat data: $e')),
-        );
+        SnackBarUtils.showError(context, 'Gagal memuat data: $e');
       }
     }
   }
@@ -437,145 +437,172 @@ class _CaregiverHomeScreenState extends State<CaregiverHomeScreen> {
         : null;
 
     return Scaffold(
-      backgroundColor: const Color(0xFFF5F5F5),
-      body: _isLoading 
-        ? const Center(child: CircularProgressIndicator())
-        : RefreshIndicator(
-            onRefresh: () async {
-              await DashboardCacheService.clearDashboardCache();
-              await _loadData(forceRefresh: true);
-            },
-            child: SingleChildScrollView(
-              physics: const AlwaysScrollableScrollPhysics(),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  _buildHeader(),
-                  _buildTitleSection(),
-                    if (_patients.isNotEmpty) ...[
-                      _buildPatientSelector(),
-                      if (selectedPatient != null) ...[
-                        _buildHorizontalStatsHeroCard(selectedPatient),
-                        _buildTimelineSection(selectedPatient),
-                      ],
-                    ] else
-                      _buildEmptyPatientState(),
-                  const SizedBox(height: 100), // Bottom padding for navbar
-                ],
+      backgroundColor: Colors.white,
+      body: SafeArea(
+        top: false, // Header handles top padding
+        child: _isLoading 
+          ? const Center(child: CircularProgressIndicator())
+          : RefreshIndicator(
+              onRefresh: () async {
+                await DashboardCacheService.clearDashboardCache();
+                await _loadData(forceRefresh: true);
+              },
+              child: SingleChildScrollView(
+                physics: const AlwaysScrollableScrollPhysics(),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    _buildHeader(),
+                    _buildTitleSection(),
+                      if (_patients.isNotEmpty) ...[
+                        _buildPatientSelector(),
+                        if (selectedPatient != null) ...[
+                          _buildHorizontalStatsHeroCard(selectedPatient),
+                          _buildTimelineSection(selectedPatient),
+                        ],
+                      ] else
+                        _buildEmptyPatientState(),
+                    const SizedBox(height: 100), // Bottom padding for navbar
+                  ],
+                ),
               ),
             ),
-          ),
+      ),
     );
   }
 
   Widget _buildHeader() {
     return Container(
-      width: double.infinity,
-      decoration: BoxDecoration(
-        gradient: const LinearGradient(
-          colors: [AppColors.primary, AppColors.darkAccent],
-          begin: Alignment.topLeft,
-          end: Alignment.bottomRight,
-        ),
-        borderRadius: const BorderRadius.only(
-          bottomLeft: Radius.circular(24),
-          bottomRight: Radius.circular(24),
-        ),
-      ),
+      color: Colors.white,
       child: SafeArea(
         bottom: false,
         child: Padding(
-          padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
+          padding: const EdgeInsets.fromLTRB(20, 28, 20, 16),
           child: Row(
             children: [
-              // Profile Avatar
+              // Profile Avatar (Figma style - border maroon)
               Container(
-                width: 48,
-                height: 48,
+                width: 45,
+                height: 45,
                 decoration: BoxDecoration(
                   shape: BoxShape.circle,
                   border: Border.all(
-                    color: Colors.white.withOpacity(0.3),
+                    color: const Color(0xFF7E0B48),
                     width: 2,
                   ),
                 ),
-                child: CircleAvatar(
-                  radius: 22,
-                  backgroundColor: Colors.white.withOpacity(0.2),
-                  child: Text(
-                    _caregiverName.isNotEmpty ? _caregiverName[0].toUpperCase() : 'C',
-                    style: GoogleFonts.plusJakartaSans(
-                      fontSize: 18,
-                      fontWeight: FontWeight.w700,
-                      color: Colors.white,
-                    ),
+                child: ClipOval(
+                  child: _caregiverProfileImage != null
+                      ? Image.network(
+                          _caregiverProfileImage!,
+                          width: 45,
+                          height: 45,
+                          fit: BoxFit.cover,
+                          errorBuilder: (context, error, stackTrace) {
+                            return CircleAvatar(
+                              radius: 20,
+                              backgroundColor: Colors.grey[200],
+                              child: Text(
+                                _caregiverName.isNotEmpty ? _caregiverName[0].toUpperCase() : 'C',
+                                style: GoogleFonts.plusJakartaSans(
+                                  fontSize: 16,
+                                  fontWeight: FontWeight.w600,
+                                  color: const Color(0xFF7E0B48),
+                                ),
+                              ),
+                            );
+                          },
+                        )
+                      : CircleAvatar(
+                          radius: 20,
+                          backgroundColor: Colors.grey[200],
+                          child: Text(
+                            _caregiverName.isNotEmpty ? _caregiverName[0].toUpperCase() : 'C',
+                            style: GoogleFonts.plusJakartaSans(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w600,
+                              color: const Color(0xFF7E0B48),
+                            ),
+                          ),
+                        ),
+                ),
+              ),
+              const SizedBox(width: 10),
+              // Greeting Text (Figma style - "Hi" bold, name regular)
+              Expanded(
+                child: RichText(
+                  text: TextSpan(
+                    children: [
+                      TextSpan(
+                        text: 'Hi',
+                        style: GoogleFonts.plusJakartaSans(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w700,
+                          color: const Color(0xFF7E0B48),
+                        ),
+                      ),
+                      TextSpan(
+                        text: ', ',
+                        style: GoogleFonts.plusJakartaSans(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w500,
+                          color: const Color(0xFF7E0B48),
+                        ),
+                      ),
+                      TextSpan(
+                        text: _caregiverName.split(' ')[0],
+                        style: GoogleFonts.plusJakartaSans(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w400,
+                          color: const Color(0xFF7E0B48),
+                        ),
+                      ),
+                    ],
                   ),
                 ),
               ),
-              const SizedBox(width: 12),
-              // Greeting Text
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      'Hi, ${_caregiverName.split(' ')[0]}',
-                      style: GoogleFonts.plusJakartaSans(
-                        fontSize: 20,
-                        fontWeight: FontWeight.w700,
-                        color: Colors.white,
-                      ),
-                    ),
-                    Text(
-                      'Caregiver Dashboard',
-                      style: GoogleFonts.plusJakartaSans(
-                        fontSize: 12,
-                        fontWeight: FontWeight.w400,
-                        color: Colors.white.withOpacity(0.8),
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-              // Notification Bell
+              // Notification Bell (Figma style - solid maroon background)
               InkWell(
-                onTap: () {
-                  Navigator.push(
+                onTap: () async {
+                  await Navigator.push(
                     context,
                     MaterialPageRoute(
                       builder: (context) => const NotificationListScreen(),
                     ),
                   );
+                  _loadUnreadNotificationCount();
                 },
-                borderRadius: BorderRadius.circular(22),
+                borderRadius: BorderRadius.circular(16),
                 child: Container(
-                  width: 44,
-                  height: 44,
+                  width: 32,
+                  height: 32,
                   decoration: BoxDecoration(
-                    color: Colors.white.withOpacity(0.2),
+                    color: const Color(0xFF7E0B48),
                     shape: BoxShape.circle,
                   ),
                   child: Stack(
                     children: [
                       const Center(
                         child: Icon(
-                          Icons.notifications_outlined,
+                          Icons.notifications,
                           color: Colors.white,
-                          size: 22,
+                          size: 18,
                         ),
                       ),
-                      Positioned(
-                        right: 10,
-                        top: 10,
-                        child: Container(
-                          width: 8,
-                          height: 8,
-                          decoration: const BoxDecoration(
-                            color: Color(0xFFFF4444),
-                            shape: BoxShape.circle,
+                      // Red dot badge - only show if there are unread notifications
+                      if (_unreadNotificationCount > 0)
+                        Positioned(
+                          right: 6,
+                          top: 6,
+                          child: Container(
+                            width: 8,
+                            height: 8,
+                            decoration: const BoxDecoration(
+                              color: Color(0xFFFF4444),
+                              shape: BoxShape.circle,
+                            ),
                           ),
                         ),
-                      ),
                     ],
                   ),
                 ),
@@ -589,38 +616,39 @@ class _CaregiverHomeScreenState extends State<CaregiverHomeScreen> {
 
   Widget _buildTitleSection() {
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 20, 20, 16),
+      padding: const EdgeInsets.fromLTRB(20, 24, 20, 16),
       child: Row(
         mainAxisAlignment: MainAxisAlignment.spaceBetween,
         children: [
           Text(
-            'Status Pemantauan',
+            'Pemantuan',
             style: GoogleFonts.plusJakartaSans(
               fontSize: 24,
               fontWeight: FontWeight.w700,
               color: const Color(0xFF7E0B48),
             ),
           ),
+          const SizedBox(width: 8),
           Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+            padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
             decoration: BoxDecoration(
-              color: const Color(0xFF7E0B48).withOpacity(0.1),
-              borderRadius: BorderRadius.circular(12),
+              color: Colors.white,
+              borderRadius: BorderRadius.circular(8),
             ),
             child: Row(
               mainAxisSize: MainAxisSize.min,
               children: [
                 Icon(
-                  Icons.calendar_today_outlined,
+                  Icons.calendar_today,
                   color: const Color(0xFF7E0B48),
-                  size: 14,
+                  size: 18,
                 ),
-                const SizedBox(width: 6),
+                const SizedBox(width: 8),
                 Text(
                   _getCurrentDateString(),
                   style: GoogleFonts.plusJakartaSans(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w500,
+                    fontSize: 14,
+                    fontWeight: FontWeight.w400,
                     color: const Color(0xFF7E0B48),
                   ),
                 ),
@@ -635,8 +663,8 @@ class _CaregiverHomeScreenState extends State<CaregiverHomeScreen> {
   String _getCurrentDateString() {
     final now = DateTime.now();
     final months = [
-      'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-      'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'
+      'January', 'February', 'March', 'April', 'May', 'June',
+      'July', 'August', 'September', 'October', 'November', 'December'
     ];
     return '${now.day} ${months[now.month - 1]} ${now.year}';
   }
@@ -656,7 +684,6 @@ class _CaregiverHomeScreenState extends State<CaregiverHomeScreen> {
                 final patient = _patients[index];
                 final isSelected = _selectedPatientIndex == index;
                 final patientName = patient.name.split(' ')[0];
-                final relation = _getRelationText(index);
                 
                 return Padding(
                   padding: const EdgeInsets.only(right: 12),
@@ -682,7 +709,7 @@ class _CaregiverHomeScreenState extends State<CaregiverHomeScreen> {
                         ],
                       ),
                       child: Text(
-                        '$patientName ($relation)',
+                        patientName,
                         style: GoogleFonts.plusJakartaSans(
                           fontSize: 14,
                           fontWeight: FontWeight.w600,
@@ -700,19 +727,7 @@ class _CaregiverHomeScreenState extends State<CaregiverHomeScreen> {
     );
   }
 
-  String _getRelationText(int index) {
-    // Mock relations - in real app, store in database
-    switch (index % 3) {
-      case 0:
-        return 'Ayah';
-      case 1:
-        return 'Kakak';
-      case 2:
-        return 'Adik';
-      default:
-        return 'Keluarga';
-    }
-  }
+
 
   String _getTimingRelationText(String timingRelation) {
     switch (timingRelation.toLowerCase()) {
@@ -734,6 +749,7 @@ class _CaregiverHomeScreenState extends State<CaregiverHomeScreen> {
     final stats = _getComplianceStats(patient);
     final completedCount = stats['completed']!;
     final missedCount = stats['missed']!;
+    final lateCount = stats['late']!;
     final skippedCount = stats['skipped']!;
     final pendingCount = stats['pending']!;
     final totalCount = stats['total']!;
@@ -745,7 +761,15 @@ class _CaregiverHomeScreenState extends State<CaregiverHomeScreen> {
       margin: const EdgeInsets.fromLTRB(20, 0, 20, 20),
       padding: const EdgeInsets.all(20),
       decoration: BoxDecoration(
-        color: Colors.white,
+        gradient: const LinearGradient(
+          begin: Alignment.topLeft,
+          end: Alignment.bottomRight,
+          colors: [
+            Color(0xFF7E0B48), // Deep magenta
+            Color(0xFF4A0629), // Dark accent
+          ],
+          stops: [0.34, 0.88],
+        ),
         borderRadius: BorderRadius.circular(16),
         boxShadow: [
           BoxShadow(
@@ -761,31 +785,22 @@ class _CaregiverHomeScreenState extends State<CaregiverHomeScreen> {
           Row(
             children: [
               // Patient Avatar (Left)
-              Container(
-                width: 64,
-                height: 64,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  border: Border.all(
-                    color: const Color(0xFF7E0B48).withOpacity(0.2),
-                    width: 2,
+              SizedBox(
+                width: 65,
+                height: 65,
+                child: Transform.translate(
+                  offset: const Offset(0, 22),
+                  child: OverflowBox(
+                    maxHeight: 120,
+                    alignment: Alignment.bottomCenter,
+                    child: Image.asset(
+                      'assets/images/perawat.png',
+                      fit: BoxFit.fitWidth,
+                    ),
                   ),
                 ),
-                child: ClipOval(
-                  child: patient.profileImageUrl != null
-                      ? Image.network(
-                          patient.profileImageUrl!,
-                          width: 64,
-                          height: 64,
-                          fit: BoxFit.cover,
-                          errorBuilder: (context, error, stackTrace) {
-                            return _buildDefaultPatientAvatar(patient.name);
-                          },
-                        )
-                      : _buildDefaultPatientAvatar(patient.name),
-                ),
               ),
-              const SizedBox(width: 20),
+              const SizedBox(width: 26),
               // Progress Bar Section (Right)
               Expanded(
                 child: Column(
@@ -800,7 +815,7 @@ class _CaregiverHomeScreenState extends State<CaregiverHomeScreen> {
                           style: GoogleFonts.plusJakartaSans(
                             fontSize: 14,
                             fontWeight: FontWeight.w600,
-                            color: Colors.grey[700],
+                            color: Colors.white,
                           ),
                         ),
                         Text(
@@ -808,7 +823,7 @@ class _CaregiverHomeScreenState extends State<CaregiverHomeScreen> {
                           style: GoogleFonts.plusJakartaSans(
                             fontSize: 14,
                             fontWeight: FontWeight.w700,
-                            color: const Color(0xFF7E0B48),
+                            color: Colors.white,
                           ),
                         ),
                       ],
@@ -818,7 +833,7 @@ class _CaregiverHomeScreenState extends State<CaregiverHomeScreen> {
                     Container(
                       height: 12,
                       decoration: BoxDecoration(
-                        color: Colors.grey[200],
+                        color: Colors.white.withOpacity(0.3),
                         borderRadius: BorderRadius.circular(6),
                       ),
                       child: totalCount > 0
@@ -835,10 +850,10 @@ class _CaregiverHomeScreenState extends State<CaregiverHomeScreen> {
                                           topLeft: const Radius.circular(6),
                                           bottomLeft: const Radius.circular(6),
                                           topRight: Radius.circular(
-                                            missedCount + skippedCount + pendingCount == 0 ? 6 : 0,
+                                            missedCount + lateCount + skippedCount + pendingCount == 0 ? 6 : 0,
                                           ),
                                           bottomRight: Radius.circular(
-                                            missedCount + skippedCount + pendingCount == 0 ? 6 : 0,
+                                            missedCount + lateCount + skippedCount + pendingCount == 0 ? 6 : 0,
                                           ),
                                         ),
                                       ),
@@ -855,19 +870,19 @@ class _CaregiverHomeScreenState extends State<CaregiverHomeScreen> {
                                           topLeft: Radius.circular(completedCount == 0 ? 6 : 0),
                                           bottomLeft: Radius.circular(completedCount == 0 ? 6 : 0),
                                           topRight: Radius.circular(
-                                            skippedCount + pendingCount == 0 ? 6 : 0,
+                                            lateCount + skippedCount + pendingCount == 0 ? 6 : 0,
                                           ),
                                           bottomRight: Radius.circular(
-                                            skippedCount + pendingCount == 0 ? 6 : 0,
+                                            lateCount + skippedCount + pendingCount == 0 ? 6 : 0,
                                           ),
                                         ),
                                       ),
                                     ),
                                   ),
-                                // Skipped (Orange)
-                                if (skippedCount > 0)
+                                // Late (Orange) - Grace period
+                                if (lateCount > 0)
                                   Expanded(
-                                    flex: skippedCount,
+                                    flex: lateCount,
                                     child: Container(
                                       decoration: BoxDecoration(
                                         color: const Color(0xFFFF9800),
@@ -877,6 +892,30 @@ class _CaregiverHomeScreenState extends State<CaregiverHomeScreen> {
                                           ),
                                           bottomLeft: Radius.circular(
                                             completedCount + missedCount == 0 ? 6 : 0,
+                                          ),
+                                          topRight: Radius.circular(
+                                            skippedCount + pendingCount == 0 ? 6 : 0,
+                                          ),
+                                          bottomRight: Radius.circular(
+                                            skippedCount + pendingCount == 0 ? 6 : 0,
+                                          ),
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                // Skipped (Orange - lighter shade)
+                                if (skippedCount > 0)
+                                  Expanded(
+                                    flex: skippedCount,
+                                    child: Container(
+                                      decoration: BoxDecoration(
+                                        color: const Color(0xFFFFB74D),
+                                        borderRadius: BorderRadius.only(
+                                          topLeft: Radius.circular(
+                                            completedCount + missedCount + lateCount == 0 ? 6 : 0,
+                                          ),
+                                          bottomLeft: Radius.circular(
+                                            completedCount + missedCount + lateCount == 0 ? 6 : 0,
                                           ),
                                           topRight: Radius.circular(pendingCount == 0 ? 6 : 0),
                                           bottomRight: Radius.circular(pendingCount == 0 ? 6 : 0),
@@ -890,13 +929,13 @@ class _CaregiverHomeScreenState extends State<CaregiverHomeScreen> {
                                     flex: pendingCount,
                                     child: Container(
                                       decoration: BoxDecoration(
-                                        color: Colors.grey[400],
+                                        color: Colors.white.withOpacity(0.5),
                                         borderRadius: BorderRadius.only(
                                           topLeft: Radius.circular(
-                                            completedCount + missedCount + skippedCount == 0 ? 6 : 0,
+                                            completedCount + missedCount + lateCount + skippedCount == 0 ? 6 : 0,
                                           ),
                                           bottomLeft: Radius.circular(
-                                            completedCount + missedCount + skippedCount == 0 ? 6 : 0,
+                                            completedCount + missedCount + lateCount + skippedCount == 0 ? 6 : 0,
                                           ),
                                           topRight: const Radius.circular(6),
                                           bottomRight: const Radius.circular(6),
@@ -920,7 +959,7 @@ class _CaregiverHomeScreenState extends State<CaregiverHomeScreen> {
                       style: GoogleFonts.plusJakartaSans(
                         fontSize: 12,
                         fontWeight: FontWeight.w400,
-                        color: Colors.grey[600],
+                        color: Colors.white.withOpacity(0.9),
                       ),
                     ),
                   ],
@@ -991,51 +1030,143 @@ class _CaregiverHomeScreenState extends State<CaregiverHomeScreen> {
       return _buildEmptyScheduleState();
     }
 
-    // Use cached sorted schedules (major performance improvement)
+    // Use cached sorted schedules
     final sortedSchedules = _getSortedSchedules(patient);
 
     return Padding(
-      padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
+      padding: const EdgeInsets.fromLTRB(20, 16, 20, 20),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          // Header row
-          Row(
-            children: [
-              SizedBox(
-                width: 80,
-                child: Text(
-                  'Waktu',
-                  style: GoogleFonts.plusJakartaSans(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w500,
-                    color: Colors.grey[600],
+          // Header row (Figma style - simple labels)
+          Padding(
+            padding: const EdgeInsets.only(bottom: 12),
+            child: Row(
+              children: [
+                SizedBox(
+                  width: 70,
+                  child: Text(
+                    'Waktu',
+                    style: GoogleFonts.plusJakartaSans(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                      color: Colors.grey[500],
+                    ),
                   ),
                 ),
-              ),
-              const SizedBox(width: 20),
-              Expanded(
-                child: Text(
-                  'Jadwal',
-                  style: GoogleFonts.plusJakartaSans(
-                    fontSize: 14,
-                    fontWeight: FontWeight.w500,
-                    color: Colors.grey[600],
+                const SizedBox(width: 16),
+                Expanded(
+                  child: Text(
+                    'Obat',
+                    style: GoogleFonts.plusJakartaSans(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                      color: Colors.grey[500],
+                    ),
                   ),
                 ),
-              ),
-            ],
+              ],
+            ),
           ),
-          const SizedBox(height: 16),
-          // Timeline rows with RepaintBoundary for performance
-          ...sortedSchedules.asMap().entries.map((entry) {
-            final index = entry.key;
-            final schedule = entry.value;
-            return RepaintBoundary(
-              key: ValueKey(schedule.id),
-              child: _buildTimelineRow(schedule, index),
-            );
-          }),
+          // Timeline rows grouped by time
+          ...() {
+            // Group schedules by time
+            final Map<String, List<ScheduleItem>> groupedByTime = {};
+            for (var schedule in sortedSchedules) {
+              if (!groupedByTime.containsKey(schedule.timeOfDay)) {
+                groupedByTime[schedule.timeOfDay] = [];
+              }
+              groupedByTime[schedule.timeOfDay]!.add(schedule);
+            }
+            
+            return groupedByTime.entries.map((entry) {
+              final timeOfDay = entry.key;
+              final schedules = entry.value;
+              return _buildTimelineGroup(timeOfDay, schedules);
+            }).toList();
+          }(),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildTimelineGroup(String timeOfDay, List<ScheduleItem> schedules) {
+    // Check if any schedule in this time group is active
+    final isActive = schedules.any((s) {
+      final status = s.todayStatus.toLowerCase();
+      return status == 'completed' || status == 'missed' || status == 'skipped' || status == 'due';
+    });
+    
+    // Calculate total height for vertical line (approximate)
+    final lineHeight = (schedules.length * 140.0);
+
+    return Container(
+      margin: const EdgeInsets.only(bottom: 16),
+      child: Row(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          // Time column with vertical line
+          SizedBox(
+            width: 70,
+            child: Row(
+              crossAxisAlignment: CrossAxisAlignment.start,
+              children: [
+                // Time text
+                Expanded(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        timeOfDay,
+                        style: GoogleFonts.plusJakartaSans(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w600,
+                          color: isActive ? const Color(0xFF7E0B48) : Colors.grey[400],
+                        ),
+                      ),
+                      Text(
+                        'WIB',
+                        style: GoogleFonts.plusJakartaSans(
+                          fontSize: 12,
+                          fontWeight: FontWeight.w400,
+                          color: isActive ? Colors.grey[600] : Colors.grey[400],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+                // Vertical line (shared for same time)
+                Container(
+                  width: 3,
+                  height: lineHeight,
+                  margin: const EdgeInsets.only(left: 8),
+                  decoration: BoxDecoration(
+                    color: isActive ? const Color(0xFF7E0B48) : Colors.grey[300],
+                    borderRadius: BorderRadius.circular(2),
+                  ),
+                ),
+              ],
+            ),
+          ),
+          
+          const SizedBox(width: 16),
+          
+          // Medication cards column
+          Expanded(
+            child: Column(
+              children: schedules.asMap().entries.map((entry) {
+                final index = entry.key;
+                final schedule = entry.value;
+                return Container(
+                  margin: EdgeInsets.only(bottom: index < schedules.length - 1 ? 16 : 0),
+                  child: RepaintBoundary(
+                    key: ValueKey(schedule.id),
+                    child: _buildTimelineRow(schedule, index),
+                  ),
+                );
+              }).toList(),
+            ),
+          ),
         ],
       ),
     );
@@ -1044,12 +1175,8 @@ class _CaregiverHomeScreenState extends State<CaregiverHomeScreen> {
   Widget _buildTimelineRow(ScheduleItem schedule, int index) {
     final todayStatus = schedule.todayStatus.toLowerCase();
     
-    // Determine if this timeline should be active (completed or missed)
-    final bool isActive = todayStatus == 'completed' || todayStatus == 'missed';
-    
     // Determine styling based on status
     Color iconBgColor;
-    IconData icon;
     String statusText;
     Color statusBadgeColor;
     bool showCallButton = false;
@@ -1057,89 +1184,51 @@ class _CaregiverHomeScreenState extends State<CaregiverHomeScreen> {
     switch (todayStatus) {
       case 'completed':
         iconBgColor = const Color(0xFF4CAF50);
-        icon = Icons.medication_rounded;
         statusText = 'SUDAH MINUM';
         statusBadgeColor = const Color(0xFF4CAF50);
         break;
       case 'missed':
         iconBgColor = const Color(0xFFE53935);
-        icon = Icons.medication_rounded;
         statusText = 'TERLEWAT';
         statusBadgeColor = const Color(0xFFE53935);
         showCallButton = true;
         break;
+      case 'late':
+        iconBgColor = const Color(0xFFFF9800);
+        statusText = 'TERLAMBAT';
+        statusBadgeColor = const Color(0xFFFF9800);
+        showCallButton = true; // Show call button for late medications
+        break;
       case 'skipped':
         iconBgColor = const Color(0xFFFF9800);
-        icon = Icons.medication_rounded;
         statusText = 'DILEWATI';
         statusBadgeColor = const Color(0xFFFF9800);
         break;
+      case 'due':
+        iconBgColor = const Color(0xFF2196F3); // Blue for due
+        statusText = 'WAKTUNYA MINUM';
+        statusBadgeColor = const Color(0xFF2196F3);
+        break;
       default: // pending
         iconBgColor = const Color(0xFF7E0B48);
-        icon = Icons.medication_rounded;
         statusText = 'BELUM WAKTUNYA';
         statusBadgeColor = Colors.grey[400]!;
     }
 
-    return Container(
-      margin: const EdgeInsets.only(bottom: 20),
-      child: Row(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          // Time column (Left) - Fixed width
-          SizedBox(
-            width: 60,
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  schedule.timeOfDay,
-                  style: GoogleFonts.plusJakartaSans(
-                    fontSize: 16,
-                    fontWeight: FontWeight.w700,
-                    color: isActive ? const Color(0xFF7E0B48) : Colors.grey[400],
-                  ),
-                ),
-                Text(
-                  'WIB',
-                  style: GoogleFonts.plusJakartaSans(
-                    fontSize: 12,
-                    fontWeight: FontWeight.w400,
-                    color: isActive ? Colors.grey[600] : Colors.grey[400],
-                  ),
-                ),
-              ],
-            ),
-          ),
-          
-          // Vertical line
-          Container(
-            width: 3,
-            height: showCallButton ? 100 : 70,
-            margin: const EdgeInsets.only(left: 10, right: 15, top: 5),
-            decoration: BoxDecoration(
-              color: isActive ? const Color(0xFF7E0B48) : Colors.grey[300],
-              borderRadius: BorderRadius.circular(2),
-            ),
-          ),
-          
-          // Medication card (Right) - Takes remaining space
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                // Main card content
-                Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.all(12),
-                  decoration: BoxDecoration(
+    // Medication card only (no time column, handled by group)
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        Container(
+          padding: const EdgeInsets.all(12),
+          decoration: BoxDecoration(
                     color: Colors.white,
                     borderRadius: BorderRadius.circular(12),
                     border: Border.all(color: Colors.grey[200]!, width: 1),
                     boxShadow: [
                       BoxShadow(
-                        color: Colors.black.withOpacity(0.04),
-                        blurRadius: 8,
+                        color: Colors.black.withOpacity(0.05),
+                        blurRadius: 10,
                         offset: const Offset(0, 2),
                       ),
                     ],
@@ -1147,18 +1236,18 @@ class _CaregiverHomeScreenState extends State<CaregiverHomeScreen> {
                   child: Row(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      // Medication icon
+                      // Medication icon (Figma style - rounded square)
                       Container(
-                        width: 40,
-                        height: 40,
+                        width: 70,
+                        height: 70,
                         decoration: BoxDecoration(
                           color: iconBgColor,
                           borderRadius: BorderRadius.circular(8),
                         ),
                         child: Icon(
-                          icon,
+                          Icons.medication_rounded,
                           color: Colors.white,
-                          size: 20,
+                          size: 28,
                         ),
                       ),
                       
@@ -1173,7 +1262,7 @@ class _CaregiverHomeScreenState extends State<CaregiverHomeScreen> {
                             Text(
                               schedule.medicationName,
                               style: GoogleFonts.plusJakartaSans(
-                                fontSize: 14,
+                                fontSize: 16,
                                 fontWeight: FontWeight.w700,
                                 color: const Color(0xFF7E0B48),
                               ),
@@ -1185,43 +1274,57 @@ class _CaregiverHomeScreenState extends State<CaregiverHomeScreen> {
                             Text(
                               schedule.dosage,
                               style: GoogleFonts.plusJakartaSans(
-                                fontSize: 12,
+                                fontSize: 13,
                                 fontWeight: FontWeight.w500,
-                                color: Colors.grey[600],
+                                color: Colors.grey[700],
                               ),
                             ),
                             
-                            // Timing relation
-                            Text(
-                              _getTimingRelationText(schedule.timingRelation),
-                              style: GoogleFonts.plusJakartaSans(
-                                fontSize: 12,
-                                fontWeight: FontWeight.w400,
-                                color: Colors.grey[500],
+                            const SizedBox(height: 4),
+                            
+                            // Timing relation with icon (Figma style)
+                            Row(
+                              children: [
+                                Icon(
+                                  Icons.restaurant,
+                                  size: 14,
+                                  color: const Color(0xFF7E0B48),
+                                ),
+                                const SizedBox(width: 4),
+                                Text(
+                                  _getTimingRelationText(schedule.timingRelation),
+                                  style: GoogleFonts.plusJakartaSans(
+                                    fontSize: 12,
+                                    fontWeight: FontWeight.w500,
+                                    color: const Color(0xFF7E0B48),
+                                  ),
+                                ),
+                              ],
+                            ),
+                            
+                            // Status badge (caregiver mode addition)
+                            const SizedBox(height: 8),
+                            Container(
+                              padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 4),
+                              decoration: BoxDecoration(
+                                color: statusBadgeColor.withOpacity(0.1),
+                                borderRadius: BorderRadius.circular(12),
+                                border: Border.all(color: statusBadgeColor, width: 1),
+                              ),
+                              child: Text(
+                                statusText,
+                                style: GoogleFonts.plusJakartaSans(
+                                  fontSize: 10,
+                                  fontWeight: FontWeight.w700,
+                                  color: statusBadgeColor,
+                                ),
                               ),
                             ),
                           ],
                         ),
                       ),
                       
-                      const SizedBox(width: 8),
                       
-                      // Status badge
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
-                        decoration: BoxDecoration(
-                          color: statusBadgeColor,
-                          borderRadius: BorderRadius.circular(12),
-                        ),
-                        child: Text(
-                          statusText,
-                          style: GoogleFonts.plusJakartaSans(
-                            fontSize: 9,
-                            fontWeight: FontWeight.w700,
-                            color: Colors.white,
-                          ),
-                        ),
-                      ),
                     ],
                   ),
                 ),
@@ -1232,7 +1335,14 @@ class _CaregiverHomeScreenState extends State<CaregiverHomeScreen> {
                   SizedBox(
                     width: double.infinity,
                     child: ElevatedButton.icon(
-                      onPressed: () => _showSendReminderDialog(schedule.patientId!, schedule.patientName!),
+                      onPressed: () {
+                        // Find the patient data to get the correct userId
+                        final patient = _patients.firstWhere(
+                          (p) => p.schedules.any((s) => s.id == schedule.id),
+                          orElse: () => _patients[_selectedPatientIndex],
+                        );
+                        _showSendReminderDialog(patient.userId, schedule.patientName!, schedule: schedule);
+                      },
                       icon: const Icon(Icons.phone_rounded, size: 16),
                       label: Text(
                         'Hubungi',
@@ -1253,11 +1363,7 @@ class _CaregiverHomeScreenState extends State<CaregiverHomeScreen> {
                     ),
                   ),
                 ],
-              ],
-            ),
-          ),
-        ],
-      ),
+      ],
     );
   }
 
@@ -1360,115 +1466,348 @@ class _CaregiverHomeScreenState extends State<CaregiverHomeScreen> {
     );
   }
 
-  Future<void> _showSendReminderDialog(String patientId, String patientName) async {
+  Future<void> _showSendReminderDialog(String patientUserId, String patientName, {ScheduleItem? schedule}) async {
+    String selectedMessage = 'default';
+    bool isSending = false;
+    
     return showDialog<void>(
       context: context,
-      builder: (BuildContext context) {
-        return AlertDialog(
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
-          ),
-          title: Row(
-            children: [
-              const Icon(
-                Icons.phone_rounded,
-                color: Color(0xFF7E0B48),
+      barrierDismissible: false,
+      builder: (BuildContext dialogContext) {
+        return StatefulBuilder(
+          builder: (context, setDialogState) {
+            return AlertDialog(
+              shape: RoundedRectangleBorder(
+                borderRadius: BorderRadius.circular(16),
               ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Text(
-                  'Kirim Pengingat',
-                  style: GoogleFonts.plusJakartaSans(
-                    fontSize: 18,
-                    fontWeight: FontWeight.w700,
-                    color: const Color(0xFF7E0B48),
+              title: Row(
+                children: [
+                  Container(
+                    padding: const EdgeInsets.all(8),
+                    decoration: BoxDecoration(
+                      color: AppColors.primary.withOpacity(0.1),
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    child: Icon(
+                      Icons.notifications_active_rounded,
+                      color: AppColors.primary,
+                      size: 24,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Text(
+                      'Kirim Pengingat',
+                      style: GoogleFonts.plusJakartaSans(
+                        fontSize: 18,
+                        fontWeight: FontWeight.w700,
+                        color: AppColors.darkAccent,
+                      ),
+                    ),
+                  ),
+                ],
+              ),
+              content: SingleChildScrollView(
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    // Patient info
+                    Container(
+                      padding: const EdgeInsets.all(12),
+                      decoration: BoxDecoration(
+                        color: Colors.grey[50],
+                        borderRadius: BorderRadius.circular(8),
+                        border: Border.all(color: Colors.grey[200]!),
+                      ),
+                      child: Row(
+                        children: [
+                          Icon(Icons.person_rounded, color: AppColors.primary, size: 20),
+                          const SizedBox(width: 8),
+                          Expanded(
+                            child: Text(
+                              patientName,
+                              style: GoogleFonts.plusJakartaSans(
+                                fontSize: 14,
+                                fontWeight: FontWeight.w600,
+                                color: AppColors.darkAccent,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
+                    
+                    // Medication info if available
+                    if (schedule != null) ...[
+                      const SizedBox(height: 12),
+                      Container(
+                        padding: const EdgeInsets.all(12),
+                        decoration: BoxDecoration(
+                          color: Colors.red[50],
+                          borderRadius: BorderRadius.circular(8),
+                          border: Border.all(color: Colors.red[100]!),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Row(
+                              children: [
+                                Icon(Icons.medication_rounded, color: Colors.red[700], size: 20),
+                                const SizedBox(width: 8),
+                                Expanded(
+                                  child: Text(
+                                    schedule.medicationName,
+                                    style: GoogleFonts.plusJakartaSans(
+                                      fontSize: 14,
+                                      fontWeight: FontWeight.w600,
+                                      color: Colors.red[900],
+                                    ),
+                                  ),
+                                ),
+                              ],
+                            ),
+                            const SizedBox(height: 4),
+                            Text(
+                              '${schedule.dosage} • ${schedule.timeOfDay}',
+                              style: GoogleFonts.plusJakartaSans(
+                                fontSize: 12,
+                                color: Colors.red[700],
+                              ),
+                            ),
+                            if (schedule.todayStatus == 'missed') ...[
+                              const SizedBox(height: 4),
+                              Row(
+                                children: [
+                                  Icon(Icons.warning_rounded, color: Colors.red[700], size: 14),
+                                  const SizedBox(width: 4),
+                                  Text(
+                                    'Terlewat',
+                                    style: GoogleFonts.plusJakartaSans(
+                                      fontSize: 12,
+                                      fontWeight: FontWeight.w600,
+                                      color: Colors.red[700],
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            ],
+                          ],
+                        ),
+                      ),
+                    ],
+                    
+                    const SizedBox(height: 16),
+                    
+                    // Message templates
+                    Text(
+                      'Pilih Pesan:',
+                      style: GoogleFonts.plusJakartaSans(
+                        fontSize: 13,
+                        fontWeight: FontWeight.w600,
+                        color: AppColors.textSecondary,
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    
+                    _buildMessageOption(
+                      value: 'default',
+                      selected: selectedMessage == 'default',
+                      icon: Icons.notifications_rounded,
+                      title: 'Pengingat Umum',
+                      message: 'Jangan lupa minum obat sesuai jadwal ya!',
+                      onTap: () => setDialogState(() => selectedMessage = 'default'),
+                    ),
+                    
+                    const SizedBox(height: 8),
+                    
+                    _buildMessageOption(
+                      value: 'gentle',
+                      selected: selectedMessage == 'gentle',
+                      icon: Icons.favorite_rounded,
+                      title: 'Pengingat Lembut',
+                      message: 'Halo, sudah waktunya minum obat. Jaga kesehatan ya! 💊',
+                      onTap: () => setDialogState(() => selectedMessage = 'gentle'),
+                    ),
+                    
+                    const SizedBox(height: 8),
+                    
+                    _buildMessageOption(
+                      value: 'urgent',
+                      selected: selectedMessage == 'urgent',
+                      icon: Icons.priority_high_rounded,
+                      title: 'Pengingat Penting',
+                      message: 'Penting! Segera minum obat yang terlewat. Kesehatan Anda prioritas kami.',
+                      onTap: () => setDialogState(() => selectedMessage = 'urgent'),
+                    ),
+                  ],
+                ),
+              ),
+              actions: [
+                TextButton(
+                  onPressed: isSending ? null : () => Navigator.of(dialogContext).pop(),
+                  child: Text(
+                    'Batal',
+                    style: GoogleFonts.plusJakartaSans(
+                      fontWeight: FontWeight.w600,
+                      color: isSending ? Colors.grey : AppColors.textSecondary,
+                    ),
                   ),
                 ),
-              ),
-            ],
-          ),
-          content: Text(
-            'Kirim pengingat minum obat kepada $patientName?',
-            style: GoogleFonts.plusJakartaSans(
-              fontSize: 14,
-              color: Colors.grey[700],
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(context).pop(),
-              child: Text(
-                'Batal',
-                style: GoogleFonts.plusJakartaSans(
-                  fontWeight: FontWeight.w600,
-                  color: Colors.grey[600],
-                ),
-              ),
-            ),
-            ElevatedButton(
-              onPressed: () async {
-                Navigator.of(context).pop();
-                try {
-                  // Send reminder via notification service
-                  await _notificationService.sendManualReminder(
-                    patientUserId: patientId,
-                    message: 'Pengingat minum obat dari caregiver',
-                  );
-                  
-                  if (mounted) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        content: Row(
-                          children: [
-                            const Icon(Icons.check_circle, color: Colors.white),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: Text('Pengingat berhasil dikirim ke $patientName'),
-                            ),
-                          ],
+                ElevatedButton.icon(
+                  onPressed: isSending ? null : () async {
+                    setDialogState(() => isSending = true);
+                    
+                    try {
+                      String message;
+                      switch (selectedMessage) {
+                        case 'gentle':
+                          message = 'Halo, sudah waktunya minum obat. Jaga kesehatan ya! 💊';
+                          break;
+                        case 'urgent':
+                          message = 'Penting! Segera minum obat yang terlewat. Kesehatan Anda prioritas kami.';
+                          break;
+                        default:
+                          message = 'Jangan lupa minum obat sesuai jadwal ya!';
+                      }
+                      
+                      // Add medication details if available
+                      if (schedule != null) {
+                        message = 'Pengingat: ${schedule.medicationName} ${schedule.dosage} pada ${schedule.timeOfDay}. $message';
+                      }
+                      
+                      await _notificationService.sendManualReminder(
+                        patientUserId: patientUserId,
+                        message: message,
+                        scheduleId: schedule?.id,
+                      );
+                      
+                      if (mounted) {
+                        Navigator.of(dialogContext).pop();
+                        
+                        SnackBarUtils.showSuccess(
+                          context,
+                          'Pengingat berhasil dikirim ke $patientName',
+                        );
+                      }
+                    } catch (e) {
+                      if (mounted) {
+                        Navigator.of(dialogContext).pop();
+                        
+                        String errorMessage = 'Gagal mengirim pengingat';
+                        final errorString = e.toString().toLowerCase();
+                        
+                        if (errorString.contains('401') || errorString.contains('unauthorized')) {
+                          errorMessage = 'Sesi Anda telah berakhir. Silakan login kembali.';
+                        } else if (errorString.contains('403') || errorString.contains('forbidden')) {
+                          errorMessage = 'Anda tidak memiliki akses ke pasien ini.';
+                        } else if (errorString.contains('network') || errorString.contains('connection')) {
+                          errorMessage = 'Tidak ada koneksi internet. Periksa koneksi Anda.';
+                        } else if (errorString.contains('timeout')) {
+                          errorMessage = 'Koneksi timeout. Silakan coba lagi.';
+                        }
+                        
+                        SnackBarUtils.showError(context, errorMessage);
+                      }
+                    }
+                  },
+                  icon: isSending 
+                    ? const SizedBox(
+                        width: 16,
+                        height: 16,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
                         ),
-                        backgroundColor: Colors.green,
-                        behavior: SnackBarBehavior.floating,
-                      ),
-                    );
-                  }
-                } catch (e) {
-                  if (mounted) {
-                    ScaffoldMessenger.of(context).showSnackBar(
-                      SnackBar(
-                        content: Row(
-                          children: [
-                            const Icon(Icons.error, color: Colors.white),
-                            const SizedBox(width: 12),
-                            Expanded(
-                              child: Text('Gagal mengirim pengingat: $e'),
-                            ),
-                          ],
-                        ),
-                        backgroundColor: Colors.red,
-                        behavior: SnackBarBehavior.floating,
-                      ),
-                    );
-                  }
-                }
-              },
-              style: ElevatedButton.styleFrom(
-                backgroundColor: const Color(0xFF7E0B48),
-                foregroundColor: Colors.white,
-                shape: RoundedRectangleBorder(
-                  borderRadius: BorderRadius.circular(8),
+                      )
+                    : const Icon(Icons.send_rounded, size: 18),
+                  label: Text(
+                    isSending ? 'Mengirim...' : 'Kirim',
+                    style: GoogleFonts.plusJakartaSans(
+                      fontWeight: FontWeight.w600,
+                    ),
+                  ),
+                  style: ElevatedButton.styleFrom(
+                    backgroundColor: AppColors.primary,
+                    foregroundColor: Colors.white,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(8),
+                    ),
+                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
+                  ),
                 ),
-              ),
-              child: Text(
-                'Kirim',
-                style: GoogleFonts.plusJakartaSans(
-                  fontWeight: FontWeight.w600,
-                ),
-              ),
-            ),
-          ],
+              ],
+            );
+          },
         );
       },
+    );
+  }
+  
+  Widget _buildMessageOption({
+    required String value,
+    required bool selected,
+    required IconData icon,
+    required String title,
+    required String message,
+    required VoidCallback onTap,
+  }) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(8),
+      child: Container(
+        padding: const EdgeInsets.all(12),
+        decoration: BoxDecoration(
+          color: selected ? AppColors.primary.withOpacity(0.1) : Colors.transparent,
+          borderRadius: BorderRadius.circular(8),
+          border: Border.all(
+            color: selected ? AppColors.primary : Colors.grey[300]!,
+            width: selected ? 2 : 1,
+          ),
+        ),
+        child: Row(
+          children: [
+            Icon(
+              icon,
+              color: selected ? AppColors.primary : Colors.grey[600],
+              size: 20,
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: GoogleFonts.plusJakartaSans(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                      color: selected ? AppColors.primary : AppColors.darkAccent,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    message,
+                    style: GoogleFonts.plusJakartaSans(
+                      fontSize: 11,
+                      color: Colors.grey[600],
+                      height: 1.3,
+                    ),
+                    maxLines: 2,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ],
+              ),
+            ),
+            if (selected)
+              Icon(
+                Icons.check_circle_rounded,
+                color: AppColors.primary,
+                size: 20,
+              ),
+          ],
+        ),
+      ),
     );
   }
 }

@@ -6,6 +6,7 @@ import '../../models/medical_report.dart';
 import '../../services/user_service.dart';
 import '../../services/pdf_service.dart';
 import '../../core/theme.dart';
+import '../../utils/snackbar_utils.dart';
 import 'package:intl/intl.dart';
 
 class MedicalReportScreen extends StatefulWidget {
@@ -1250,25 +1251,7 @@ class _MedicalReportScreenState extends State<MedicalReportScreen> {
     try {
       // Show loading indicator
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Row(
-              children: [
-                SizedBox(
-                  width: 20,
-                  height: 20,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2,
-                    valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
-                  ),
-                ),
-                SizedBox(width: 16),
-                Text('Membuat PDF...'),
-              ],
-            ),
-            duration: Duration(seconds: 30),
-          ),
-        );
+        SnackBarUtils.showLoading(context, 'Membuat PDF...');
       }
 
       // print('📄 Generating PDF internally...');
@@ -1281,13 +1264,8 @@ class _MedicalReportScreenState extends State<MedicalReportScreen> {
       // Save to Downloads (Public Storage)
       if (Platform.isAndroid) {
          if (mounted) {
-            ScaffoldMessenger.of(context).hideCurrentSnackBar();
-            ScaffoldMessenger.of(context).showSnackBar(
-              const SnackBar(
-                content: Text('Menyimpan ke folder Download...'),
-                duration: Duration(seconds: 2),
-              ),
-            );
+            SnackBarUtils.hide(context);
+            SnackBarUtils.showInfo(context, 'Menyimpan ke folder Download...', duration: const Duration(seconds: 2));
          }
          savedPath = await _pdfService.saveToDownloads(pdfFile);
          // print('✅ PDF saved to downloads: $savedPath');
@@ -1298,45 +1276,24 @@ class _MedicalReportScreenState extends State<MedicalReportScreen> {
 
       if (mounted) {
         // Hide loading snackbar
-        ScaffoldMessenger.of(context).hideCurrentSnackBar();
+        SnackBarUtils.hide(context);
 
         // Show success message with file location
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                const Text('✓ PDF berhasil disimpan'),
-                const SizedBox(height: 4),
-                Text(
-                  'Lokasi: $savedPath',
-                  style: const TextStyle(fontSize: 12),
-                ),
-              ],
-            ),
-            backgroundColor: Colors.green,
-            duration: const Duration(seconds: 5),
-            action: SnackBarAction(
-              label: 'Bagikan',
-              textColor: Colors.white,
-              onPressed: () => _shareReport(),
-            ),
-          ),
+        SnackBarUtils.showWithAction(
+          context,
+          '✓ PDF berhasil disimpan\nLokasi: $savedPath',
+          actionLabel: 'Bagikan',
+          onAction: () => _shareReport(),
+          backgroundColor: Colors.green,
+          duration: const Duration(seconds: 5),
         );
       }
     } catch (e, stackTrace) {
       // print('❌ Error generating PDF: $e');
       // print('Stack trace: $stackTrace');
       if (mounted) {
-        ScaffoldMessenger.of(context).hideCurrentSnackBar();
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Gagal membuat PDF: $e'),
-            backgroundColor: Colors.red,
-            duration: const Duration(seconds: 5),
-          ),
-        );
+        SnackBarUtils.hide(context);
+        SnackBarUtils.showError(context, 'Gagal membuat PDF: $e', duration: const Duration(seconds: 5));
       }
     } finally {
       // print('🏁 PDF download finished');
@@ -1360,25 +1317,7 @@ class _MedicalReportScreenState extends State<MedicalReportScreen> {
     try {
       // Show loading indicator
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Row(
-              children: [
-                SizedBox(
-                  width: 20,
-                  height: 20,
-                  child: CircularProgressIndicator(
-                    strokeWidth: 2,
-                    valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
-                  ),
-                ),
-                SizedBox(width: 16),
-                Text('Menyiapkan laporan...'),
-              ],
-            ),
-            duration: Duration(seconds: 30),
-          ),
-        );
+        SnackBarUtils.showLoading(context, 'Menyiapkan laporan...');
       }
 
       // print('📄 Generating PDF for share...');
@@ -1418,20 +1357,14 @@ class _MedicalReportScreenState extends State<MedicalReportScreen> {
       // print('✅ Share completed');
 
       if (mounted) {
-        ScaffoldMessenger.of(context).hideCurrentSnackBar();
+        SnackBarUtils.hide(context);
       }
     } catch (e, stackTrace) {
       // print('❌ Error sharing: $e');
       // print('Stack trace: $stackTrace');
       if (mounted) {
-        ScaffoldMessenger.of(context).hideCurrentSnackBar();
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Gagal membagikan laporan: $e'),
-            backgroundColor: Colors.red,
-            duration: const Duration(seconds: 5),
-          ),
-        );
+        SnackBarUtils.hide(context);
+        SnackBarUtils.showError(context, 'Gagal membagikan laporan: $e', duration: const Duration(seconds: 5));
       }
     } finally {
       // print('🏁 Share finished');

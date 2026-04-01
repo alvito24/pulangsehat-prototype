@@ -709,15 +709,6 @@ class _PatientListScreenState extends State<_PatientListScreen> {
                       ),
                     ],
                   ),
-                  const SizedBox(height: 2),
-                  Text(
-                    _getRelationText(index),
-                    style: GoogleFonts.plusJakartaSans(
-                      fontSize: 13,
-                      fontWeight: FontWeight.w400,
-                      color: Colors.grey[600],
-                    ),
-                  ),
                   const SizedBox(height: 8),
                   Row(
                     children: [
@@ -827,20 +818,6 @@ class _PatientListScreenState extends State<_PatientListScreen> {
           ),
         ),
       );
-    }
-  }
-
-  String _getRelationText(int index) {
-    // Mock relations for demo - in real app, store in database
-    switch (index % 3) {
-      case 0:
-        return 'Kakak';
-      case 1:
-        return 'Ayah';
-      case 2:
-        return 'Adik';
-      default:
-        return 'Keluarga';
     }
   }
 

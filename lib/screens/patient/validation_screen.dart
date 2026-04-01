@@ -3,6 +3,7 @@ import '../../core/theme.dart';
 import '../../core/config/env_config.dart';
 import '../../services/medication_service.dart';
 import '../../models/medication_model.dart';
+import '../../utils/snackbar_utils.dart';
 
 class ValidationScreen extends StatefulWidget {
   const ValidationScreen({super.key});
@@ -255,9 +256,7 @@ class _ValidationScreenState extends State<ValidationScreen> {
   Future<void> _saveMedication() async {
     if (!_formKey.currentState!.validate()) return;
     if (_schedules.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Minimal harus ada 1 jadwal')),
-      );
+      SnackBarUtils.showWarning(context, 'Minimal harus ada 1 jadwal');
       return;
     }
     
@@ -308,16 +307,12 @@ class _ValidationScreenState extends State<ValidationScreen> {
 
       if (!mounted) return;
       
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Jadwal minum obat berhasil dibuat')),
-      );
+      SnackBarUtils.showSuccess(context, 'Jadwal minum obat berhasil dibuat');
       
       Navigator.pop(context, true);
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Gagal menyimpan: $e')),
-      );
+      SnackBarUtils.showError(context, 'Gagal menyimpan: $e');
       setState(() => _isSaving = false);
     }
   }

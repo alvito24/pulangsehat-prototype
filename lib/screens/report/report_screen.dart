@@ -57,54 +57,56 @@ class _ReportScreenState extends State<ReportScreen> {
   Widget build(BuildContext context) {
     return Scaffold(
       backgroundColor: Colors.grey[50],
-      body: _isLoading
-          ? _buildSkeletonLoader()
-          : _error != null
-              ? _buildErrorState()
-              : _patients.isEmpty
-                  ? _buildEmptyState()
-                  : RefreshIndicator(
-                      onRefresh: _loadPatients,
-                      child: SingleChildScrollView(
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            const SizedBox(height: 16), // Top spacing
-                            _buildInfoBanner(),
-                            Padding(
-                              padding: const EdgeInsets.symmetric(horizontal: 16),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  const SizedBox(height: 24),
-                                  Text(
-                                    'Pilih Pasien',
-                                    style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                                          fontWeight: FontWeight.bold,
-                                        ),
-                                  ),
-                                  const SizedBox(height: 12),
-                                ],
+      body: SafeArea(
+        child: _isLoading
+            ? _buildSkeletonLoader()
+            : _error != null
+                ? _buildErrorState()
+                : _patients.isEmpty
+                    ? _buildEmptyState()
+                    : RefreshIndicator(
+                        onRefresh: _loadPatients,
+                        child: SingleChildScrollView(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              const SizedBox(height: 16), // Top spacing
+                              _buildInfoBanner(),
+                              Padding(
+                                padding: const EdgeInsets.symmetric(horizontal: 16),
+                                child: Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    const SizedBox(height: 24),
+                                    Text(
+                                      'Pilih Pasien',
+                                      style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                                            fontWeight: FontWeight.bold,
+                                          ),
+                                    ),
+                                    const SizedBox(height: 12),
+                                  ],
+                                ),
                               ),
-                            ),
-                            ..._patients.map((patient) => Padding(
-                              padding: const EdgeInsets.symmetric(horizontal: 16),
-                              child: _buildPatientCard(patient),
-                            )),
-                            Padding(
-                              padding: const EdgeInsets.symmetric(horizontal: 16),
-                              child: Column(
-                                children: [
-                                  const SizedBox(height: 24),
-                                  _buildTipsCard(),
-                                  const SizedBox(height: 100), // Bottom spacing for nav bar
-                                ],
+                              ..._patients.map((patient) => Padding(
+                                padding: const EdgeInsets.symmetric(horizontal: 16),
+                                child: _buildPatientCard(patient),
+                              )),
+                              Padding(
+                                padding: const EdgeInsets.symmetric(horizontal: 16),
+                                child: Column(
+                                  children: [
+                                    const SizedBox(height: 24),
+                                    _buildTipsCard(),
+                                    const SizedBox(height: 100), // Bottom spacing for nav bar
+                                  ],
+                                ),
                               ),
-                            ),
-                          ],
+                            ],
+                          ),
                         ),
                       ),
-                    ),
+      ),
     );
   }
 

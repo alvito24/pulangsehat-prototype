@@ -1,93 +1,71 @@
-import 'dart:convert';
-import 'package:http/http.dart' as http;
-import '../core/config/env_config.dart';
-import '../services/storage/secure_storage.dart';
+import './api/api_client.dart';
 
 class ApiNotificationService {
-  final SecureStorage _storage = SecureStorage();
+  final ApiClient _apiClient = ApiClient();
 
   Future<List<dynamic>> getNotifications() async {
-    final token = await _storage.getToken();
-    if (token == null) return [];
-
-    final response = await http.get(
-      Uri.parse('${EnvConfig.baseUrl}/notifications'),
-      headers: {
-        'Authorization': 'Bearer $token',
-        'Content-Type': 'application/json',
-      },
-    );
-
-    if (response.statusCode == 200) {
-      final decoded = jsonDecode(response.body);
-      // print("Debugging Notifications API: $decoded");
+    try {
+      final response = await _apiClient.get(
+        '/notifications',
+        requiresAuth: true,
+      );
       
-      if (decoded is List) {
-        return List<dynamic>.from(decoded);
-      } else if (decoded is Map && decoded.containsKey('data') && decoded['data'] is List) {
-        return List<dynamic>.from(decoded['data']);
-      } else {
-         // print("API Error: Expected List or {data: List} but got ${decoded.runtimeType}");
-         // Attempt to return empty list to prevent crash
-         return [];
+      // Response is always Map<String, dynamic> from ApiClient
+      if (response.containsKey('data') && response['data'] is List) {
+        return List<dynamic>.from(response['data']);
+      } else if (response.containsKey('data')) {
+        // If data exists but not a list, wrap it
+        return [response['data']];
       }
-    } else {
-      throw Exception('Failed to load notifications: ${response.statusCode}');
+      
+      return [];
+    } catch (e) {
+      // print("Error loading notifications: $e");
+      return [];
     }
   }
 
   Future<int> getUnreadCount() async {
-    final token = await _storage.getToken();
-    if (token == null) return 0;
-
-    final response = await http.get(
-      Uri.parse('${EnvConfig.baseUrl}/notifications/unread-count'),
-      headers: {
-        'Authorization': 'Bearer $token',
-        'Content-Type': 'application/json',
-      },
-    );
-
-    if (response.statusCode == 200) {
-      final data = jsonDecode(response.body);
-      // print("Debugging Unread Count API: $data");
+    try {
+      final response = await _apiClient.get(
+        '/notifications/unread-count',
+        requiresAuth: true,
+      );
       
-      if (data is Map && data.containsKey('count')) {
-         return data['count'] as int;
-      } else if (data is Map && data.containsKey('data') && data['data'] is Map && data['data'].containsKey('count')) {
-         return data['data']['count'] as int;
+      // Response is Map<String, dynamic>
+      if (response.containsKey('count')) {
+        return response['count'] as int;
+      } else if (response.containsKey('data') && response['data'] is Map && response['data'].containsKey('count')) {
+        return response['data']['count'] as int;
       }
       
       return 0;
-    } else {
+    } catch (e) {
+      // print("Error getting unread count: $e");
       return 0;
     }
   }
 
   Future<void> markAsRead(String id) async {
-    final token = await _storage.getToken();
-    if (token == null) return;
-
-    await http.put(
-      Uri.parse('${EnvConfig.baseUrl}/notifications/$id/read'),
-      headers: {
-        'Authorization': 'Bearer $token',
-        'Content-Type': 'application/json',
-      },
-    );
+    try {
+      await _apiClient.put(
+        '/notifications/$id/read',
+        requiresAuth: true,
+      );
+    } catch (e) {
+      // print("Error marking notification as read: $e");
+    }
   }
 
   Future<void> markAllAsRead() async {
-    final token = await _storage.getToken();
-    if (token == null) return;
-
-    await http.put(
-      Uri.parse('${EnvConfig.baseUrl}/notifications/read-all'),
-      headers: {
-        'Authorization': 'Bearer $token',
-        'Content-Type': 'application/json',
-      },
-    );
+    try {
+      await _apiClient.put(
+        '/notifications/read-all',
+        requiresAuth: true,
+      );
+    } catch (e) {
+      // print("Error marking all as read: $e");
+    }
   }
 
   Future<void> sendManualReminder({
@@ -95,26 +73,16 @@ class ApiNotificationService {
     String? message,
     String? scheduleId,
   }) async {
-    final token = await _storage.getToken();
-    if (token == null) throw Exception('Not authenticated');
-
     final body = {
       'patientUserId': patientUserId,
       if (message != null) 'message': message,
       if (scheduleId != null) 'scheduleId': scheduleId,
     };
 
-    final response = await http.post(
-      Uri.parse('${EnvConfig.baseUrl}/notifications/send-reminder'),
-      headers: {
-        'Authorization': 'Bearer $token',
-        'Content-Type': 'application/json',
-      },
-      body: jsonEncode(body),
+    await _apiClient.post(
+      '/notifications/send-reminder',
+      body: body,
+      requiresAuth: true,
     );
-
-    if (response.statusCode != 200 && response.statusCode != 201) {
-      throw Exception('Failed to send reminder: ${response.statusCode}');
-    }
   }
 }

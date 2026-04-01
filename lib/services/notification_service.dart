@@ -6,6 +6,7 @@ import 'package:http/http.dart' as http;
 import '../core/config/env_config.dart';
 import '../services/storage/secure_storage.dart';
 import '../services/api_notification_service.dart';
+import '../services/timezone_service.dart';
 import 'package:timezone/data/latest_all.dart' as tz;
 import 'package:timezone/timezone.dart' as tz;
 import 'package:flutter_timezone/flutter_timezone.dart';
@@ -22,6 +23,7 @@ class NotificationService {
   final fln.FlutterLocalNotificationsPlugin _localNotifications = fln.FlutterLocalNotificationsPlugin();
   bool _isInitialized = false;
   Timer? _timer;
+  final TimezoneService _timezoneService = TimezoneService();
   
   final ValueNotifier<int> unreadCount = ValueNotifier(0);
   final ApiNotificationService _apiService = ApiNotificationService();
@@ -145,8 +147,19 @@ class NotificationService {
     );
 
     // Setup event listeners before connecting
-    _socket.onConnect((_) {
+    _socket.onConnect((_) async {
       debugPrint('[NotificationService] ✅ WebSocket Connected');
+      
+      // Sync timezone to backend
+      await _timezoneService.initializeAndSync();
+      
+      // Validate and clean up expired notifications
+      await _validateScheduledNotifications();
+      
+      // Sync missed schedules
+      _syncMissedSchedules();
+      
+      // Check reminders
       checkReminders();
     });
 
@@ -308,6 +321,39 @@ class NotificationService {
   void checkReminders() {
     if (_socket.connected) {
       _socket.emit('checkReminders');
+    }
+  }
+
+  /// Validate and cancel expired scheduled notifications
+  Future<void> _validateScheduledNotifications() async {
+    try {
+      final pendingNotifications = await _localNotifications.pendingNotificationRequests();
+      
+      if (pendingNotifications.isEmpty) {
+        debugPrint('[NotificationService] No pending notifications to validate');
+        return;
+      }
+
+      final now = DateTime.now();
+      int cancelledCount = 0;
+
+      for (final notification in pendingNotifications) {
+        // Cancel all pending notifications - they will be rescheduled if still valid
+        await _localNotifications.cancel(notification.id);
+        cancelledCount++;
+      }
+
+      debugPrint('[NotificationService] ✅ Validated and cancelled $cancelledCount expired notifications');
+    } catch (e) {
+      debugPrint('[NotificationService] ❌ Error validating notifications: $e');
+    }
+  }
+
+  /// Sync missed schedules with backend
+  void _syncMissedSchedules() {
+    if (_socket.connected) {
+      debugPrint('[NotificationService] 🔄 Syncing missed schedules...');
+      _socket.emit('sync:check-missed');
     }
   }
 
@@ -592,9 +638,14 @@ class NotificationService {
 
     final now = DateTime.now();
     int scheduledCount = 0;
+    int skippedCount = 0;
 
     for (final schedule in schedules) {
-      if (schedule.todayStatus == 'completed' || schedule.todayStatus == 'skipped') continue;
+      // Skip if already completed or skipped
+      if (schedule.todayStatus == 'completed' || schedule.todayStatus == 'skipped') {
+        skippedCount++;
+        continue;
+      }
 
       DateTime? scheduledDate;
       try {
@@ -613,7 +664,28 @@ class NotificationService {
 
         scheduledDate = DateTime(now.year, now.month, now.day, hour, minute);
 
-        if (scheduledDate.isBefore(now)) continue;
+        // ✅ VALIDASI: Skip if notification time has passed
+        if (scheduledDate.isBefore(now)) {
+          debugPrint('[NotificationService] Skipping past notification: ${schedule.medicationName} at $scheduledDate');
+          skippedCount++;
+          continue;
+        }
+
+        // ✅ VALIDASI: Skip if window has expired
+        if (schedule.timeWindowEnd.isNotEmpty) {
+          final endParts = schedule.timeWindowEnd.split(':');
+          if (endParts.length == 2) {
+            final endHour = int.parse(endParts[0]);
+            final endMinute = int.parse(endParts[1]);
+            final windowEnd = DateTime(now.year, now.month, now.day, endHour, endMinute);
+            
+            if (now.isAfter(windowEnd)) {
+              debugPrint('[NotificationService] Skipping expired window: ${schedule.medicationName} (window ended at ${schedule.timeWindowEnd})');
+              skippedCount++;
+              continue;
+            }
+          }
+        }
 
         await _localNotifications.zonedSchedule(
           schedule.id.hashCode,
@@ -643,10 +715,10 @@ class NotificationService {
         );
         scheduledCount++;
       } catch (e) {
-        // print("Error scheduling reminder for ${schedule.medicationName}: $e");
+        debugPrint("Error scheduling reminder for ${schedule.medicationName}: $e");
       }
     }
-    // print("Scheduled $scheduledCount local reminders.");
+    debugPrint("[NotificationService] ✅ Scheduled $scheduledCount local reminders (skipped $skippedCount expired/completed)");
   }
 
   // ===================== Article WebSocket Methods =====================

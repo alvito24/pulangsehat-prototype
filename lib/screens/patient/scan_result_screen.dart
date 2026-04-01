@@ -6,6 +6,7 @@ import '../../services/medication_service.dart';
 import '../../models/medication_model.dart';
 import '../../providers/auth_provider.dart';
 import '../../utils/auth_utils.dart';
+import '../../utils/snackbar_utils.dart';
 
 class ScanResultScreen extends StatefulWidget {
   const ScanResultScreen({super.key});

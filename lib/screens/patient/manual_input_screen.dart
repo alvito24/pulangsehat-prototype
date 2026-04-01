@@ -3,6 +3,7 @@ import 'package:flutter/services.dart';
 import '../../core/theme.dart';
 import '../../services/medication_service.dart';
 import '../../services/user_service.dart';
+import '../../utils/snackbar_utils.dart';
 
 class ManualInputScreen extends StatefulWidget {
   final String? patientProfileId;
@@ -175,9 +176,7 @@ class _ManualInputScreenState extends State<ManualInputScreen> {
                 });
                 Navigator.pop(context);
               } else {
-                ScaffoldMessenger.of(context).showSnackBar(
-                  const SnackBar(content: Text('Masukkan angka 1-12')),
-                );
+                SnackBarUtils.showWarning(context, 'Masukkan angka 1-12');
               }
             },
             child: const Text('OK'),
@@ -198,9 +197,7 @@ class _ManualInputScreenState extends State<ManualInputScreen> {
     }
 
     if (_scheduleTimes.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Pilih waktu minum obat')),
-      );
+      SnackBarUtils.showWarning(context, 'Pilih waktu minum obat');
       return;
     }
 
@@ -233,25 +230,14 @@ class _ManualInputScreenState extends State<ManualInputScreen> {
       _currentMedicationIndex++;
     });
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      SnackBar(
-        content: Text('Obat "${currentMedication['name']}" ditambahkan. Total: ${_medications.length + 1} obat'),
-        backgroundColor: Colors.green,
-        duration: const Duration(seconds: 2),
-      ),
-    );
+    SnackBarUtils.showSuccess(context, 'Obat "${currentMedication['name']}" ditambahkan. Total: ${_medications.length + 1} obat');
   }
 
   void _removeMedication(int index) {
     setState(() {
       _medications.removeAt(index);
     });
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Obat dihapus'),
-        duration: Duration(seconds: 1),
-      ),
-    );
+    SnackBarUtils.showInfo(context, 'Obat dihapus');
   }
 
   void _editMedication(int index) {
@@ -273,12 +259,7 @@ class _ManualInputScreenState extends State<ManualInputScreen> {
       _medications.removeAt(index);
     });
 
-    ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(
-        content: Text('Edit obat. Tekan "Tambah Obat Lain" untuk menyimpan perubahan'),
-        duration: Duration(seconds: 3),
-      ),
-    );
+    SnackBarUtils.showInfo(context, 'Edit obat. Tekan "Tambah Obat Lain" untuk menyimpan perubahan');
   }
 
   String _getMealRelationLabel(String mealRelation) {
@@ -300,9 +281,7 @@ class _ManualInputScreenState extends State<ManualInputScreen> {
     }
 
     if (_scheduleTimes.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Pilih waktu minum obat')),
-      );
+      SnackBarUtils.showWarning(context, 'Pilih waktu minum obat');
       return;
     }
 
@@ -356,14 +335,14 @@ class _ManualInputScreenState extends State<ManualInputScreen> {
         }
         
         // Create schedules with proper format
+        // Backend will auto-generate timeWindowStart and timeWindowEnd (±30 minutes)
         final schedules = (med['scheduleTimes'] as List<TimeOfDay>).map((time) {
           final timeStr = _formatTime(time);
           return {
             'timeOfDay': timeStr,
-            'timeWindowStart': timeStr,
-            'timeWindowEnd': timeStr,
             'timingRelation': timingRelation,
             'frequency': frequencyEnum,
+            'reminderInterval': 30, // Default reminder interval 30 minutes
           };
         }).toList();
 
@@ -386,21 +365,14 @@ class _ManualInputScreenState extends State<ManualInputScreen> {
       await _medicationService.createMedicationsBulk(payload);
 
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('${allMedications.length} obat berhasil ditambahkan'),
-            backgroundColor: Colors.green,
-          ),
-        );
+        SnackBarUtils.showSuccess(context, '${allMedications.length} obat berhasil ditambahkan');
         
         // Navigate back to dashboard
         Navigator.of(context).popUntil((route) => route.isFirst);
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error: $e')),
-        );
+        SnackBarUtils.showError(context, 'Error: $e');
       }
     } finally {
       if (mounted) {
