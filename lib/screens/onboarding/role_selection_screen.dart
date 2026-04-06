@@ -9,11 +9,8 @@ import 'login_screen.dart';
 
 class RoleSelectionScreen extends StatefulWidget {
   final Map<String, dynamic>? registrationData;
-  
-  const RoleSelectionScreen({
-    super.key,
-    this.registrationData,
-  });
+
+  const RoleSelectionScreen({super.key, this.registrationData});
 
   @override
   State<RoleSelectionScreen> createState() => _RoleSelectionScreenState();
@@ -137,14 +134,19 @@ class _RoleSelectionScreenState extends State<RoleSelectionScreen>
             email: data['email'],
             password: data['password'],
             phoneNumber: data['phoneNumber'],
-            role: apiRoleStr == 'patient' ? UserRole.patient : UserRole.caregiver,
+            role: apiRoleStr == 'patient'
+                ? UserRole.patient
+                : UserRole.caregiver,
             address: data['address'],
             gender: data['gender'],
             dateOfBirth: data['dateOfBirth'],
           );
 
           if (!success) {
-            _showError(authProvider.errorMessage ?? 'Pendaftaran gagal. Silakan coba lagi.');
+            _showError(
+              authProvider.errorMessage ??
+                  'Pendaftaran gagal. Silakan coba lagi.',
+            );
             if (mounted) setState(() => _isLoading = false);
             return;
           }
@@ -153,14 +155,20 @@ class _RoleSelectionScreenState extends State<RoleSelectionScreen>
           if (data['profileImagePath'] != null) {
             try {
               debugPrint('[RoleSelection] Starting profile image upload...');
-              debugPrint('[RoleSelection] Image path: ${data['profileImagePath']}');
-              
+              debugPrint(
+                '[RoleSelection] Image path: ${data['profileImagePath']}',
+              );
+
               // Longer delay to ensure token is fully saved
               await Future.delayed(const Duration(milliseconds: 1000));
-              
-              final imagePath = await UserService().uploadProfileImage(data['profileImagePath']);
-              debugPrint('[RoleSelection] Image uploaded successfully: $imagePath');
-              
+
+              final imagePath = await UserService().uploadProfileImage(
+                data['profileImagePath'],
+              );
+              debugPrint(
+                '[RoleSelection] Image uploaded successfully: $imagePath',
+              );
+
               await authProvider.refreshProfile();
               debugPrint('[RoleSelection] Profile refreshed');
             } catch (e) {
@@ -168,7 +176,9 @@ class _RoleSelectionScreenState extends State<RoleSelectionScreen>
               if (mounted) {
                 ScaffoldMessenger.of(context).showSnackBar(
                   SnackBar(
-                    content: Text('Pendaftaran berhasil, tetapi gagal mengunggah foto profil: ${e.toString()}'),
+                    content: Text(
+                      'Pendaftaran berhasil, tetapi gagal mengunggah foto profil: ${e.toString()}',
+                    ),
                     backgroundColor: Colors.orange,
                     duration: const Duration(seconds: 3),
                   ),
@@ -179,17 +189,21 @@ class _RoleSelectionScreenState extends State<RoleSelectionScreen>
 
           if (!mounted) return;
           // Navigate to appropriate home (use pushReplacementNamed to clear stack)
-          final route = apiRoleStr == 'caregiver' ? '/caregiver-home' : '/patient-home';
+          final route = apiRoleStr == 'caregiver'
+              ? '/caregiver-home'
+              : '/patient-home';
           Navigator.pushNamedAndRemoveUntil(context, route, (route) => false);
         } else {
           // OLD FLOW: Update existing user role (for users who already registered)
           final userService = UserService();
           final success = await userService.updateRole(apiRoleStr);
-          
+
           if (success) {
             await authProvider.refreshProfile();
             if (!mounted) return;
-            final route = apiRoleStr == 'caregiver' ? '/caregiver-home' : '/patient-home';
+            final route = apiRoleStr == 'caregiver'
+                ? '/caregiver-home'
+                : '/patient-home';
             Navigator.pushNamedAndRemoveUntil(context, route, (route) => false);
           } else {
             _showError('Gagal menyimpan peran. Silakan coba lagi.');
@@ -247,8 +261,8 @@ class _RoleSelectionScreenState extends State<RoleSelectionScreen>
         shape: BoxShape.circle,
         gradient: RadialGradient(
           colors: [
-            color ?? const Color(0xFFF4D6E4).withOpacity(0.9),
-            AppColors.white.withOpacity(0.0),
+            color ?? const Color(0xFFF4D6E4).withValues(alpha: 0.9),
+            AppColors.white.withValues(alpha: 0.0),
           ],
           stops: const [0.0, 1.0],
         ),
@@ -284,7 +298,7 @@ class _RoleSelectionScreenState extends State<RoleSelectionScreen>
             ),
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withOpacity(0.08),
+                color: Colors.black.withValues(alpha: 0.08),
                 blurRadius: 12,
                 offset: const Offset(0, 4),
               ),
@@ -298,8 +312,8 @@ class _RoleSelectionScreenState extends State<RoleSelectionScreen>
                   begin: Alignment.topCenter,
                   end: Alignment.bottomCenter,
                   colors: [
-                    const Color(0xFF7E0B48).withOpacity(0.3), // 30%
-                    const Color(0xFFE41482).withOpacity(0.2), // 20%
+                    const Color(0xFF7E0B48).withValues(alpha: 0.3),
+                    const Color(0xFFE41482).withValues(alpha: 0.2),
                   ],
                 ),
               ),
@@ -317,7 +331,7 @@ class _RoleSelectionScreenState extends State<RoleSelectionScreen>
                   ),
                   // Text Section
                   Container(
-                    color: Colors.white.withOpacity(0.9), // White/light section
+                    color: Colors.white.withValues(alpha: 0.9),
                     padding: const EdgeInsets.symmetric(
                       vertical: 16.0,
                       horizontal: 20.0,
@@ -374,9 +388,7 @@ class _RoleSelectionScreenState extends State<RoleSelectionScreen>
               right: -width * 0.2,
               child: _buildGradientOrb(
                 size: width * 1.5, // Perbesar ukurannya
-                color: const Color(
-                  0xFFE41482,
-                ).withOpacity(0.25), // Warna pink tegas
+                color: const Color(0xFFE41482).withValues(alpha: 0.25),
               ),
             ),
 
@@ -385,19 +397,27 @@ class _RoleSelectionScreenState extends State<RoleSelectionScreen>
               top: MediaQuery.of(context).padding.top + 8,
               left: 16,
               child: IconButton(
-                icon: const Icon(Icons.arrow_back_ios_new, color: AppColors.primary),
+                icon: const Icon(
+                  Icons.arrow_back_ios_new,
+                  color: AppColors.primary,
+                ),
                 onPressed: () async {
                   if (widget.registrationData != null) {
                     // From registration flow - go back to register screen
                     Navigator.pop(context);
                   } else {
                     // From settings/profile - logout and go to login
-                    final authProvider = Provider.of<AuthProvider>(context, listen: false);
+                    final authProvider = Provider.of<AuthProvider>(
+                      context,
+                      listen: false,
+                    );
                     await authProvider.logout();
                     if (!context.mounted) return;
                     Navigator.pushReplacement(
                       context,
-                      MaterialPageRoute(builder: (context) => const LoginScreen()),
+                      MaterialPageRoute(
+                        builder: (context) => const LoginScreen(),
+                      ),
                     );
                   }
                 },

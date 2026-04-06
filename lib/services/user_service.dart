@@ -25,10 +25,15 @@ class UserService {
   }) async {
     try {
       final body = <String, dynamic>{};
-      if (name != null) body['name'] = name;
-      if (phoneNumber != null) body['phoneNumber'] = phoneNumber;
-      if (dateOfBirth != null)
+      if (name != null) {
+        body['name'] = name;
+      }
+      if (phoneNumber != null) {
+        body['phoneNumber'] = phoneNumber;
+      }
+      if (dateOfBirth != null) {
         body['dateOfBirth'] = dateOfBirth.toIso8601String();
+      }
 
       final response = await _client.put(
         '/users/profile',
@@ -58,36 +63,42 @@ class UserService {
   /// Upload profile image
   Future<String> uploadProfileImage(String imagePath) async {
     try {
-      debugPrint('[UserService] uploadProfileImage called with path: $imagePath');
-      
+      debugPrint(
+        '[UserService] uploadProfileImage called with path: $imagePath',
+      );
+
       // Verify file exists before upload
       final file = File(imagePath);
       if (!await file.exists()) {
         throw Exception('File does not exist at path: $imagePath');
       }
-      
-      debugPrint('[UserService] File exists, size: ${await file.length()} bytes');
-      
+
+      debugPrint(
+        '[UserService] File exists, size: ${await file.length()} bytes',
+      );
+
       final response = await _client.uploadFile(
         '/users/profile/image',
         imagePath,
         fieldName: 'image',
         requiresAuth: true,
       );
-      
+
       debugPrint('[UserService] Upload response: $response');
-      
+
       if (response['data'] == null) {
         throw Exception('Response data is null');
       }
-      
+
       if (response['data']['profileImage'] == null) {
         throw Exception('profileImage field is null in response');
       }
-      
+
       final profileImagePath = response['data']['profileImage'] as String;
-      debugPrint('[UserService] Profile image uploaded successfully: $profileImagePath');
-      
+      debugPrint(
+        '[UserService] Profile image uploaded successfully: $profileImagePath',
+      );
+
       return profileImagePath;
     } catch (e) {
       debugPrint('[UserService] Upload error: $e');
@@ -110,21 +121,25 @@ class UserService {
   }
 
   /// Get patient compliance data for caregiver dashboard
-  Future<Map<String, dynamic>> getPatientCompliance(String patientProfileId) async {
+  Future<Map<String, dynamic>> getPatientCompliance(
+    String patientProfileId,
+  ) async {
     try {
-      final response = await _client.get('/medications/dashboard/patient/$patientProfileId');
+      final response = await _client.get(
+        '/medications/dashboard/patient/$patientProfileId',
+      );
       final data = response['data'];
-      
+
       if (data == null) return {};
-      
+
       final schedule = data['schedule'] as List? ?? [];
-      
+
       // Calculate compliance statistics
       int completed = 0;
       int missed = 0;
       int skipped = 0;
       int pending = 0;
-      
+
       for (final item in schedule) {
         final status = item['todayStatus'] as String? ?? 'pending';
         switch (status) {
@@ -141,10 +156,12 @@ class UserService {
             pending++;
         }
       }
-      
+
       final total = completed + missed + skipped + pending;
-      final compliancePercentage = total > 0 ? ((completed / total) * 100).round() : 0;
-      
+      final compliancePercentage = total > 0
+          ? ((completed / total) * 100).round()
+          : 0;
+
       return {
         'completed': completed,
         'missed': missed,
@@ -162,10 +179,14 @@ class UserService {
   /// Get batch compliance data for all caregiver patients (optimized)
   Future<Map<String, Map<String, dynamic>>> getBatchPatientsCompliance() async {
     try {
-      final response = await _client.get('/medications/dashboard/caregiver/patients-compliance');
+      final response = await _client.get(
+        '/medications/dashboard/caregiver/patients-compliance',
+      );
       final data = response['data'] as Map<String, dynamic>? ?? {};
-      
-      return data.map((key, value) => MapEntry(key, Map<String, dynamic>.from(value)));
+
+      return data.map(
+        (key, value) => MapEntry(key, Map<String, dynamic>.from(value)),
+      );
     } catch (e) {
       debugPrint('Failed to load batch patients compliance: $e');
       return {};
@@ -216,12 +237,11 @@ class UserService {
         queryParams['endDate'] = endDate.toIso8601String().split('T')[0];
       }
 
-      final uri = Uri.parse('/users/patients/$patientUserId/medical-report')
-          .replace(queryParameters: queryParams.isNotEmpty ? queryParams : null);
+      final uri = Uri.parse(
+        '/users/patients/$patientUserId/medical-report',
+      ).replace(queryParameters: queryParams.isNotEmpty ? queryParams : null);
 
-      final response = await _client.get(
-        uri.toString(),
-      );
+      final response = await _client.get(uri.toString());
       return response['data'] ?? response;
     } catch (e) {
       debugPrint('[UserService] getMedicalReport error: $e');

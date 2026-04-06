@@ -7,7 +7,8 @@ class ConnectToCaregiverScreen extends StatefulWidget {
   const ConnectToCaregiverScreen({super.key});
 
   @override
-  State<ConnectToCaregiverScreen> createState() => _ConnectToCaregiverScreenState();
+  State<ConnectToCaregiverScreen> createState() =>
+      _ConnectToCaregiverScreenState();
 }
 
 class _ConnectToCaregiverScreenState extends State<ConnectToCaregiverScreen> {
@@ -23,7 +24,7 @@ class _ConnectToCaregiverScreenState extends State<ConnectToCaregiverScreen> {
 
   Future<void> _connectToCaregiver() async {
     final code = _codeController.text.trim().toUpperCase();
-    
+
     if (code.isEmpty) {
       _showError('Masukkan kode pairing');
       return;
@@ -38,16 +39,18 @@ class _ConnectToCaregiverScreenState extends State<ConnectToCaregiverScreen> {
 
     try {
       final result = await _userService.connectToCaregiver(code);
-      
+
       if (mounted) {
         setState(() => _isLoading = false);
-        
+
         // Show success dialog
         showDialog(
           context: context,
           barrierDismissible: false,
           builder: (context) => AlertDialog(
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(16),
+            ),
             title: const Row(
               children: [
                 Icon(Icons.check_circle, color: AppColors.success, size: 28),
@@ -62,7 +65,10 @@ class _ConnectToCaregiverScreenState extends State<ConnectToCaregiverScreen> {
               TextButton(
                 onPressed: () {
                   Navigator.pop(context); // Close dialog
-                  Navigator.pop(context, true); // Return to profile with success
+                  Navigator.pop(
+                    context,
+                    true,
+                  ); // Return to profile with success
                 },
                 child: const Text('OK'),
               ),
@@ -128,9 +134,9 @@ class _ConnectToCaregiverScreenState extends State<ConnectToCaregiverScreen> {
               Text(
                 'Masukkan Kode Pairing',
                 style: Theme.of(context).textTheme.headlineSmall?.copyWith(
-                      fontWeight: FontWeight.bold,
-                      color: AppColors.darkAccent,
-                    ),
+                  fontWeight: FontWeight.bold,
+                  color: AppColors.darkAccent,
+                ),
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: 8),
@@ -139,8 +145,8 @@ class _ConnectToCaregiverScreenState extends State<ConnectToCaregiverScreen> {
               Text(
                 'Minta kode 6 digit dari caregiver Anda',
                 style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                      color: AppColors.textSecondary,
-                    ),
+                  color: AppColors.textSecondary,
+                ),
                 textAlign: TextAlign.center,
               ),
               const SizedBox(height: 32),
@@ -158,22 +164,31 @@ class _ConnectToCaregiverScreenState extends State<ConnectToCaregiverScreen> {
                 decoration: InputDecoration(
                   hintText: '------',
                   hintStyle: TextStyle(
-                    color: AppColors.disabled.withOpacity(0.3),
+                    color: AppColors.disabled.withValues(alpha: 0.3),
                     letterSpacing: 8,
                   ),
                   filled: true,
                   fillColor: AppColors.primaryLight,
                   border: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(16),
-                    borderSide: const BorderSide(color: AppColors.primary, width: 2),
+                    borderSide: const BorderSide(
+                      color: AppColors.primary,
+                      width: 2,
+                    ),
                   ),
                   enabledBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(16),
-                    borderSide: const BorderSide(color: AppColors.primary, width: 2),
+                    borderSide: const BorderSide(
+                      color: AppColors.primary,
+                      width: 2,
+                    ),
                   ),
                   focusedBorder: OutlineInputBorder(
                     borderRadius: BorderRadius.circular(16),
-                    borderSide: const BorderSide(color: AppColors.primary, width: 3),
+                    borderSide: const BorderSide(
+                      color: AppColors.primary,
+                      width: 3,
+                    ),
                   ),
                   contentPadding: const EdgeInsets.symmetric(vertical: 24),
                 ),
@@ -206,12 +221,17 @@ class _ConnectToCaregiverScreenState extends State<ConnectToCaregiverScreen> {
                         width: 20,
                         child: CircularProgressIndicator(
                           strokeWidth: 2,
-                          valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                          valueColor: AlwaysStoppedAnimation<Color>(
+                            Colors.white,
+                          ),
                         ),
                       )
                     : const Text(
                         'Hubungkan',
-                        style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+                        style: TextStyle(
+                          fontSize: 16,
+                          fontWeight: FontWeight.w600,
+                        ),
                       ),
               ),
               const SizedBox(height: 32),
@@ -229,7 +249,11 @@ class _ConnectToCaregiverScreenState extends State<ConnectToCaregiverScreen> {
                   children: [
                     Row(
                       children: [
-                        Icon(Icons.info_outline, color: Colors.blue.shade700, size: 20),
+                        Icon(
+                          Icons.info_outline,
+                          color: Colors.blue.shade700,
+                          size: 20,
+                        ),
                         const SizedBox(width: 8),
                         Text(
                           'Cara Mendapatkan Kode',
@@ -241,7 +265,10 @@ class _ConnectToCaregiverScreenState extends State<ConnectToCaregiverScreen> {
                       ],
                     ),
                     const SizedBox(height: 12),
-                    _buildInfoStep('1', 'Caregiver membuka aplikasi PulangSehat'),
+                    _buildInfoStep(
+                      '1',
+                      'Caregiver membuka aplikasi PulangSehat',
+                    ),
                     const SizedBox(height: 8),
                     _buildInfoStep('2', 'Tap tombol "Tambah Pasien" (+)'),
                     const SizedBox(height: 8),
@@ -263,7 +290,11 @@ class _ConnectToCaregiverScreenState extends State<ConnectToCaregiverScreen> {
                 ),
                 child: Row(
                   children: [
-                    Icon(Icons.warning_amber, color: Colors.orange.shade700, size: 16),
+                    Icon(
+                      Icons.warning_amber,
+                      color: Colors.orange.shade700,
+                      size: 16,
+                    ),
                     const SizedBox(width: 8),
                     Expanded(
                       child: Text(
@@ -312,10 +343,7 @@ class _ConnectToCaregiverScreenState extends State<ConnectToCaregiverScreen> {
             padding: const EdgeInsets.only(top: 2),
             child: Text(
               text,
-              style: TextStyle(
-                fontSize: 14,
-                color: Colors.blue.shade900,
-              ),
+              style: TextStyle(fontSize: 14, color: Colors.blue.shade900),
             ),
           ),
         ),

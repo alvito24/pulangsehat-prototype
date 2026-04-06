@@ -2,8 +2,6 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../core/theme.dart';
-import '../../widgets/medication_card.dart';
-import '../../widgets/empty_state.dart';
 import '../../services/medication_service.dart';
 import '../../core/config/env_config.dart';
 import '../../providers/auth_provider.dart';
@@ -19,7 +17,7 @@ class PatientHomeScreen extends StatefulWidget {
 
 class _PatientHomeScreenState extends State<PatientHomeScreen> {
   final MedicationService _medicationService = MedicationService();
-  
+
   ScheduleItem? _nextDose;
   List<ScheduleItem> _schedule = [];
   bool _isLoading = true;
@@ -35,7 +33,7 @@ class _PatientHomeScreenState extends State<PatientHomeScreen> {
       if (mounted) {
         // Refresh data when schedule is updated (e.g. skipped)
         // print("UI received schedule update, reloading...");
-        _loadData(); 
+        _loadData();
       }
     });
   }
@@ -48,24 +46,29 @@ class _PatientHomeScreenState extends State<PatientHomeScreen> {
 
   Future<void> _loadData() async {
     try {
-      final user = Provider.of<AuthProvider>(context, listen: false).currentUser;
-      
+      final user = Provider.of<AuthProvider>(
+        context,
+        listen: false,
+      ).currentUser;
+
       if (user?.patientProfileId != null) {
         // Load medication dashboard
-        final dashboard = await _medicationService.getPatientDashboard(user!.patientProfileId!);
-        
+        final dashboard = await _medicationService.getPatientDashboard(
+          user!.patientProfileId!,
+        );
+
         if (mounted) {
           setState(() {
             _nextDose = dashboard.nextDose;
             _schedule = dashboard.schedule;
             _isLoading = false;
-            
+
             // Schedule local notifications for background support
             NotificationService().scheduleReminders(_schedule);
           });
         }
       } else {
-         if (mounted) setState(() => _isLoading = false);
+        if (mounted) setState(() => _isLoading = false);
       }
     } catch (e) {
       debugPrint("Error loading patient dashboard: $e");
@@ -76,7 +79,7 @@ class _PatientHomeScreenState extends State<PatientHomeScreen> {
   Future<void> _showPairingDialog() async {
     // Navigate to the new connect to caregiver screen instead of showing old dialog
     final result = await Navigator.pushNamed(context, '/connect-to-caregiver');
-    
+
     // Reload data if connection was successful
     if (result == true) {
       _loadData();
@@ -113,45 +116,61 @@ class _PatientHomeScreenState extends State<PatientHomeScreen> {
           ),
         ],
       ),
-      body: _isLoading 
-        ? const Center(child: CircularProgressIndicator())
-        : RefreshIndicator(
-            onRefresh: () async {
-               await _loadData();
-            },
-            child: SingleChildScrollView(
-              padding: const EdgeInsets.all(16),
-              physics: const AlwaysScrollableScrollPhysics(), // Ensure scroll even if content is short
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                   // Greeting
-                   _buildGreetingCard(),
-                   const SizedBox(height: 24),
-  
-                   // Next Dose Hero Card
-                   Text("Obat Berikutnya", style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold)),
-                   const SizedBox(height: 12),
-                   _nextDose != null ? _buildNextDoseCard(_nextDose!) : _buildEmptyState("Tidak ada jadwal obat berikutnya"),
-  
-                   const SizedBox(height: 24),
-  
-                   // Full Schedule List
-                   Text("Jadwal Hari Ini", style: Theme.of(context).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold)),
-                   const SizedBox(height: 12),
-                   if (_schedule.isEmpty)
-                     _buildEmptyState("Tidak ada jadwal hari ini")
-                   else
-                     ..._schedule.map((s) => _buildScheduleItem(s)),
-                ],
+      body: _isLoading
+          ? const Center(child: CircularProgressIndicator())
+          : RefreshIndicator(
+              onRefresh: () async {
+                await _loadData();
+              },
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.all(16),
+                physics:
+                    const AlwaysScrollableScrollPhysics(), // Ensure scroll even if content is short
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.stretch,
+                  children: [
+                    // Greeting
+                    _buildGreetingCard(),
+                    const SizedBox(height: 24),
+
+                    // Next Dose Hero Card
+                    Text(
+                      "Obat Berikutnya",
+                      style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    _nextDose != null
+                        ? _buildNextDoseCard(_nextDose!)
+                        : _buildEmptyState("Tidak ada jadwal obat berikutnya"),
+
+                    const SizedBox(height: 24),
+
+                    // Full Schedule List
+                    Text(
+                      "Jadwal Hari Ini",
+                      style: Theme.of(context).textTheme.titleLarge?.copyWith(
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    if (_schedule.isEmpty)
+                      _buildEmptyState("Tidak ada jadwal hari ini")
+                    else
+                      ..._schedule.map((s) => _buildScheduleItem(s)),
+                  ],
+                ),
               ),
             ),
-          ),
       floatingActionButton: FloatingActionButton.extended(
         onPressed: () {
-          final user = Provider.of<AuthProvider>(context, listen: false).currentUser;
+          final user = Provider.of<AuthProvider>(
+            context,
+            listen: false,
+          ).currentUser;
           // print("PatientHomeScreen: FAB pressed. Current User: ${user?.name}, ID: ${user?.id}, PatientProfileID: ${user?.patientProfileId}");
-          
+
           if (user?.patientProfileId == null) {
             showDialog(
               context: context,
@@ -169,13 +188,23 @@ class _PatientHomeScreenState extends State<PatientHomeScreen> {
                   ElevatedButton(
                     onPressed: () async {
                       Navigator.pop(ctx);
-                      final authProvider = Provider.of<AuthProvider>(context, listen: false);
+                      final authProvider = Provider.of<AuthProvider>(
+                        context,
+                        listen: false,
+                      );
                       await authProvider.logout();
                       if (context.mounted) {
-                        Navigator.pushNamedAndRemoveUntil(context, '/login', (route) => false);
+                        Navigator.pushNamedAndRemoveUntil(
+                          context,
+                          '/login',
+                          (route) => false,
+                        );
                       }
                     },
-                    style: ElevatedButton.styleFrom(backgroundColor: Colors.red, foregroundColor: Colors.white),
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: Colors.red,
+                      foregroundColor: Colors.white,
+                    ),
                     child: const Text('Logout & Perbaiki'),
                   ),
                 ],
@@ -185,7 +214,7 @@ class _PatientHomeScreenState extends State<PatientHomeScreen> {
           }
 
           Navigator.pushNamed(
-            context, 
+            context,
             '/camera-scan',
             arguments: user?.patientProfileId, // Pass the ID directly
           );
@@ -200,9 +229,9 @@ class _PatientHomeScreenState extends State<PatientHomeScreen> {
     return Container(
       padding: const EdgeInsets.all(24),
       decoration: BoxDecoration(
-        color: Colors.grey[50], 
+        color: Colors.grey[50],
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: Colors.grey[200]!)
+        border: Border.all(color: Colors.grey[200]!),
       ),
       child: Center(
         child: Text(message, style: const TextStyle(color: Colors.grey)),
@@ -228,22 +257,21 @@ class _PatientHomeScreenState extends State<PatientHomeScreen> {
         children: [
           Text(
             'Selamat ${_getGreeting()}, ${user?.name ?? "Pasien"}!',
-            style: Theme.of(context).textTheme.titleLarge?.copyWith(
-              color: Colors.white,
-            ),
+            style: Theme.of(
+              context,
+            ).textTheme.titleLarge?.copyWith(color: Colors.white),
           ),
           const SizedBox(height: 8),
           Text(
             'Jangan lupa minum obat hari ini',
             style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-              color: Colors.white.withOpacity(0.8),
+              color: Colors.white.withValues(alpha: 0.8),
             ),
           ),
         ],
       ),
     );
   }
-
 
   Widget _buildNextDoseCard(ScheduleItem dose) {
     // Determine time display
@@ -257,8 +285,10 @@ class _PatientHomeScreenState extends State<PatientHomeScreen> {
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
       child: InkWell(
         onTap: () {
-          Navigator.pushNamed(context, '/task-detail', arguments: dose).then((_) {
-             _loadData(); // Reload when coming back
+          Navigator.pushNamed(context, '/task-detail', arguments: dose).then((
+            _,
+          ) {
+            _loadData(); // Reload when coming back
           });
         },
         borderRadius: BorderRadius.circular(16),
@@ -268,21 +298,38 @@ class _PatientHomeScreenState extends State<PatientHomeScreen> {
             children: [
               Row(
                 children: [
-                   const Icon(Icons.access_time_filled, color: AppColors.primary, size: 28),
-                   const SizedBox(width: 12),
-                   Text(
-                     timeDisplay,
-                     style: const TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: AppColors.primary),
-                   ),
-                   const Spacer(),
-                   Container(
-                     padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
-                     decoration: BoxDecoration(
-                       color: AppColors.primaryLight,
-                       borderRadius: BorderRadius.circular(20)
-                     ),
-                     child: const Text("Waktunya Minum", style: TextStyle(color: AppColors.primary, fontWeight: FontWeight.bold)),
-                   )
+                  const Icon(
+                    Icons.access_time_filled,
+                    color: AppColors.primary,
+                    size: 28,
+                  ),
+                  const SizedBox(width: 12),
+                  Text(
+                    timeDisplay,
+                    style: const TextStyle(
+                      fontSize: 24,
+                      fontWeight: FontWeight.bold,
+                      color: AppColors.primary,
+                    ),
+                  ),
+                  const Spacer(),
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 6,
+                    ),
+                    decoration: BoxDecoration(
+                      color: AppColors.primaryLight,
+                      borderRadius: BorderRadius.circular(20),
+                    ),
+                    child: const Text(
+                      "Waktunya Minum",
+                      style: TextStyle(
+                        color: AppColors.primary,
+                        fontWeight: FontWeight.bold,
+                      ),
+                    ),
+                  ),
                 ],
               ),
               const Divider(height: 32),
@@ -291,26 +338,43 @@ class _PatientHomeScreenState extends State<PatientHomeScreen> {
                   ClipRRect(
                     borderRadius: BorderRadius.circular(8),
                     child: dose.imageUrl.isNotEmpty
-                      ? Image.network(
-                          "${EnvConfig.baseUrl}${dose.imageUrl}",
-                          width: 60, height: 60, fit: BoxFit.cover,
-                          errorBuilder: (_,__,___) => Container(width: 60, height: 60, color: Colors.grey[200]),
-                        )
-                      : Container(width: 60, height: 60, color: Colors.grey[200], child: const Icon(Icons.medication)),
+                        ? Image.network(
+                            "${EnvConfig.baseUrl}${dose.imageUrl}",
+                            width: 60,
+                            height: 60,
+                            fit: BoxFit.cover,
+                            errorBuilder: (_, __, ___) => Container(
+                              width: 60,
+                              height: 60,
+                              color: Colors.grey[200],
+                            ),
+                          )
+                        : Container(
+                            width: 60,
+                            height: 60,
+                            color: Colors.grey[200],
+                            child: const Icon(Icons.medication),
+                          ),
                   ),
                   const SizedBox(width: 16),
                   Expanded(
                     child: Column(
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
-                        Text(dose.medicationName, style: const TextStyle(fontSize: 18, fontWeight: FontWeight.bold)),
+                        Text(
+                          dose.medicationName,
+                          style: const TextStyle(
+                            fontSize: 18,
+                            fontWeight: FontWeight.bold,
+                          ),
+                        ),
                         const SizedBox(height: 4),
-                        Text("${dose.dosage} • ${dose.timingRelation}")
+                        Text("${dose.dosage} • ${dose.timingRelation}"),
                       ],
                     ),
-                  )
+                  ),
                 ],
-              )
+              ),
             ],
           ),
         ),
@@ -319,49 +383,56 @@ class _PatientHomeScreenState extends State<PatientHomeScreen> {
   }
 
   Widget _buildScheduleItem(ScheduleItem s) {
-     // Determine time display
-     String timeDisplay = s.timeOfDay;
-     if (s.timeWindowStart.isNotEmpty && s.timeWindowEnd.isNotEmpty) {
-       timeDisplay = "${s.timeWindowStart} - ${s.timeWindowEnd}";
-     }
+    // Determine time display
+    String timeDisplay = s.timeOfDay;
+    if (s.timeWindowStart.isNotEmpty && s.timeWindowEnd.isNotEmpty) {
+      timeDisplay = "${s.timeWindowStart} - ${s.timeWindowEnd}";
+    }
 
-     return Card(
-       margin: const EdgeInsets.only(bottom: 12),
-       elevation: 2,
-       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-       child: InkWell(
-         onTap: () {
-           Navigator.pushNamed(context, '/task-detail', arguments: s).then((_) {
-              _loadData();
-           });
-         },
-         borderRadius: BorderRadius.circular(12),
-         child: ListTile(
-           leading: Container(
-             padding: const EdgeInsets.all(8),
-             decoration: BoxDecoration(
-               color: AppColors.lightSurface,
-               borderRadius: BorderRadius.circular(8)
-             ),
-             child: Text(
-               timeDisplay, 
-               style: const TextStyle(fontWeight: FontWeight.bold, color: AppColors.primary, fontSize: 12),
-               textAlign: TextAlign.center,
-             ),
-           ),
-           title: Text(s.medicationName, style: const TextStyle(fontWeight: FontWeight.bold)),
-           subtitle: Text("${s.dosage} • ${s.timingRelation}"),
-           trailing: _buildStatusIcon(s.todayStatus),
-         ),
-       ),
-     );
+    return Card(
+      margin: const EdgeInsets.only(bottom: 12),
+      elevation: 2,
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+      child: InkWell(
+        onTap: () {
+          Navigator.pushNamed(context, '/task-detail', arguments: s).then((_) {
+            _loadData();
+          });
+        },
+        borderRadius: BorderRadius.circular(12),
+        child: ListTile(
+          leading: Container(
+            padding: const EdgeInsets.all(8),
+            decoration: BoxDecoration(
+              color: AppColors.lightSurface,
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: Text(
+              timeDisplay,
+              style: const TextStyle(
+                fontWeight: FontWeight.bold,
+                color: AppColors.primary,
+                fontSize: 12,
+              ),
+              textAlign: TextAlign.center,
+            ),
+          ),
+          title: Text(
+            s.medicationName,
+            style: const TextStyle(fontWeight: FontWeight.bold),
+          ),
+          subtitle: Text("${s.dosage} • ${s.timingRelation}"),
+          trailing: _buildStatusIcon(s.todayStatus),
+        ),
+      ),
+    );
   }
 
   Widget _buildStatusIcon(String status) {
     Color color;
     IconData icon;
-    
-    switch(status) {
+
+    switch (status) {
       case 'completed':
         color = Colors.green;
         icon = Icons.check_circle;

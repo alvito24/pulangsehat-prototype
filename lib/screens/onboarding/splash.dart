@@ -260,8 +260,8 @@ class _GetStartedScreenState extends State<GetStartedScreen>
         shape: BoxShape.circle,
         gradient: RadialGradient(
           colors: [
-            const Color(0xFFF4D6E4).withOpacity(0.9), // Thick pink gradient
-            AppColors.white.withOpacity(0.0),
+            const Color(0xFFF4D6E4).withValues(alpha: 0.9),
+            AppColors.white.withValues(alpha: 0.0),
           ],
           stops: const [0.0, 1.0], // Fade smoothly
         ),

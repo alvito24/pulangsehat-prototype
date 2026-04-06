@@ -1,30 +1,35 @@
 import 'dart:async';
-import 'package:socket_io_client/socket_io_client.dart' as IO;
+import 'package:flutter/foundation.dart';
+import 'package:socket_io_client/socket_io_client.dart' as io;
 import '../core/config/env_config.dart';
 import 'storage/secure_storage.dart';
 
 /// Real-time WebSocket service for medication updates
 /// Handles connection, authentication, and event listeners
 class MedicationSocketService {
-  IO.Socket? _socket;
+  io.Socket? _socket;
   final SecureStorage _storage = SecureStorage();
-  final _statusUpdateController = StreamController<Map<String, dynamic>>.broadcast();
-  final _missedAlertController = StreamController<Map<String, dynamic>>.broadcast();
-  
+  final _statusUpdateController =
+      StreamController<Map<String, dynamic>>.broadcast();
+  final _missedAlertController =
+      StreamController<Map<String, dynamic>>.broadcast();
+
   bool _isConnected = false;
-  
+
   /// Stream for medication status updates (for caregivers)
-  Stream<Map<String, dynamic>> get statusUpdates => _statusUpdateController.stream;
-  
+  Stream<Map<String, dynamic>> get statusUpdates =>
+      _statusUpdateController.stream;
+
   /// Stream for missed medication alerts (for caregivers)
-  Stream<Map<String, dynamic>> get missedAlerts => _missedAlertController.stream;
-  
+  Stream<Map<String, dynamic>> get missedAlerts =>
+      _missedAlertController.stream;
+
   bool get isConnected => _isConnected;
 
   /// Connect to WebSocket server with authentication
   Future<void> connect() async {
     if (_isConnected && _socket != null) {
-      return; // Already connected
+      return;
     }
 
     try {
@@ -33,9 +38,9 @@ class MedicationSocketService {
         throw Exception('No authentication token found');
       }
 
-      _socket = IO.io(
+      _socket = io.io(
         EnvConfig.socketUrl,
-        IO.OptionBuilder()
+        io.OptionBuilder()
             .setTransports(['websocket'])
             .enableAutoConnect()
             .enableReconnection()
@@ -44,44 +49,43 @@ class MedicationSocketService {
       );
 
       _setupListeners();
-      
     } catch (e) {
-      print('Socket connection error: $e');
+      debugPrint('Socket connection error: $e');
       rethrow;
     }
   }
 
   /// Setup event listeners
   void _setupListeners() {
-    if (_socket == null) return;
+    if (_socket == null) {
+      return;
+    }
 
     _socket!.onConnect((_) {
       _isConnected = true;
-      print('✅ Connected to WebSocket');
+      debugPrint('Connected to WebSocket');
     });
 
     _socket!.onDisconnect((_) {
       _isConnected = false;
-      print('❌ Disconnected from WebSocket');
+      debugPrint('Disconnected from WebSocket');
     });
 
     _socket!.onConnectError((error) {
       _isConnected = false;
-      print('Connection error: $error');
+      debugPrint('Connection error: $error');
     });
 
     _socket!.onError((error) {
-      print('Socket error: $error');
+      debugPrint('Socket error: $error');
     });
 
-    // Listen for medication status updates (for caregivers)
     _socket!.on('medication:status-update', (data) {
       if (data is Map<String, dynamic>) {
         _statusUpdateController.add(data);
       }
     });
 
-    // Listen for missed medication alerts (for caregivers)
     _socket!.on('medication:missed-alert', (data) {
       if (data is Map<String, dynamic>) {
         _missedAlertController.add(data);
@@ -92,7 +96,7 @@ class MedicationSocketService {
   /// Emit medication completed event (for patients)
   void markMedicationCompleted(String scheduleId, {String? notes}) {
     if (_socket == null || !_isConnected) {
-      print('⚠️ Socket not connected, cannot emit event');
+      debugPrint('Socket not connected, cannot emit event');
       return;
     }
 
@@ -107,7 +111,7 @@ class MedicationSocketService {
   /// Emit medication skipped event (for patients)
   void markMedicationSkipped(String scheduleId, {String? notes}) {
     if (_socket == null || !_isConnected) {
-      print('⚠️ Socket not connected, cannot emit event');
+      debugPrint('Socket not connected, cannot emit event');
       return;
     }
 

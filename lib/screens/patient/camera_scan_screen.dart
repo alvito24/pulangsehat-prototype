@@ -7,21 +7,22 @@ import 'manual_input_screen.dart';
 
 class CameraScanScreen extends StatefulWidget {
   final String? patientProfileId;
-  
+
   const CameraScanScreen({super.key, this.patientProfileId});
 
   @override
   State<CameraScanScreen> createState() => _CameraScanScreenState();
 }
 
-class _CameraScanScreenState extends State<CameraScanScreen> with WidgetsBindingObserver, SingleTickerProviderStateMixin {
+class _CameraScanScreenState extends State<CameraScanScreen>
+    with WidgetsBindingObserver, SingleTickerProviderStateMixin {
   CameraController? _cameraController;
   List<CameraDescription>? _cameras;
   bool _isCameraInitialized = false;
   bool _isFlashOn = false;
   final ImagePicker _picker = ImagePicker();
   String? _effectivePatientProfileId;
-  
+
   // Animation controller for scanning line
   late AnimationController _scanAnimationController;
   late Animation<double> _scanAnimation;
@@ -31,13 +32,13 @@ class _CameraScanScreenState extends State<CameraScanScreen> with WidgetsBinding
     super.initState();
     WidgetsBinding.instance.addObserver(this);
     _initializeCamera();
-    
+
     // Initialize scan animation
     _scanAnimationController = AnimationController(
       duration: const Duration(seconds: 2),
       vsync: this,
     )..repeat(reverse: true); // Loop animation up and down
-    
+
     _scanAnimation = Tween<double>(begin: 0.0, end: 1.0).animate(
       CurvedAnimation(
         parent: _scanAnimationController,
@@ -87,9 +88,9 @@ class _CameraScanScreenState extends State<CameraScanScreen> with WidgetsBinding
       _cameras = await availableCameras();
       if (_cameras == null || _cameras!.isEmpty) {
         if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('No camera available')),
-          );
+          ScaffoldMessenger.of(
+            context,
+          ).showSnackBar(const SnackBar(content: Text('No camera available')));
         }
         return;
       }
@@ -108,7 +109,7 @@ class _CameraScanScreenState extends State<CameraScanScreen> with WidgetsBinding
       );
 
       await _cameraController!.initialize();
-      
+
       if (mounted) {
         setState(() {
           _isCameraInitialized = true;
@@ -134,13 +135,15 @@ class _CameraScanScreenState extends State<CameraScanScreen> with WidgetsBinding
       } else {
         await _cameraController!.setFlashMode(FlashMode.torch);
       }
+      if (!mounted) return;
       setState(() {
         _isFlashOn = !_isFlashOn;
       });
     } catch (e) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Error toggling flash: $e')),
-      );
+      if (!mounted) return;
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('Error toggling flash: $e')));
     }
   }
 
@@ -156,15 +159,14 @@ class _CameraScanScreenState extends State<CameraScanScreen> with WidgetsBinding
       }
 
       final XFile image = await _cameraController!.takePicture();
-      
-      if (mounted) {
-        _startProcessing(File(image.path));
-      }
+
+      if (!mounted) return;
+      _startProcessing(File(image.path));
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error taking picture: $e')),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text('Error taking picture: $e')));
       }
     }
   }
@@ -183,9 +185,9 @@ class _CameraScanScreenState extends State<CameraScanScreen> with WidgetsBinding
       }
     } catch (e) {
       if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Error selecting image: $e')),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text('Error selecting image: $e')));
     }
   }
 
@@ -208,14 +210,10 @@ class _CameraScanScreenState extends State<CameraScanScreen> with WidgetsBinding
         children: [
           // Camera preview or loading
           if (_isCameraInitialized && _cameraController != null)
-            Positioned.fill(
-              child: CameraPreview(_cameraController!),
-            )
+            Positioned.fill(child: CameraPreview(_cameraController!))
           else
             const Center(
-              child: CircularProgressIndicator(
-                color: AppColors.primary,
-              ),
+              child: CircularProgressIndicator(color: AppColors.primary),
             ),
 
           // Scanning line animation overlay
@@ -237,7 +235,10 @@ class _CameraScanScreenState extends State<CameraScanScreen> with WidgetsBinding
               // Top bar
               SafeArea(
                 child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 12,
+                  ),
                   child: Row(
                     mainAxisAlignment: MainAxisAlignment.spaceBetween,
                     children: [
@@ -249,14 +250,17 @@ class _CameraScanScreenState extends State<CameraScanScreen> with WidgetsBinding
                         ),
                         child: IconButton(
                           onPressed: () => Navigator.pop(context),
-                          icon: const Icon(Icons.arrow_back, color: Colors.white, size: 28),
+                          icon: const Icon(
+                            Icons.arrow_back,
+                            color: Colors.white,
+                            size: 28,
+                          ),
                         ),
                       ),
                     ],
                   ),
                 ),
               ),
-
             ],
           ),
 
@@ -278,7 +282,10 @@ class _CameraScanScreenState extends State<CameraScanScreen> with WidgetsBinding
                   );
                 },
                 child: Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 20,
+                    vertical: 12,
+                  ),
                   decoration: BoxDecoration(
                     color: Colors.white,
                     borderRadius: BorderRadius.circular(24),
@@ -420,10 +427,7 @@ class _CameraScanScreenState extends State<CameraScanScreen> with WidgetsBinding
                   // Helper text
                   Text(
                     'Pastikan pencahayaan cukup untuk hasil terbaik',
-                    style: TextStyle(
-                      color: Colors.grey[600],
-                      fontSize: 12,
-                    ),
+                    style: TextStyle(color: Colors.grey[600], fontSize: 12),
                     textAlign: TextAlign.center,
                   ),
                 ],
@@ -453,11 +457,7 @@ class ScanLinePainter extends CustomPainter {
     final double lineY = size.height * animationValue;
 
     // Draw main scanning line
-    canvas.drawLine(
-      Offset(0, lineY),
-      Offset(size.width, lineY),
-      paint,
-    );
+    canvas.drawLine(Offset(0, lineY), Offset(size.width, lineY), paint);
 
     // Draw gradient effect above and below the line
     final gradientPaint = Paint()

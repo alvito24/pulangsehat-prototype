@@ -1,13 +1,9 @@
 import 'dart:io';
 import 'package:flutter/material.dart';
-import 'package:provider/provider.dart';
 import 'package:intl/intl.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:image_picker/image_picker.dart';
 import '../../core/theme.dart';
-import '../../providers/auth_provider.dart';
-import '../../services/user_service.dart';
-import '../../models/user.dart';
 import 'login_screen.dart';
 import 'role_selection_screen.dart';
 
@@ -68,7 +64,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
       'address': _addressController.text.trim(),
       'gender': _selectedGender == 'Laki-laki' ? 'MALE' : 'FEMALE',
       'dateOfBirth': _selectedDate,
-      'profileImagePath': _profileImage?.path, // Store path string, not File object
+      'profileImagePath':
+          _profileImage?.path, // Store path string, not File object
     };
 
     if (!mounted) return;
@@ -78,9 +75,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
     Navigator.push(
       context,
       MaterialPageRoute(
-        builder: (context) => RoleSelectionScreen(
-          registrationData: registrationData,
-        ),
+        builder: (context) =>
+            RoleSelectionScreen(registrationData: registrationData),
       ),
     );
   }
@@ -207,7 +203,9 @@ class _RegisterScreenState extends State<RegisterScreen> {
   Future<void> _selectDate(BuildContext context) async {
     final DateTime? picked = await showDatePicker(
       context: context,
-      initialDate: DateTime.now().subtract(const Duration(days: 365 * 30)), // 30 years ago
+      initialDate: DateTime.now().subtract(
+        const Duration(days: 365 * 30),
+      ), // 30 years ago
       firstDate: DateTime(1900),
       lastDate: DateTime.now(),
       builder: (context, child) {
@@ -258,15 +256,16 @@ class _RegisterScreenState extends State<RegisterScreen> {
     final size = MediaQuery.of(context).size;
     final width = size.width;
 
-    return WillPopScope(
-      onWillPop: () async {
-        // Prevent back button from going to blank screen
-        // Instead, go to login screen
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, result) {
+        if (didPop) {
+          return;
+        }
         Navigator.pushReplacement(
           context,
           MaterialPageRoute(builder: (context) => const LoginScreen()),
         );
-        return false; // Prevent default back behavior
       },
       child: Scaffold(
         backgroundColor: AppColors.white,
@@ -298,301 +297,301 @@ class _RegisterScreenState extends State<RegisterScreen> {
                 ),
               ),
 
-            SafeArea(
-              child: SingleChildScrollView(
-                padding: const EdgeInsets.symmetric(horizontal: 28.0),
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    const SizedBox(height: 60),
+              SafeArea(
+                child: SingleChildScrollView(
+                  padding: const EdgeInsets.symmetric(horizontal: 28.0),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const SizedBox(height: 60),
 
-                    // 1. Tab bar: "Sign in" | "Sign up"
-                    _buildCustomTabBar(),
-                    const SizedBox(height: 40),
+                      // 1. Tab bar: "Sign in" | "Sign up"
+                      _buildCustomTabBar(),
+                      const SizedBox(height: 40),
 
-                    // 2. Subtitle
-                    // Text(
-                    //   'Masukkan informasi di bawah untuk memulai layanan kami',
-                    //   style: Theme.of(context).textTheme.bodyMedium?.copyWith(
-                    //     color: AppColors.textSecondary,
-                    //     height: 1.5,
-                    //   ),
-                    // ),
-                    // const SizedBox(height: 32),
+                      // 2. Subtitle
+                      // Text(
+                      //   'Masukkan informasi di bawah untuk memulai layanan kami',
+                      //   style: Theme.of(context).textTheme.bodyMedium?.copyWith(
+                      //     color: AppColors.textSecondary,
+                      //     height: 1.5,
+                      //   ),
+                      // ),
+                      // const SizedBox(height: 32),
 
-                    // Form fields wrapped in Form
-                    Form(
-                      key: _formKey,
-                      autovalidateMode: _autoValidate
-                          ? AutovalidateMode.onUserInteraction
-                          : AutovalidateMode.disabled,
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          // 2.5 Profile Image
-                          Center(
-                            child: GestureDetector(
-                              onTap: _pickImage,
-                              child: Stack(
-                                children: [
-                                  CircleAvatar(
-                                    radius: 50,
-                                    backgroundColor: AppColors.lightSurface,
-                                    backgroundImage: _profileImage != null
-                                        ? FileImage(_profileImage!)
-                                        : null,
-                                    child: _profileImage == null
-                                        ? const Icon(
-                                            Icons.person_outline,
-                                            size: 50,
-                                            color: AppColors.textSecondary,
-                                          )
-                                        : null,
-                                  ),
-                                  Positioned(
-                                    bottom: 0,
-                                    right: 0,
-                                    child: Container(
-                                      padding: const EdgeInsets.all(4),
-                                      decoration: const BoxDecoration(
-                                        color: AppColors.primary,
-                                        shape: BoxShape.circle,
-                                      ),
-                                      child: const Icon(
-                                        Icons.camera_alt,
-                                        color: Colors.white,
-                                        size: 20,
+                      // Form fields wrapped in Form
+                      Form(
+                        key: _formKey,
+                        autovalidateMode: _autoValidate
+                            ? AutovalidateMode.onUserInteraction
+                            : AutovalidateMode.disabled,
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            // 2.5 Profile Image
+                            Center(
+                              child: GestureDetector(
+                                onTap: _pickImage,
+                                child: Stack(
+                                  children: [
+                                    CircleAvatar(
+                                      radius: 50,
+                                      backgroundColor: AppColors.lightSurface,
+                                      backgroundImage: _profileImage != null
+                                          ? FileImage(_profileImage!)
+                                          : null,
+                                      child: _profileImage == null
+                                          ? const Icon(
+                                              Icons.person_outline,
+                                              size: 50,
+                                              color: AppColors.textSecondary,
+                                            )
+                                          : null,
+                                    ),
+                                    Positioned(
+                                      bottom: 0,
+                                      right: 0,
+                                      child: Container(
+                                        padding: const EdgeInsets.all(4),
+                                        decoration: const BoxDecoration(
+                                          color: AppColors.primary,
+                                          shape: BoxShape.circle,
+                                        ),
+                                        child: const Icon(
+                                          Icons.camera_alt,
+                                          color: Colors.white,
+                                          size: 20,
+                                        ),
                                       ),
                                     ),
-                                  ),
-                                ],
-                              ),
-                            ),
-                          ),
-                          const SizedBox(height: 32),
-
-                          // 3. Full Name
-                          _buildSectionLabel('Masukkan nama lengkap anda'),
-                          const SizedBox(height: 8),
-                          TextFormField(
-                            controller: _nameController,
-                            decoration: const InputDecoration(
-                              labelText: 'Nama lengkap',
-                              hintText: 'Masukkan nama lengkap anda',
-                            ),
-                            validator: _validateName,
-                            onChanged: (_) => setState(() {}),
-                          ),
-                          const SizedBox(height: 20),
-
-                          // 4. Email
-                          _buildSectionLabel('Masukkan email anda'),
-                          const SizedBox(height: 8),
-                          TextFormField(
-                            controller: _emailController,
-                            keyboardType: TextInputType.emailAddress,
-                            decoration: const InputDecoration(
-                              labelText: 'Email',
-                              hintText: 'Masukkan email anda',
-                            ),
-                            validator: _validateEmail,
-                            onChanged: (_) => setState(() {}),
-                          ),
-                          const SizedBox(height: 20),
-
-                          // 5. Password
-                          _buildSectionLabel('Masukkan password anda'),
-                          const SizedBox(height: 8),
-                          TextFormField(
-                            controller: _passwordController,
-                            obscureText: _obscurePassword,
-                            decoration: InputDecoration(
-                              labelText: 'Password',
-                              hintText: 'Masukkan password anda',
-                              suffixIcon: IconButton(
-                                icon: Icon(
-                                  _obscurePassword
-                                      ? Icons.visibility_off
-                                      : Icons.visibility,
-                                  color: AppColors.textSecondary,
+                                  ],
                                 ),
-                                onPressed: () {
-                                  setState(() {
-                                    _obscurePassword = !_obscurePassword;
-                                  });
-                                },
                               ),
                             ),
-                            validator: _validatePassword,
-                            onChanged: (_) => setState(() {}),
-                          ),
-                          const SizedBox(height: 20),
+                            const SizedBox(height: 32),
 
-                          // 6. Confirm Password
-                          _buildSectionLabel('Konfirmasi password anda'),
-                          const SizedBox(height: 8),
-                          TextFormField(
-                            controller: _confirmPasswordController,
-                            obscureText: _obscureConfirmPassword,
-                            decoration: InputDecoration(
-                              labelText: 'Konfirmasi password',
-                              hintText: 'Konfirmasi password anda',
-                              suffixIcon: IconButton(
-                                icon: Icon(
-                                  _obscureConfirmPassword
-                                      ? Icons.visibility_off
-                                      : Icons.visibility,
-                                  color: AppColors.textSecondary,
-                                ),
-                                onPressed: () {
-                                  setState(() {
-                                    _obscureConfirmPassword =
-                                        !_obscureConfirmPassword;
-                                  });
-                                },
+                            // 3. Full Name
+                            _buildSectionLabel('Masukkan nama lengkap anda'),
+                            const SizedBox(height: 8),
+                            TextFormField(
+                              controller: _nameController,
+                              decoration: const InputDecoration(
+                                labelText: 'Nama lengkap',
+                                hintText: 'Masukkan nama lengkap anda',
                               ),
+                              validator: _validateName,
+                              onChanged: (_) => setState(() {}),
                             ),
-                            validator: _validateConfirmPassword,
-                            onChanged: (_) => setState(() {}),
-                          ),
-                          const SizedBox(height: 20),
+                            const SizedBox(height: 20),
 
-                          // 7. Phone Number
-                          _buildSectionLabel('Masukkan nomor telepon anda'),
-                          const SizedBox(height: 8),
-                          TextFormField(
-                            controller: _phoneController,
-                            keyboardType: TextInputType.phone,
-                            decoration: InputDecoration(
-                              labelText: 'Nomor telepon',
-                              hintText: 'Masukkan nomor telepon anda',
-                              prefixIcon: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  const SizedBox(width: 12),
-                                  Icon(
-                                    Icons.phone_outlined,
+                            // 4. Email
+                            _buildSectionLabel('Masukkan email anda'),
+                            const SizedBox(height: 8),
+                            TextFormField(
+                              controller: _emailController,
+                              keyboardType: TextInputType.emailAddress,
+                              decoration: const InputDecoration(
+                                labelText: 'Email',
+                                hintText: 'Masukkan email anda',
+                              ),
+                              validator: _validateEmail,
+                              onChanged: (_) => setState(() {}),
+                            ),
+                            const SizedBox(height: 20),
+
+                            // 5. Password
+                            _buildSectionLabel('Masukkan password anda'),
+                            const SizedBox(height: 8),
+                            TextFormField(
+                              controller: _passwordController,
+                              obscureText: _obscurePassword,
+                              decoration: InputDecoration(
+                                labelText: 'Password',
+                                hintText: 'Masukkan password anda',
+                                suffixIcon: IconButton(
+                                  icon: Icon(
+                                    _obscurePassword
+                                        ? Icons.visibility_off
+                                        : Icons.visibility,
                                     color: AppColors.textSecondary,
-                                    size: 20,
                                   ),
-                                  const SizedBox(width: 8),
-                                  Text(
-                                    '+62',
-                                    style: GoogleFonts.plusJakartaSans(
-                                      color: AppColors.textPrimary,
-                                      fontWeight: FontWeight.w600,
-                                      fontSize: 14,
+                                  onPressed: () {
+                                    setState(() {
+                                      _obscurePassword = !_obscurePassword;
+                                    });
+                                  },
+                                ),
+                              ),
+                              validator: _validatePassword,
+                              onChanged: (_) => setState(() {}),
+                            ),
+                            const SizedBox(height: 20),
+
+                            // 6. Confirm Password
+                            _buildSectionLabel('Konfirmasi password anda'),
+                            const SizedBox(height: 8),
+                            TextFormField(
+                              controller: _confirmPasswordController,
+                              obscureText: _obscureConfirmPassword,
+                              decoration: InputDecoration(
+                                labelText: 'Konfirmasi password',
+                                hintText: 'Konfirmasi password anda',
+                                suffixIcon: IconButton(
+                                  icon: Icon(
+                                    _obscureConfirmPassword
+                                        ? Icons.visibility_off
+                                        : Icons.visibility,
+                                    color: AppColors.textSecondary,
+                                  ),
+                                  onPressed: () {
+                                    setState(() {
+                                      _obscureConfirmPassword =
+                                          !_obscureConfirmPassword;
+                                    });
+                                  },
+                                ),
+                              ),
+                              validator: _validateConfirmPassword,
+                              onChanged: (_) => setState(() {}),
+                            ),
+                            const SizedBox(height: 20),
+
+                            // 7. Phone Number
+                            _buildSectionLabel('Masukkan nomor telepon anda'),
+                            const SizedBox(height: 8),
+                            TextFormField(
+                              controller: _phoneController,
+                              keyboardType: TextInputType.phone,
+                              decoration: InputDecoration(
+                                labelText: 'Nomor telepon',
+                                hintText: 'Masukkan nomor telepon anda',
+                                prefixIcon: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    const SizedBox(width: 12),
+                                    Icon(
+                                      Icons.phone_outlined,
+                                      color: AppColors.textSecondary,
+                                      size: 20,
                                     ),
-                                  ),
-                                  const SizedBox(width: 8),
-                                  Container(
-                                    width: 1,
-                                    height: 24,
-                                    color: AppColors.borderLight,
-                                  ),
-                                  const SizedBox(width: 8),
-                                ],
+                                    const SizedBox(width: 8),
+                                    Text(
+                                      '+62',
+                                      style: GoogleFonts.plusJakartaSans(
+                                        color: AppColors.textPrimary,
+                                        fontWeight: FontWeight.w600,
+                                        fontSize: 14,
+                                      ),
+                                    ),
+                                    const SizedBox(width: 8),
+                                    Container(
+                                      width: 1,
+                                      height: 24,
+                                      color: AppColors.borderLight,
+                                    ),
+                                    const SizedBox(width: 8),
+                                  ],
+                                ),
                               ),
+                              validator: _validatePhone,
+                              onChanged: (_) => setState(() {}),
                             ),
-                            validator: _validatePhone,
-                            onChanged: (_) => setState(() {}),
-                          ),
-                          const SizedBox(height: 20),
+                            const SizedBox(height: 20),
 
-                          // 8. Address
-                          _buildSectionLabel('Masukkan alamat anda'),
-                          const SizedBox(height: 8),
-                          TextFormField(
-                            controller: _addressController,
-                            decoration: const InputDecoration(
-                              labelText: 'Alamat',
-                              hintText: 'Masukkan alamat anda',
-                              prefixIcon: Icon(
-                                Icons.location_on_outlined,
-                                color: AppColors.textSecondary,
-                              ),
-                            ),
-                            validator: _validateAddress,
-                            onChanged: (_) => setState(() {}),
-                          ),
-                          const SizedBox(height: 20),
-
-                          // 9. Date of Birth
-                          _buildSectionLabel('Masukkan tanggal lahir anda'),
-                          const SizedBox(height: 8),
-                          TextFormField(
-                            controller: _dateOfBirthController,
-                            readOnly: true,
-                            decoration: InputDecoration(
-                              labelText: 'Tanggal lahir',
-                              hintText: 'Masukkan tanggal lahir anda',
-                              prefixIcon: const Icon(
-                                Icons.calendar_today_outlined,
-                                color: AppColors.textSecondary,
-                              ),
-                              suffixIcon: IconButton(
-                                icon: const Icon(
-                                  Icons.arrow_drop_down,
+                            // 8. Address
+                            _buildSectionLabel('Masukkan alamat anda'),
+                            const SizedBox(height: 8),
+                            TextFormField(
+                              controller: _addressController,
+                              decoration: const InputDecoration(
+                                labelText: 'Alamat',
+                                hintText: 'Masukkan alamat anda',
+                                prefixIcon: Icon(
+                                  Icons.location_on_outlined,
                                   color: AppColors.textSecondary,
                                 ),
-                                onPressed: () => _selectDate(context),
                               ),
+                              validator: _validateAddress,
+                              onChanged: (_) => setState(() {}),
                             ),
-                            validator: _validateDateOfBirth,
-                            onTap: () => _selectDate(context),
-                          ),
-                        ],
-                      ),
-                    ),
-                    const SizedBox(height: 28),
+                            const SizedBox(height: 20),
 
-                    // 10. Gender Radio
-                    _buildGenderRadio(),
-                    const SizedBox(height: 40),
-
-                    // 11. Sign Up Button
-                    SizedBox(
-                      width: double.infinity,
-                      child: ElevatedButton(
-                        style: ElevatedButton.styleFrom(
-                          backgroundColor: (_isFormValid && !_isLoading)
-                              ? AppColors.primary
-                              : AppColors.disabled,
-                          foregroundColor: Colors.white,
-                          padding: const EdgeInsets.symmetric(vertical: 16),
-                          shape: RoundedRectangleBorder(
-                            borderRadius: BorderRadius.circular(12),
-                          ),
-                          textStyle: GoogleFonts.plusJakartaSans(
-                            fontSize: 16,
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                        onPressed: (_isFormValid && !_isLoading)
-                            ? _handleRegister
-                            : null,
-                        child: _isLoading
-                            ? const SizedBox(
-                                height: 20,
-                                width: 20,
-                                child: CircularProgressIndicator(
-                                  strokeWidth: 2,
-                                  color: Colors.white,
+                            // 9. Date of Birth
+                            _buildSectionLabel('Masukkan tanggal lahir anda'),
+                            const SizedBox(height: 8),
+                            TextFormField(
+                              controller: _dateOfBirthController,
+                              readOnly: true,
+                              decoration: InputDecoration(
+                                labelText: 'Tanggal lahir',
+                                hintText: 'Masukkan tanggal lahir anda',
+                                prefixIcon: const Icon(
+                                  Icons.calendar_today_outlined,
+                                  color: AppColors.textSecondary,
                                 ),
-                              )
-                            : const Text('Daftar'),
+                                suffixIcon: IconButton(
+                                  icon: const Icon(
+                                    Icons.arrow_drop_down,
+                                    color: AppColors.textSecondary,
+                                  ),
+                                  onPressed: () => _selectDate(context),
+                                ),
+                              ),
+                              validator: _validateDateOfBirth,
+                              onTap: () => _selectDate(context),
+                            ),
+                          ],
+                        ),
                       ),
-                    ),
-                    const SizedBox(height: 40),
-                  ],
+                      const SizedBox(height: 28),
+
+                      // 10. Gender Radio
+                      _buildGenderRadio(),
+                      const SizedBox(height: 40),
+
+                      // 11. Sign Up Button
+                      SizedBox(
+                        width: double.infinity,
+                        child: ElevatedButton(
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: (_isFormValid && !_isLoading)
+                                ? AppColors.primary
+                                : AppColors.disabled,
+                            foregroundColor: Colors.white,
+                            padding: const EdgeInsets.symmetric(vertical: 16),
+                            shape: RoundedRectangleBorder(
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            textStyle: GoogleFonts.plusJakartaSans(
+                              fontSize: 16,
+                              fontWeight: FontWeight.w700,
+                            ),
+                          ),
+                          onPressed: (_isFormValid && !_isLoading)
+                              ? _handleRegister
+                              : null,
+                          child: _isLoading
+                              ? const SizedBox(
+                                  height: 20,
+                                  width: 20,
+                                  child: CircularProgressIndicator(
+                                    strokeWidth: 2,
+                                    color: Colors.white,
+                                  ),
+                                )
+                              : const Text('Daftar'),
+                        ),
+                      ),
+                      const SizedBox(height: 40),
+                    ],
+                  ),
                 ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
-      ),
-    ), // End of Scaffold
-  ); // End of WillPopScope
+      ), // End of Scaffold
+    ); // End of WillPopScope
   }
 
   Widget _buildSectionLabel(String text) {
@@ -777,8 +776,8 @@ class _RegisterScreenState extends State<RegisterScreen> {
         shape: BoxShape.circle,
         gradient: RadialGradient(
           colors: [
-            const Color(0xFFF4D6E4).withOpacity(0.9),
-            AppColors.white.withOpacity(0.0),
+            const Color(0xFFF4D6E4).withValues(alpha: 0.9),
+            AppColors.white.withValues(alpha: 0.0),
           ],
           stops: const [0.0, 1.0],
         ),

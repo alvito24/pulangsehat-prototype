@@ -4,7 +4,7 @@ import '../../services/storage/secure_storage.dart';
 import 'medical_report_screen.dart';
 
 class PatientReportScreen extends StatefulWidget {
-  const PatientReportScreen({Key? key}) : super(key: key);
+  const PatientReportScreen({super.key});
 
   @override
   State<PatientReportScreen> createState() => _PatientReportScreenState();
@@ -26,7 +26,7 @@ class _PatientReportScreenState extends State<PatientReportScreen> {
     try {
       final userId = await _storage.getUserId();
       final userName = await _storage.getUserName();
-      
+
       if (mounted) {
         setState(() {
           _userId = userId;
@@ -46,16 +46,12 @@ class _PatientReportScreenState extends State<PatientReportScreen> {
   @override
   Widget build(BuildContext context) {
     if (_isLoading) {
-      return const Scaffold(
-        body: Center(child: CircularProgressIndicator()),
-      );
+      return const Scaffold(body: Center(child: CircularProgressIndicator()));
     }
 
     if (_userId == null) {
       return Scaffold(
-        appBar: AppBar(
-          title: const Text('Laporan Kesehatan'),
-        ),
+        appBar: AppBar(title: const Text('Laporan Kesehatan')),
         body: Center(
           child: Padding(
             padding: const EdgeInsets.all(24),
@@ -82,9 +78,7 @@ class _PatientReportScreenState extends State<PatientReportScreen> {
     }
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Laporan Kesehatan Saya'),
-      ),
+      appBar: AppBar(title: const Text('Laporan Kesehatan Saya')),
       body: SingleChildScrollView(
         padding: const EdgeInsets.all(16),
         child: Column(
@@ -115,7 +109,7 @@ class _PatientReportScreenState extends State<PatientReportScreen> {
           Container(
             padding: const EdgeInsets.all(12),
             decoration: BoxDecoration(
-              color: Colors.white.withOpacity(0.2),
+              color: Colors.white.withValues(alpha: 0.2),
               borderRadius: BorderRadius.circular(12),
             ),
             child: const Icon(
@@ -142,7 +136,7 @@ class _PatientReportScreenState extends State<PatientReportScreen> {
                   'Lihat dan bagikan laporan kesehatan Anda',
                   style: TextStyle(
                     fontSize: 14,
-                    color: Colors.white.withOpacity(0.8),
+                    color: Colors.white.withValues(alpha: 0.8),
                   ),
                 ),
               ],
@@ -156,7 +150,7 @@ class _PatientReportScreenState extends State<PatientReportScreen> {
   Widget _buildReportCard() {
     final now = DateTime.now();
     final monthName = _getMonthName(now.month);
-    
+
     return Card(
       elevation: 2,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
@@ -207,10 +201,7 @@ class _PatientReportScreenState extends State<PatientReportScreen> {
                         const SizedBox(height: 4),
                         const Text(
                           'Ketuk untuk melihat detail',
-                          style: TextStyle(
-                            fontSize: 14,
-                            color: Colors.grey,
-                          ),
+                          style: TextStyle(fontSize: 14, color: Colors.grey),
                         ),
                       ],
                     ),
@@ -233,11 +224,7 @@ class _PatientReportScreenState extends State<PatientReportScreen> {
                   ),
                   const SizedBox(width: 16),
                   Expanded(
-                    child: _buildQuickStat(
-                      Icons.download,
-                      'Format',
-                      'PDF',
-                    ),
+                    child: _buildQuickStat(Icons.download, 'Format', 'PDF'),
                   ),
                 ],
               ),
@@ -255,26 +242,27 @@ class _PatientReportScreenState extends State<PatientReportScreen> {
         const SizedBox(height: 4),
         Text(
           value,
-          style: const TextStyle(
-            fontSize: 14,
-            fontWeight: FontWeight.bold,
-          ),
+          style: const TextStyle(fontSize: 14, fontWeight: FontWeight.bold),
         ),
-        Text(
-          label,
-          style: const TextStyle(
-            fontSize: 12,
-            color: Colors.grey,
-          ),
-        ),
+        Text(label, style: const TextStyle(fontSize: 12, color: Colors.grey)),
       ],
     );
   }
 
   String _getMonthName(int month) {
     const months = [
-      'Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni',
-      'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'
+      'Januari',
+      'Februari',
+      'Maret',
+      'April',
+      'Mei',
+      'Juni',
+      'Juli',
+      'Agustus',
+      'September',
+      'Oktober',
+      'November',
+      'Desember',
     ];
     return months[month - 1];
   }

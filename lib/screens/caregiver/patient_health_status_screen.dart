@@ -2,17 +2,16 @@ import 'package:flutter/material.dart';
 import 'package:fl_chart/fl_chart.dart';
 import '../../models/patient_health_status.dart';
 import '../../services/user_service.dart';
-import '../../core/theme.dart';
 
 class PatientHealthStatusScreen extends StatefulWidget {
   final String patientUserId;
   final String patientName;
 
   const PatientHealthStatusScreen({
-    Key? key,
+    super.key,
     required this.patientUserId,
     required this.patientName,
-  }) : super(key: key);
+  });
 
   @override
   State<PatientHealthStatusScreen> createState() =>
@@ -38,7 +37,9 @@ class _PatientHealthStatusScreenState extends State<PatientHealthStatusScreen> {
     });
 
     try {
-      final status = await _userService.getPatientHealthStatus(widget.patientUserId);
+      final status = await _userService.getPatientHealthStatus(
+        widget.patientUserId,
+      );
       if (mounted) {
         setState(() {
           _healthStatus = status;
@@ -70,27 +71,27 @@ class _PatientHealthStatusScreenState extends State<PatientHealthStatusScreen> {
       body: _isLoading
           ? const Center(child: CircularProgressIndicator())
           : _error != null
-              ? _buildErrorState()
-              : _healthStatus == null
-                  ? const Center(child: Text('Data tidak tersedia'))
-                  : RefreshIndicator(
-                      onRefresh: _loadHealthStatus,
-                      child: SingleChildScrollView(
-                        padding: const EdgeInsets.all(16),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            _buildHealthMetricsCards(),
-                            const SizedBox(height: 24),
-                            _buildTodayScheduleSection(),
-                            const SizedBox(height: 24),
-                            _buildWeeklyAdherenceChart(),
-                            const SizedBox(height: 24),
-                            _buildMissedMedicationsSection(),
-                          ],
-                        ),
-                      ),
-                    ),
+          ? _buildErrorState()
+          : _healthStatus == null
+          ? const Center(child: Text('Data tidak tersedia'))
+          : RefreshIndicator(
+              onRefresh: _loadHealthStatus,
+              child: SingleChildScrollView(
+                padding: const EdgeInsets.all(16),
+                child: Column(
+                  crossAxisAlignment: CrossAxisAlignment.start,
+                  children: [
+                    _buildHealthMetricsCards(),
+                    const SizedBox(height: 24),
+                    _buildTodayScheduleSection(),
+                    const SizedBox(height: 24),
+                    _buildWeeklyAdherenceChart(),
+                    const SizedBox(height: 24),
+                    _buildMissedMedicationsSection(),
+                  ],
+                ),
+              ),
+            ),
     );
   }
 
@@ -133,16 +134,18 @@ class _PatientHealthStatusScreenState extends State<PatientHealthStatusScreen> {
       children: [
         Text(
           'Ringkasan Kesehatan (7 Hari Terakhir)',
-          style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                fontWeight: FontWeight.bold,
-              ),
+          style: Theme.of(
+            context,
+          ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
         ),
         const SizedBox(height: 12),
-        
+
         // Main adherence card
         Card(
           elevation: 3,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+          ),
           child: Padding(
             padding: const EdgeInsets.all(20),
             child: Column(
@@ -174,7 +177,9 @@ class _PatientHealthStatusScreenState extends State<PatientHealthStatusScreen> {
                     Container(
                       padding: const EdgeInsets.all(16),
                       decoration: BoxDecoration(
-                        color: _getAdherenceColor(metrics.adherenceRate).withOpacity(0.1),
+                        color: _getAdherenceColor(
+                          metrics.adherenceRate,
+                        ).withValues(alpha: 0.1),
                         shape: BoxShape.circle,
                       ),
                       child: Icon(
@@ -188,18 +193,15 @@ class _PatientHealthStatusScreenState extends State<PatientHealthStatusScreen> {
                 const SizedBox(height: 16),
                 Text(
                   _getAdherenceMessage(metrics.adherenceRate),
-                  style: TextStyle(
-                    fontSize: 13,
-                    color: Colors.grey[600],
-                  ),
+                  style: TextStyle(fontSize: 13, color: Colors.grey[600]),
                 ),
               ],
             ),
           ),
         ),
-        
+
         const SizedBox(height: 12),
-        
+
         // Stats grid
         Row(
           children: [
@@ -226,7 +228,12 @@ class _PatientHealthStatusScreenState extends State<PatientHealthStatusScreen> {
     );
   }
 
-  Widget _buildStatCard(String label, String value, IconData icon, Color color) {
+  Widget _buildStatCard(
+    String label,
+    String value,
+    IconData icon,
+    Color color,
+  ) {
     return Card(
       elevation: 2,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
@@ -257,9 +264,13 @@ class _PatientHealthStatusScreenState extends State<PatientHealthStatusScreen> {
   }
 
   String _getAdherenceMessage(int rate) {
-    if (rate >= 90) return 'Sangat baik! Terus pertahankan kepatuhan minum obat.';
+    if (rate >= 90) {
+      return 'Sangat baik! Terus pertahankan kepatuhan minum obat.';
+    }
     if (rate >= 80) return 'Baik! Tingkatkan sedikit lagi untuk hasil optimal.';
-    if (rate >= 60) return 'Cukup. Perlu lebih konsisten minum obat sesuai jadwal.';
+    if (rate >= 60) {
+      return 'Cukup. Perlu lebih konsisten minum obat sesuai jadwal.';
+    }
     return 'Perlu perhatian. Kepatuhan minum obat masih rendah.';
   }
 
@@ -271,19 +282,23 @@ class _PatientHealthStatusScreenState extends State<PatientHealthStatusScreen> {
       children: [
         Text(
           'Jadwal Hari Ini',
-          style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                fontWeight: FontWeight.bold,
-              ),
+          style: Theme.of(
+            context,
+          ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
         ),
         const SizedBox(height: 12),
-        
+
         // Per-medication breakdown
         if (todayMedications.isNotEmpty) ...[
-          ...todayMedications.map((medication) => _buildMedicationProgressCard(medication)),
+          ...todayMedications.map(
+            (medication) => _buildMedicationProgressCard(medication),
+          ),
         ] else ...[
           Card(
             elevation: 2,
-            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(12),
+            ),
             child: Padding(
               padding: const EdgeInsets.all(24),
               child: Center(
@@ -297,10 +312,7 @@ class _PatientHealthStatusScreenState extends State<PatientHealthStatusScreen> {
                     const SizedBox(height: 12),
                     Text(
                       'Tidak ada jadwal hari ini',
-                      style: TextStyle(
-                        color: Colors.grey[600],
-                        fontSize: 14,
-                      ),
+                      style: TextStyle(color: Colors.grey[600], fontSize: 14),
                     ),
                   ],
                 ),
@@ -313,10 +325,10 @@ class _PatientHealthStatusScreenState extends State<PatientHealthStatusScreen> {
   }
 
   Widget _buildMedicationProgressCard(TodayMedication medication) {
-    final percentage = medication.total > 0 
-        ? ((medication.completed / medication.total) * 100).round() 
+    final percentage = medication.total > 0
+        ? ((medication.completed / medication.total) * 100).round()
         : 0;
-    
+
     return Card(
       elevation: 1,
       margin: const EdgeInsets.only(bottom: 12),
@@ -342,18 +354,20 @@ class _PatientHealthStatusScreenState extends State<PatientHealthStatusScreen> {
                       const SizedBox(height: 2),
                       Text(
                         medication.dosage,
-                        style: TextStyle(
-                          fontSize: 12,
-                          color: Colors.grey[600],
-                        ),
+                        style: TextStyle(fontSize: 12, color: Colors.grey[600]),
                       ),
                     ],
                   ),
                 ),
                 Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+                  padding: const EdgeInsets.symmetric(
+                    horizontal: 12,
+                    vertical: 6,
+                  ),
                   decoration: BoxDecoration(
-                    color: _getAdherenceColor(percentage).withOpacity(0.1),
+                    color: _getAdherenceColor(
+                      percentage,
+                    ).withValues(alpha: 0.1),
                     borderRadius: BorderRadius.circular(16),
                   ),
                   child: Text(
@@ -371,9 +385,13 @@ class _PatientHealthStatusScreenState extends State<PatientHealthStatusScreen> {
             ClipRRect(
               borderRadius: BorderRadius.circular(6),
               child: LinearProgressIndicator(
-                value: medication.total > 0 ? medication.completed / medication.total : 0,
+                value: medication.total > 0
+                    ? medication.completed / medication.total
+                    : 0,
                 backgroundColor: Colors.grey[200],
-                valueColor: AlwaysStoppedAnimation(_getAdherenceColor(percentage)),
+                valueColor: AlwaysStoppedAnimation(
+                  _getAdherenceColor(percentage),
+                ),
                 minHeight: 8,
               ),
             ),
@@ -382,38 +400,47 @@ class _PatientHealthStatusScreenState extends State<PatientHealthStatusScreen> {
               Wrap(
                 spacing: 8,
                 runSpacing: 8,
-                children: medication.schedules.map((schedule) => 
-                  Container(
-                    padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
-                    decoration: BoxDecoration(
-                      color: _getStatusColor(schedule.status).withOpacity(0.1),
-                      borderRadius: BorderRadius.circular(8),
-                      border: Border.all(
-                        color: _getStatusColor(schedule.status).withOpacity(0.3),
-                        width: 1,
-                      ),
-                    ),
-                    child: Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        Icon(
-                          _getStatusIcon(schedule.status),
-                          size: 14,
-                          color: _getStatusColor(schedule.status),
+                children: medication.schedules
+                    .map(
+                      (schedule) => Container(
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 10,
+                          vertical: 6,
                         ),
-                        const SizedBox(width: 4),
-                        Text(
-                          schedule.time,
-                          style: TextStyle(
-                            fontSize: 12,
-                            fontWeight: FontWeight.bold,
-                            color: _getStatusColor(schedule.status),
+                        decoration: BoxDecoration(
+                          color: _getStatusColor(
+                            schedule.status,
+                          ).withValues(alpha: 0.1),
+                          borderRadius: BorderRadius.circular(8),
+                          border: Border.all(
+                            color: _getStatusColor(
+                              schedule.status,
+                            ).withValues(alpha: 0.3),
+                            width: 1,
                           ),
                         ),
-                      ],
-                    ),
-                  ),
-                ).toList(),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              _getStatusIcon(schedule.status),
+                              size: 14,
+                              color: _getStatusColor(schedule.status),
+                            ),
+                            const SizedBox(width: 4),
+                            Text(
+                              schedule.time,
+                              style: TextStyle(
+                                fontSize: 12,
+                                fontWeight: FontWeight.bold,
+                                color: _getStatusColor(schedule.status),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    )
+                    .toList(),
               ),
             ],
           ],
@@ -448,32 +475,6 @@ class _PatientHealthStatusScreenState extends State<PatientHealthStatusScreen> {
     }
   }
 
-  String _getStatusText(String status) {
-    switch (status) {
-      case 'completed':
-        return 'Sudah diminum';
-      case 'skipped':
-        return 'Dilewati';
-      case 'missed':
-        return 'Terlewat';
-      default:
-        return 'Belum diminum';
-    }
-  }
-
-  String _getStatusLabel(String status) {
-    switch (status) {
-      case 'completed':
-        return 'SELESAI';
-      case 'skipped':
-        return 'DILEWATI';
-      case 'missed':
-        return 'TERLEWAT';
-      default:
-        return 'PENDING';
-    }
-  }
-
   Widget _buildWeeklyAdherenceChart() {
     final weeklyData = _healthStatus!.weeklyAdherence;
 
@@ -482,14 +483,16 @@ class _PatientHealthStatusScreenState extends State<PatientHealthStatusScreen> {
       children: [
         Text(
           'Kepatuhan 7 Hari Terakhir',
-          style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                fontWeight: FontWeight.bold,
-              ),
+          style: Theme.of(
+            context,
+          ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
         ),
         const SizedBox(height: 12),
         Card(
           elevation: 2,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
           child: Padding(
             padding: const EdgeInsets.all(16),
             child: Column(
@@ -521,19 +524,30 @@ class _PatientHealthStatusScreenState extends State<PatientHealthStatusScreen> {
                           sideTitles: SideTitles(
                             showTitles: true,
                             getTitlesWidget: (value, meta) {
-                              if (value.toInt() >= 0 && value.toInt() < weeklyData.length) {
-                                final date = DateTime.parse(weeklyData[value.toInt()].date);
+                              if (value.toInt() >= 0 &&
+                                  value.toInt() < weeklyData.length) {
+                                final date = DateTime.parse(
+                                  weeklyData[value.toInt()].date,
+                                );
                                 final now = DateTime.now();
-                                final today = DateTime(now.year, now.month, now.day);
-                                final dateOnly = DateTime(date.year, date.month, date.day);
-                                
+                                final today = DateTime(
+                                  now.year,
+                                  now.month,
+                                  now.day,
+                                );
+                                final dateOnly = DateTime(
+                                  date.year,
+                                  date.month,
+                                  date.day,
+                                );
+
                                 String label;
                                 if (dateOnly == today) {
                                   label = 'Hari ini';
                                 } else {
                                   label = '${date.day}/${date.month}';
                                 }
-                                
+
                                 return Padding(
                                   padding: const EdgeInsets.only(top: 8),
                                   child: Text(
@@ -565,8 +579,12 @@ class _PatientHealthStatusScreenState extends State<PatientHealthStatusScreen> {
                             },
                           ),
                         ),
-                        topTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
-                        rightTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
+                        topTitles: const AxisTitles(
+                          sideTitles: SideTitles(showTitles: false),
+                        ),
+                        rightTitles: const AxisTitles(
+                          sideTitles: SideTitles(showTitles: false),
+                        ),
                       ),
                       gridData: FlGridData(
                         show: true,
@@ -586,9 +604,13 @@ class _PatientHealthStatusScreenState extends State<PatientHealthStatusScreen> {
                           barRods: [
                             BarChartRodData(
                               toY: entry.value.adherenceRate.toDouble(),
-                              color: _getAdherenceColor(entry.value.adherenceRate),
+                              color: _getAdherenceColor(
+                                entry.value.adherenceRate,
+                              ),
                               width: 20,
-                              borderRadius: const BorderRadius.vertical(top: Radius.circular(4)),
+                              borderRadius: const BorderRadius.vertical(
+                                top: Radius.circular(4),
+                              ),
                             ),
                           ],
                         );
@@ -629,10 +651,7 @@ class _PatientHealthStatusScreenState extends State<PatientHealthStatusScreen> {
           ),
         ),
         const SizedBox(width: 4),
-        Text(
-          label,
-          style: const TextStyle(fontSize: 11),
-        ),
+        Text(label, style: const TextStyle(fontSize: 11)),
       ],
     );
   }
@@ -649,14 +668,16 @@ class _PatientHealthStatusScreenState extends State<PatientHealthStatusScreen> {
       children: [
         Text(
           'Obat Terlewat',
-          style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                fontWeight: FontWeight.bold,
-              ),
+          style: Theme.of(
+            context,
+          ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
         ),
         const SizedBox(height: 12),
         Card(
           elevation: 2,
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
           color: Colors.orange.shade50,
           child: Padding(
             padding: const EdgeInsets.all(16),
@@ -665,7 +686,10 @@ class _PatientHealthStatusScreenState extends State<PatientHealthStatusScreen> {
                 return ListTile(
                   dense: true,
                   contentPadding: EdgeInsets.zero,
-                  leading: const Icon(Icons.warning_amber, color: Colors.orange),
+                  leading: const Icon(
+                    Icons.warning_amber,
+                    color: Colors.orange,
+                  ),
                   title: Text(schedule.medicationName),
                   subtitle: Text(
                     '${schedule.dosage} • ${schedule.scheduledTime}\n${_formatDate(schedule.date)}',

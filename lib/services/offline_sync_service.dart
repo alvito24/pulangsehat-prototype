@@ -1,4 +1,5 @@
 import 'dart:convert';
+import 'package:flutter/foundation.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import 'medication_service.dart';
 
@@ -12,20 +13,19 @@ class OfflineSyncService {
     try {
       final prefs = await SharedPreferences.getInstance();
       final pendingLogs = await getPendingLogs();
-      
-      // Add timestamp if not present
+
       if (!log.containsKey('timestamp')) {
         log['timestamp'] = DateTime.now().toIso8601String();
       }
-      
+
       pendingLogs.add(log);
-      
+
       final logsJson = pendingLogs.map((e) => jsonEncode(e)).toList();
       await prefs.setStringList(_pendingLogsKey, logsJson);
-      
-      print('✅ Saved pending log: ${log['scheduleId']}');
+
+      debugPrint('Saved pending log: ${log['scheduleId']}');
     } catch (e) {
-      print('❌ Error saving pending log: $e');
+      debugPrint('Error saving pending log: $e');
     }
   }
 
@@ -34,12 +34,12 @@ class OfflineSyncService {
     try {
       final prefs = await SharedPreferences.getInstance();
       final logsJson = prefs.getStringList(_pendingLogsKey) ?? [];
-      
+
       return logsJson
           .map((json) => jsonDecode(json) as Map<String, dynamic>)
           .toList();
     } catch (e) {
-      print('❌ Error getting pending logs: $e');
+      debugPrint('Error getting pending logs: $e');
       return [];
     }
   }
@@ -53,7 +53,7 @@ class OfflineSyncService {
   /// Sync all pending logs to server
   Future<SyncResult> syncPendingLogs() async {
     final pendingLogs = await getPendingLogs();
-    
+
     if (pendingLogs.isEmpty) {
       return SyncResult(
         success: true,
@@ -67,32 +67,28 @@ class OfflineSyncService {
     int failedCount = 0;
     final List<Map<String, dynamic>> failedLogs = [];
 
-    for (var log in pendingLogs) {
+    for (final log in pendingLogs) {
       try {
         final scheduleId = log['scheduleId'] as String;
         final status = log['status'] as String;
         final notes = log['notes'] as String?;
         final scheduledDate = log['scheduledDate'] as String?;
-        
-        await _medicationService.logScheduleStatus(
-          scheduleId,
-          {
-            'status': status,
-            if (notes != null) 'notes': notes,
-            if (scheduledDate != null) 'scheduledDate': scheduledDate,
-          },
-        );
-        
+
+        await _medicationService.logScheduleStatus(scheduleId, {
+          'status': status,
+          if (notes != null) 'notes': notes,
+          if (scheduledDate != null) 'scheduledDate': scheduledDate,
+        });
+
         syncedCount++;
-        print('✅ Synced log: $scheduleId');
+        debugPrint('Synced log: $scheduleId');
       } catch (e) {
         failedCount++;
         failedLogs.add(log);
-        print('❌ Failed to sync log: ${log['scheduleId']} - $e');
+        debugPrint('Failed to sync log: ${log['scheduleId']} - $e');
       }
     }
 
-    // Update pending logs (keep only failed ones)
     await _updatePendingLogs(failedLogs);
 
     return SyncResult(
@@ -114,7 +110,7 @@ class OfflineSyncService {
   /// Update pending logs list
   Future<void> _updatePendingLogs(List<Map<String, dynamic>> logs) async {
     final prefs = await SharedPreferences.getInstance();
-    
+
     if (logs.isEmpty) {
       await prefs.remove(_pendingLogsKey);
     } else {

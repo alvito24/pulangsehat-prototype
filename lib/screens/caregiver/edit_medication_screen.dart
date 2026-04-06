@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import '../../models/medication_model.dart';
 import '../../services/medication_service.dart';
-import '../../core/theme.dart';
 import '../../utils/snackbar_utils.dart';
 
 class EditMedicationScreen extends StatefulWidget {

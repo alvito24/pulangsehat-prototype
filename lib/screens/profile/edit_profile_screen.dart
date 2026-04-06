@@ -26,7 +26,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   DateTime? _selectedDate;
   bool _isLoading = true;
   bool _isSaving = false;
-  
+
   File? _imageFile;
   String? _currentImageUrl;
   final ImagePicker _picker = ImagePicker();
@@ -39,14 +39,17 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
 
   Future<void> _loadUserData() async {
     setState(() => _isLoading = true);
-    
+
     try {
       final apiClient = ApiClient();
-      final response = await apiClient.get('/users/profile', requiresAuth: true);
-      
+      final response = await apiClient.get(
+        '/users/profile',
+        requiresAuth: true,
+      );
+
       if (response['data'] != null) {
         var userData = response['data'];
-        
+
         // Handle double-wrapped data (API structure quirk)
         if (userData['data'] != null) {
           userData = userData['data'];
@@ -58,7 +61,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
             _emailController.text = userData['email'] ?? '';
             _phoneController.text = userData['phoneNumber'] ?? '';
             _currentImageUrl = userData['profileImage'];
-            
+
             if (userData['dateOfBirth'] != null) {
               if (userData['dateOfBirth'] is String) {
                 try {
@@ -126,7 +129,9 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   Future<void> _selectDate() async {
     final DateTime? picked = await showDatePicker(
       context: context,
-      initialDate: _selectedDate ?? DateTime.now().subtract(const Duration(days: 365 * 30)),
+      initialDate:
+          _selectedDate ??
+          DateTime.now().subtract(const Duration(days: 365 * 30)),
       firstDate: DateTime(1900),
       lastDate: DateTime.now(),
       builder: (context, child) {
@@ -163,11 +168,16 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
         'name': _nameController.text.trim(),
         'email': _emailController.text.trim(),
         'phoneNumber': _phoneController.text.trim(),
-        if (_selectedDate != null) 'dateOfBirth': _selectedDate!.toIso8601String().split('T')[0],
+        if (_selectedDate != null)
+          'dateOfBirth': _selectedDate!.toIso8601String().split('T')[0],
       };
 
-      await apiClient.put('/users/profile', body: updateData, requiresAuth: true);
-      
+      await apiClient.put(
+        '/users/profile',
+        body: updateData,
+        requiresAuth: true,
+      );
+
       // Update image if selected
       if (_imageFile != null) {
         await apiClient.postMultipart(
@@ -198,7 +208,10 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
       }
     } catch (e) {
       if (mounted) {
-        SnackBarUtils.showError(context, 'Gagal memperbarui profil: ${e.toString()}');
+        SnackBarUtils.showError(
+          context,
+          'Gagal memperbarui profil: ${e.toString()}',
+        );
       }
     } finally {
       if (mounted) {
@@ -229,9 +242,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
             ),
           ),
         ),
-        body: const Center(
-          child: CircularProgressIndicator(),
-        ),
+        body: const Center(child: CircularProgressIndicator()),
       );
     }
 
@@ -259,7 +270,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
             const SizedBox(height: 24),
-            
+
             // Profile Picture
             Center(
               child: Stack(
@@ -273,7 +284,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                       border: Border.all(color: Colors.white, width: 4),
                       boxShadow: [
                         BoxShadow(
-                          color: Colors.black.withOpacity(0.1),
+                          color: Colors.black.withValues(alpha: 0.1),
                           blurRadius: 8,
                           offset: const Offset(0, 2),
                         ),
@@ -281,28 +292,34 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                     ),
                     child: ClipOval(
                       child: _imageFile != null
-                          ? Image.file(_imageFile!, fit: BoxFit.cover, width: 120, height: 120)
-                          : (_currentImageUrl != null && _currentImageUrl!.isNotEmpty
-                              ? Image.network(
-                                  _currentImageUrl!.startsWith('http') 
-                                    ? _currentImageUrl! 
-                                    : '${EnvConfig.baseUrl}/${_currentImageUrl}',
-                                  fit: BoxFit.cover,
-                                  width: 120,
-                                  height: 120,
-                                  errorBuilder: (context, error, stackTrace) {
-                                    return Icon(
-                                      Icons.person_rounded,
-                                      size: 60,
-                                      color: AppColors.primary,
-                                    );
-                                  },
-                                )
-                              : Icon(
-                                  Icons.person_rounded,
-                                  size: 60,
-                                  color: AppColors.primary,
-                                )),
+                          ? Image.file(
+                              _imageFile!,
+                              fit: BoxFit.cover,
+                              width: 120,
+                              height: 120,
+                            )
+                          : (_currentImageUrl != null &&
+                                    _currentImageUrl!.isNotEmpty
+                                ? Image.network(
+                                    _currentImageUrl!.startsWith('http')
+                                        ? _currentImageUrl!
+                                        : '${EnvConfig.baseUrl}/$_currentImageUrl',
+                                    fit: BoxFit.cover,
+                                    width: 120,
+                                    height: 120,
+                                    errorBuilder: (context, error, stackTrace) {
+                                      return Icon(
+                                        Icons.person_rounded,
+                                        size: 60,
+                                        color: AppColors.primary,
+                                      );
+                                    },
+                                  )
+                                : Icon(
+                                    Icons.person_rounded,
+                                    size: 60,
+                                    color: AppColors.primary,
+                                  )),
                     ),
                   ),
                   Positioned(
@@ -328,7 +345,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                 ],
               ),
             ),
-            
+
             const SizedBox(height: 32),
 
             // Form Fields Container
@@ -340,7 +357,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                 borderRadius: BorderRadius.circular(16),
                 boxShadow: [
                   BoxShadow(
-                    color: Colors.black.withOpacity(0.04),
+                    color: Colors.black.withValues(alpha: 0.04),
                     blurRadius: 8,
                     offset: const Offset(0, 2),
                   ),
@@ -369,7 +386,10 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                         hintStyle: GoogleFonts.plusJakartaSans(
                           color: AppColors.textSecondary,
                         ),
-                        prefixIcon: Icon(Icons.person_outline, color: AppColors.primary),
+                        prefixIcon: Icon(
+                          Icons.person_outline,
+                          color: AppColors.primary,
+                        ),
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(12),
                           borderSide: BorderSide(color: Colors.grey[300]!),
@@ -380,11 +400,17 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                         ),
                         focusedBorder: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(12),
-                          borderSide: const BorderSide(color: AppColors.primary, width: 2),
+                          borderSide: const BorderSide(
+                            color: AppColors.primary,
+                            width: 2,
+                          ),
                         ),
                         filled: true,
                         fillColor: Colors.grey[50],
-                        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 14,
+                        ),
                       ),
                       validator: (value) {
                         if (value == null || value.trim().isEmpty) {
@@ -414,7 +440,10 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                         hintStyle: GoogleFonts.plusJakartaSans(
                           color: AppColors.textSecondary,
                         ),
-                        prefixIcon: Icon(Icons.email_outlined, color: AppColors.primary),
+                        prefixIcon: Icon(
+                          Icons.email_outlined,
+                          color: AppColors.primary,
+                        ),
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(12),
                           borderSide: BorderSide(color: Colors.grey[300]!),
@@ -425,11 +454,17 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                         ),
                         focusedBorder: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(12),
-                          borderSide: const BorderSide(color: AppColors.primary, width: 2),
+                          borderSide: const BorderSide(
+                            color: AppColors.primary,
+                            width: 2,
+                          ),
                         ),
                         filled: true,
                         fillColor: Colors.grey[50],
-                        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 14,
+                        ),
                       ),
                       validator: (value) {
                         if (value == null || value.trim().isEmpty) {
@@ -462,7 +497,10 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                         hintStyle: GoogleFonts.plusJakartaSans(
                           color: AppColors.textSecondary,
                         ),
-                        prefixIcon: Icon(Icons.phone_outlined, color: AppColors.primary),
+                        prefixIcon: Icon(
+                          Icons.phone_outlined,
+                          color: AppColors.primary,
+                        ),
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(12),
                           borderSide: BorderSide(color: Colors.grey[300]!),
@@ -473,11 +511,17 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                         ),
                         focusedBorder: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(12),
-                          borderSide: const BorderSide(color: AppColors.primary, width: 2),
+                          borderSide: const BorderSide(
+                            color: AppColors.primary,
+                            width: 2,
+                          ),
                         ),
                         filled: true,
                         fillColor: Colors.grey[50],
-                        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 14,
+                        ),
                       ),
                       validator: (value) {
                         if (value == null || value.trim().isEmpty) {
@@ -502,7 +546,10 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                       onTap: _selectDate,
                       borderRadius: BorderRadius.circular(12),
                       child: Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+                        padding: const EdgeInsets.symmetric(
+                          horizontal: 16,
+                          vertical: 14,
+                        ),
                         decoration: BoxDecoration(
                           color: Colors.grey[50],
                           borderRadius: BorderRadius.circular(12),
@@ -535,7 +582,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                 ),
               ),
             ),
-            
+
             const SizedBox(height: 24),
 
             // Save Button
@@ -560,7 +607,9 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                           width: 20,
                           child: CircularProgressIndicator(
                             strokeWidth: 2,
-                            valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+                            valueColor: AlwaysStoppedAnimation<Color>(
+                              Colors.white,
+                            ),
                           ),
                         )
                       : Text(
@@ -574,7 +623,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                 ),
               ),
             ),
-            
+
             const SizedBox(height: 32),
           ],
         ),

@@ -11,15 +11,14 @@ class ApiException implements Exception {
 
 class UnauthorizedException extends ApiException {
   UnauthorizedException([String message = 'Unauthorized'])
-      : super(message, 401);
+    : super(message, 401);
 }
 
 class NetworkException extends ApiException {
-  NetworkException([String message = 'Network error occurred'])
-      : super(message);
+  NetworkException([super.message = 'Network error occurred']);
 }
 
 class ServerException extends ApiException {
   ServerException([String message = 'Server error occurred'])
-      : super(message, 500);
+    : super(message, 500);
 }

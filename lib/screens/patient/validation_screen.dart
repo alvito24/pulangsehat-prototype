@@ -15,7 +15,7 @@ class ValidationScreen extends StatefulWidget {
 class _ValidationScreenState extends State<ValidationScreen> {
   final _formKey = GlobalKey<FormState>();
   final MedicationService _medicationService = MedicationService();
-  
+
   late String _patientProfileId;
   late TextEditingController _nameController;
   late TextEditingController _dosageController;
@@ -24,7 +24,7 @@ class _ValidationScreenState extends State<ValidationScreen> {
 
   DateTime _startDate = DateTime.now();
   DateTime? _endDate; // Null means ongoing
-  
+
   Map<String, dynamic>? _ocrData;
   bool _isSaving = false;
 
@@ -51,8 +51,10 @@ class _ValidationScreenState extends State<ValidationScreen> {
 
       _nameController = TextEditingController(text: args['name'] ?? '');
       _dosageController = TextEditingController(text: args['dosage'] ?? '');
-      _instructionsController = TextEditingController(text: args['instructions'] ?? '');
-      
+      _instructionsController = TextEditingController(
+        text: args['instructions'] ?? '',
+      );
+
       // Initialize Dates from Recommendations
       if (args['recommendedStartDate'] != null) {
         try {
@@ -66,15 +68,23 @@ class _ValidationScreenState extends State<ValidationScreen> {
       }
 
       // Initialize Schedules from Recommendations
-      if (args['recommendedTimeWindows'] != null && (args['recommendedTimeWindows'] as List).isNotEmpty) {
-        final recs = args['recommendedTimeWindows'] as List<TimeWindowRecommendation>;
+      if (args['recommendedTimeWindows'] != null &&
+          (args['recommendedTimeWindows'] as List).isNotEmpty) {
+        final recs =
+            args['recommendedTimeWindows'] as List<TimeWindowRecommendation>;
         final int interval = args['recommendedReminderInterval'] ?? 0;
-        
+
         for (var rec in recs) {
           try {
-            final startParts = rec.timeWindowStart.split(':').map(int.parse).toList();
-            final endParts = rec.timeWindowEnd.split(':').map(int.parse).toList();
-            
+            final startParts = rec.timeWindowStart
+                .split(':')
+                .map(int.parse)
+                .toList();
+            final endParts = rec.timeWindowEnd
+                .split(':')
+                .map(int.parse)
+                .toList();
+
             _schedules.add({
               'start': TimeOfDay(hour: startParts[0], minute: startParts[1]),
               'end': TimeOfDay(hour: endParts[0], minute: endParts[1]),
@@ -92,7 +102,7 @@ class _ValidationScreenState extends State<ValidationScreen> {
         _schedules.add({
           'start': const TimeOfDay(hour: 8, minute: 0),
           'end': const TimeOfDay(hour: 10, minute: 0),
-          'relation': 'after_meal', 
+          'relation': 'after_meal',
         });
       }
     }
@@ -111,7 +121,7 @@ class _ValidationScreenState extends State<ValidationScreen> {
       context: context,
       firstDate: DateTime.now(),
       lastDate: DateTime.now().add(const Duration(days: 365 * 2)), // 2 years
-      initialDateRange: _endDate != null 
+      initialDateRange: _endDate != null
           ? DateTimeRange(start: _startDate, end: _endDate!)
           : null,
     );
@@ -150,25 +160,28 @@ class _ValidationScreenState extends State<ValidationScreen> {
               mainAxisSize: MainAxisSize.min,
               children: [
                 _buildTimePickerRow(
-                  context, 
-                  "Mulai", 
-                  start, 
-                  (t) => setStateDialog(() => start = t)
+                  context,
+                  "Mulai",
+                  start,
+                  (t) => setStateDialog(() => start = t),
                 ),
                 const SizedBox(height: 12),
                 _buildTimePickerRow(
-                  context, 
-                  "Selesai", 
-                  end, 
-                  (t) => setStateDialog(() => end = t)
+                  context,
+                  "Selesai",
+                  end,
+                  (t) => setStateDialog(() => end = t),
                 ),
                 const SizedBox(height: 16),
                 DropdownButtonFormField<String>(
-                  value: relation,
+                  initialValue: relation,
                   decoration: const InputDecoration(
                     labelText: 'Waktu Makan',
                     border: OutlineInputBorder(),
-                    contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                    contentPadding: EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 8,
+                    ),
                   ),
                   items: _timingRelations.entries.map((e) {
                     return DropdownMenuItem(value: e.key, child: Text(e.value));
@@ -179,11 +192,14 @@ class _ValidationScreenState extends State<ValidationScreen> {
                 ),
                 const SizedBox(height: 16),
                 DropdownButtonFormField<int>(
-                  value: reminderInterval,
+                  initialValue: reminderInterval,
                   decoration: const InputDecoration(
                     labelText: 'Ingatkan Setiap (Menit)',
                     border: OutlineInputBorder(),
-                    contentPadding: EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                    contentPadding: EdgeInsets.symmetric(
+                      horizontal: 12,
+                      vertical: 8,
+                    ),
                     prefixIcon: Icon(Icons.alarm),
                   ),
                   items: const [
@@ -195,7 +211,8 @@ class _ValidationScreenState extends State<ValidationScreen> {
                     DropdownMenuItem(value: 60, child: Text("1 Jam")),
                   ],
                   onChanged: (val) {
-                    if (val != null) setStateDialog(() => reminderInterval = val);
+                    if (val != null)
+                      setStateDialog(() => reminderInterval = val);
                   },
                 ),
               ],
@@ -203,8 +220,8 @@ class _ValidationScreenState extends State<ValidationScreen> {
           ),
           actions: [
             TextButton(
-              onPressed: () => Navigator.pop(ctx), 
-              child: const Text('Batal')
+              onPressed: () => Navigator.pop(ctx),
+              child: const Text('Batal'),
             ),
             ElevatedButton(
               onPressed: () {
@@ -225,24 +242,40 @@ class _ValidationScreenState extends State<ValidationScreen> {
                 Navigator.pop(ctx);
               },
               child: Text(index == null ? 'Tambah' : 'Simpan'),
-            )
+            ),
           ],
         ),
-      )
+      ),
     );
   }
 
-  Widget _buildTimePickerRow(BuildContext context, String label, TimeOfDay time, Function(TimeOfDay) onChanged) {
+  Widget _buildTimePickerRow(
+    BuildContext context,
+    String label,
+    TimeOfDay time,
+    Function(TimeOfDay) onChanged,
+  ) {
     return Row(
       children: [
-        Expanded(child: Text(label, style: const TextStyle(fontWeight: FontWeight.bold))),
+        Expanded(
+          child: Text(
+            label,
+            style: const TextStyle(fontWeight: FontWeight.bold),
+          ),
+        ),
         TextButton(
           onPressed: () async {
-            final picked = await showTimePicker(context: context, initialTime: time);
+            final picked = await showTimePicker(
+              context: context,
+              initialTime: time,
+            );
             if (picked != null) onChanged(picked);
           },
-          child: Text(time.format(context), style: const TextStyle(fontSize: 16)),
-        )
+          child: Text(
+            time.format(context),
+            style: const TextStyle(fontSize: 16),
+          ),
+        ),
       ],
     );
   }
@@ -259,24 +292,31 @@ class _ValidationScreenState extends State<ValidationScreen> {
       SnackBarUtils.showWarning(context, 'Minimal harus ada 1 jadwal');
       return;
     }
-    
+
     setState(() => _isSaving = true);
 
     try {
       // Determine frequency string based on count
       String frequency = 'custom';
-      if (_schedules.length == 1) frequency = 'once_daily';
-      else if (_schedules.length == 2) frequency = 'twice_daily';
-      else if (_schedules.length == 3) frequency = 'three_times_daily';
+      if (_schedules.length == 1) {
+        frequency = 'once_daily';
+      } else if (_schedules.length == 2) {
+        frequency = 'twice_daily';
+      } else if (_schedules.length == 3) {
+        frequency = 'three_times_daily';
+      }
 
       final List<Map<String, dynamic>> schedulesPayload = _schedules.map((s) {
         final start = s['start'] as TimeOfDay;
         final end = s['end'] as TimeOfDay;
-        
+
         return {
-          'timeOfDay': '${start.hour.toString().padLeft(2, '0')}:${start.minute.toString().padLeft(2, '0')}', // Start time as primary time
-          'timeWindowStart': '${start.hour.toString().padLeft(2, '0')}:${start.minute.toString().padLeft(2, '0')}',
-          'timeWindowEnd': '${end.hour.toString().padLeft(2, '0')}:${end.minute.toString().padLeft(2, '0')}',
+          'timeOfDay':
+              '${start.hour.toString().padLeft(2, '0')}:${start.minute.toString().padLeft(2, '0')}', // Start time as primary time
+          'timeWindowStart':
+              '${start.hour.toString().padLeft(2, '0')}:${start.minute.toString().padLeft(2, '0')}',
+          'timeWindowEnd':
+              '${end.hour.toString().padLeft(2, '0')}:${end.minute.toString().padLeft(2, '0')}',
           'timingRelation': s['relation'],
           'frequency': frequency,
           'reminderInterval': s['reminderInterval'] ?? 0,
@@ -287,8 +327,10 @@ class _ValidationScreenState extends State<ValidationScreen> {
       // Convert custom objects (TimeWindowRecommendation) to Maps
       final cleanOcrData = Map<String, dynamic>.from(_ocrData!);
       if (cleanOcrData['recommendedTimeWindows'] is List) {
-        cleanOcrData['recommendedTimeWindows'] = (cleanOcrData['recommendedTimeWindows'] as List)
-          .map((e) => e is TimeWindowRecommendation ? e.toJson() : e).toList();
+        cleanOcrData['recommendedTimeWindows'] =
+            (cleanOcrData['recommendedTimeWindows'] as List)
+                .map((e) => e is TimeWindowRecommendation ? e.toJson() : e)
+                .toList();
       }
 
       final medicationData = {
@@ -300,15 +342,15 @@ class _ValidationScreenState extends State<ValidationScreen> {
         'ocrRawData': cleanOcrData,
         'startDate': _startDate.toIso8601String(),
         'endDate': _endDate?.toIso8601String(),
-        'schedules': schedulesPayload
+        'schedules': schedulesPayload,
       };
 
       await _medicationService.createMedication(medicationData);
 
       if (!mounted) return;
-      
+
       SnackBarUtils.showSuccess(context, 'Jadwal minum obat berhasil dibuat');
-      
+
       Navigator.pop(context, true);
     } catch (e) {
       if (!mounted) return;
@@ -322,10 +364,7 @@ class _ValidationScreenState extends State<ValidationScreen> {
     if (_ocrData == null) return const SizedBox.shrink();
 
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Konfirmasi Data Obat'),
-        elevation: 0,
-      ),
+      appBar: AppBar(title: const Text('Konfirmasi Data Obat'), elevation: 0),
       body: Form(
         key: _formKey,
         child: ListView(
@@ -333,11 +372,12 @@ class _ValidationScreenState extends State<ValidationScreen> {
           children: [
             // Image Preview
             GestureDetector(
-              onTap: () => _showFullImage(context, "${EnvConfig.baseUrl}${_imageUrl}"),
+              onTap: () =>
+                  _showFullImage(context, '${EnvConfig.baseUrl}$_imageUrl'),
               child: ClipRRect(
                 borderRadius: BorderRadius.circular(12),
                 child: Image.network(
-                  "${EnvConfig.baseUrl}${_imageUrl}", 
+                  '${EnvConfig.baseUrl}$_imageUrl',
                   height: 180,
                   width: double.infinity,
                   fit: BoxFit.cover,
@@ -345,15 +385,21 @@ class _ValidationScreenState extends State<ValidationScreen> {
                     return Container(
                       height: 180,
                       color: Colors.grey[200],
-                      child: const Center(child: Icon(Icons.broken_image, size: 40, color: Colors.grey)),
+                      child: const Center(
+                        child: Icon(
+                          Icons.broken_image,
+                          size: 40,
+                          color: Colors.grey,
+                        ),
+                      ),
                     );
                   },
                 ),
               ),
             ),
-            
+
             const SizedBox(height: 24),
-            
+
             TextFormField(
               controller: _nameController,
               decoration: const InputDecoration(
@@ -361,11 +407,13 @@ class _ValidationScreenState extends State<ValidationScreen> {
                 border: OutlineInputBorder(),
                 prefixIcon: Icon(Icons.medication),
               ),
-              validator: (value) => value == null || value.isEmpty ? 'Nama obat wajib diisi' : null,
+              validator: (value) => value == null || value.isEmpty
+                  ? 'Nama obat wajib diisi'
+                  : null,
             ),
-            
+
             const SizedBox(height: 16),
-            
+
             TextFormField(
               controller: _dosageController,
               decoration: const InputDecoration(
@@ -383,25 +431,25 @@ class _ValidationScreenState extends State<ValidationScreen> {
                 labelText: 'Instruksi Tambahan',
                 border: OutlineInputBorder(),
                 prefixIcon: Icon(Icons.description),
-                hintText: 'Cth: Gerus halus, kocok dahulu'
+                hintText: 'Cth: Gerus halus, kocok dahulu',
               ),
               maxLines: 2,
             ),
 
             const SizedBox(height: 16),
 
-             Card(
+            Card(
               elevation: 0,
               shape: RoundedRectangleBorder(
                 borderRadius: BorderRadius.circular(8),
-                side: BorderSide(color: Colors.grey[400]!)
+                side: BorderSide(color: Colors.grey[400]!),
               ),
               child: ListTile(
                 leading: const Icon(Icons.date_range, color: AppColors.primary),
                 title: const Text("Periode Minum Obat"),
                 subtitle: Text(
                   "${_formatDate(_startDate)} - ${_endDate != null ? _formatDate(_endDate!) : 'Terus Menerus'}",
-                  style: const TextStyle(fontWeight: FontWeight.bold)
+                  style: const TextStyle(fontWeight: FontWeight.bold),
                 ),
                 trailing: const Icon(Icons.edit, size: 16),
                 onTap: _selectDateRange,
@@ -409,7 +457,7 @@ class _ValidationScreenState extends State<ValidationScreen> {
             ),
 
             const SizedBox(height: 24),
-            
+
             Row(
               mainAxisAlignment: MainAxisAlignment.spaceBetween,
               children: [
@@ -421,14 +469,19 @@ class _ValidationScreenState extends State<ValidationScreen> {
                   onPressed: () => _showScheduleDialog(),
                   icon: const Icon(Icons.add),
                   label: const Text("Tambah"),
-                )
+                ),
               ],
             ),
-            
+
             if (_schedules.isEmpty)
               const Padding(
                 padding: EdgeInsets.symmetric(vertical: 20),
-                child: Center(child: Text("Belum ada jadwal. Tekan Tambah.", style: TextStyle(color: Colors.grey))),
+                child: Center(
+                  child: Text(
+                    "Belum ada jadwal. Tekan Tambah.",
+                    style: TextStyle(color: Colors.grey),
+                  ),
+                ),
               )
             else
               ListView.builder(
@@ -439,14 +492,15 @@ class _ValidationScreenState extends State<ValidationScreen> {
                   final s = _schedules[i];
                   final TimeOfDay start = s['start'];
                   final TimeOfDay end = s['end'];
-                  final String relationLabel = _timingRelations[s['relation']] ?? s['relation'];
+                  final String relationLabel =
+                      _timingRelations[s['relation']] ?? s['relation'];
 
                   return Card(
                     elevation: 0,
                     color: Colors.grey[50],
                     shape: RoundedRectangleBorder(
                       borderRadius: BorderRadius.circular(8),
-                      side: BorderSide(color: Colors.grey[300]!)
+                      side: BorderSide(color: Colors.grey[300]!),
                     ),
                     margin: const EdgeInsets.only(bottom: 8),
                     child: ListTile(
@@ -455,17 +509,23 @@ class _ValidationScreenState extends State<ValidationScreen> {
                         padding: const EdgeInsets.all(8),
                         decoration: BoxDecoration(
                           color: AppColors.primaryLight,
-                          borderRadius: BorderRadius.circular(8)
+                          borderRadius: BorderRadius.circular(8),
                         ),
                         child: Text(
-                          "${start.format(context)}",
-                          style: const TextStyle(fontWeight: FontWeight.bold, color: AppColors.primary),
+                          start.format(context),
+                          style: const TextStyle(
+                            fontWeight: FontWeight.bold,
+                            color: AppColors.primary,
+                          ),
                         ),
                       ),
                       title: Text("Sampai ${end.format(context)}"),
                       subtitle: Text(relationLabel),
                       trailing: IconButton(
-                        icon: const Icon(Icons.delete_outline, color: Colors.red),
+                        icon: const Icon(
+                          Icons.delete_outline,
+                          color: Colors.red,
+                        ),
                         onPressed: () => _removeSchedule(i),
                       ),
                     ),
@@ -479,9 +539,9 @@ class _ValidationScreenState extends State<ValidationScreen> {
               height: 50,
               child: ElevatedButton(
                 onPressed: _isSaving ? null : _saveMedication,
-                child: _isSaving 
-                  ? const CircularProgressIndicator(color: Colors.white)
-                  : const Text('Simpan Semua'),
+                child: _isSaving
+                    ? const CircularProgressIndicator(color: Colors.white)
+                    : const Text('Simpan Semua'),
               ),
             ),
           ],
@@ -507,7 +567,8 @@ class _ValidationScreenState extends State<ValidationScreen> {
               child: Image.network(imageUrl, fit: BoxFit.contain),
             ),
             Positioned(
-              top: 40, right: 20,
+              top: 40,
+              right: 20,
               child: IconButton(
                 icon: const Icon(Icons.close, color: Colors.white, size: 30),
                 onPressed: () => Navigator.pop(ctx),

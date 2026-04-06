@@ -14,10 +14,10 @@ class MedicalReportScreen extends StatefulWidget {
   final String patientName;
 
   const MedicalReportScreen({
-    Key? key,
+    super.key,
     required this.patientUserId,
     required this.patientName,
-  }) : super(key: key);
+  });
 
   @override
   State<MedicalReportScreen> createState() => _MedicalReportScreenState();
@@ -31,7 +31,7 @@ class _MedicalReportScreenState extends State<MedicalReportScreen> {
   bool _isGeneratingPdf = false;
   MedicalReport? _report;
   String? _error;
-  
+
   // Date range filter
   DateTime? _startDate;
   DateTime? _endDate;
@@ -77,13 +77,13 @@ class _MedicalReportScreenState extends State<MedicalReportScreen> {
   Future<void> _showDateRangePicker() async {
     debugPrint('[MedicalReportScreen] Opening date range picker');
     debugPrint('[MedicalReportScreen] Current range: $_startDate to $_endDate');
-    
+
     final result = await showDialog<Map<String, DateTime>>(
       context: context,
       builder: (BuildContext context) {
         DateTime tempStartDate = _startDate!;
         DateTime tempEndDate = _endDate!;
-        
+
         return StatefulBuilder(
           builder: (context, setDialogState) {
             return AlertDialog(
@@ -131,7 +131,11 @@ class _MedicalReportScreenState extends State<MedicalReportScreen> {
                       ),
                       child: Row(
                         children: [
-                          const Icon(Icons.calendar_today, color: AppColors.primary, size: 20),
+                          const Icon(
+                            Icons.calendar_today,
+                            color: AppColors.primary,
+                            size: 20,
+                          ),
                           const SizedBox(width: 12),
                           Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
@@ -145,7 +149,9 @@ class _MedicalReportScreenState extends State<MedicalReportScreen> {
                               ),
                               const SizedBox(height: 4),
                               Text(
-                                DateFormat('dd MMMM yyyy').format(tempStartDate),
+                                DateFormat(
+                                  'dd MMMM yyyy',
+                                ).format(tempStartDate),
                                 style: GoogleFonts.plusJakartaSans(
                                   fontSize: 14,
                                   fontWeight: FontWeight.w600,
@@ -193,7 +199,11 @@ class _MedicalReportScreenState extends State<MedicalReportScreen> {
                       ),
                       child: Row(
                         children: [
-                          const Icon(Icons.event, color: AppColors.primary, size: 20),
+                          const Icon(
+                            Icons.event,
+                            color: AppColors.primary,
+                            size: 20,
+                          ),
                           const SizedBox(width: 12),
                           Column(
                             crossAxisAlignment: CrossAxisAlignment.start,
@@ -260,7 +270,9 @@ class _MedicalReportScreenState extends State<MedicalReportScreen> {
     debugPrint('[MedicalReportScreen] Dialog result: $result');
 
     if (result != null) {
-      debugPrint('[MedicalReportScreen] New range: ${result['start']} to ${result['end']}');
+      debugPrint(
+        '[MedicalReportScreen] New range: ${result['start']} to ${result['end']}',
+      );
       setState(() {
         _startDate = result['start'];
         _endDate = result['end'];
@@ -356,40 +368,40 @@ class _MedicalReportScreenState extends State<MedicalReportScreen> {
       body: _isLoading
           ? const Center(child: CircularProgressIndicator())
           : _error != null
-              ? _buildErrorState()
-              : _report == null
-                  ? _buildEmptyState()
-                  : Column(
-                      children: [
-                        Expanded(
-                          child: RefreshIndicator(
-                            onRefresh: _loadReport,
-                            color: AppColors.primary,
-                            child: SingleChildScrollView(
-                              padding: const EdgeInsets.all(16),
-                              child: Column(
-                                crossAxisAlignment: CrossAxisAlignment.start,
-                                children: [
-                                  _buildDateRangeChip(),
-                                  const SizedBox(height: 16),
-                                  _buildPatientInfo(),
-                                  const SizedBox(height: 20),
-                                  _buildSummaryCards(),
-                                  const SizedBox(height: 20),
-                                  _buildAdherenceChart(),
-                                  const SizedBox(height: 20),
-                                  _buildMedicationsList(),
-                                  const SizedBox(height: 20),
-                                  _buildIncidentsList(),
-                                ],
-                              ),
-                            ),
-                          ),
-                        ),
-                        // Bottom Sticky Button
-                        _buildBottomButton(),
-                      ],
+          ? _buildErrorState()
+          : _report == null
+          ? _buildEmptyState()
+          : Column(
+              children: [
+                Expanded(
+                  child: RefreshIndicator(
+                    onRefresh: _loadReport,
+                    color: AppColors.primary,
+                    child: SingleChildScrollView(
+                      padding: const EdgeInsets.all(16),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: [
+                          _buildDateRangeChip(),
+                          const SizedBox(height: 16),
+                          _buildPatientInfo(),
+                          const SizedBox(height: 20),
+                          _buildSummaryCards(),
+                          const SizedBox(height: 20),
+                          _buildAdherenceChart(),
+                          const SizedBox(height: 20),
+                          _buildMedicationsList(),
+                          const SizedBox(height: 20),
+                          _buildIncidentsList(),
+                        ],
+                      ),
                     ),
+                  ),
+                ),
+                // Bottom Sticky Button
+                _buildBottomButton(),
+              ],
+            ),
     );
   }
 
@@ -425,14 +437,15 @@ class _MedicalReportScreenState extends State<MedicalReportScreen> {
               icon: const Icon(Icons.refresh_rounded),
               label: Text(
                 'Coba Lagi',
-                style: GoogleFonts.plusJakartaSans(
-                  fontWeight: FontWeight.w600,
-                ),
+                style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w600),
               ),
               style: ElevatedButton.styleFrom(
                 backgroundColor: AppColors.primary,
                 foregroundColor: Colors.white,
-                padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+                padding: const EdgeInsets.symmetric(
+                  horizontal: 24,
+                  vertical: 12,
+                ),
                 shape: RoundedRectangleBorder(
                   borderRadius: BorderRadius.circular(12),
                 ),
@@ -449,7 +462,11 @@ class _MedicalReportScreenState extends State<MedicalReportScreen> {
       child: Column(
         mainAxisAlignment: MainAxisAlignment.center,
         children: [
-          Icon(Icons.description_outlined, size: 80, color: AppColors.textSecondary.withOpacity(0.3)),
+          Icon(
+            Icons.description_outlined,
+            size: 80,
+            color: AppColors.textSecondary.withOpacity(0.3),
+          ),
           const SizedBox(height: 16),
           Text(
             'Data tidak tersedia',
@@ -527,7 +544,11 @@ class _MedicalReportScreenState extends State<MedicalReportScreen> {
             const SizedBox(height: 12),
             Row(
               children: [
-                Icon(Icons.person_outline, size: 18, color: AppColors.textSecondary),
+                Icon(
+                  Icons.person_outline,
+                  size: 18,
+                  color: AppColors.textSecondary,
+                ),
                 const SizedBox(width: 8),
                 Text(
                   'Caregiver: ${_report!.caregiver!.name}',
@@ -546,7 +567,7 @@ class _MedicalReportScreenState extends State<MedicalReportScreen> {
 
   Widget _buildSummaryCards() {
     final summary = _report!.summary;
-    
+
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -559,7 +580,7 @@ class _MedicalReportScreenState extends State<MedicalReportScreen> {
           ),
         ),
         const SizedBox(height: 12),
-        
+
         // Main adherence card
         Container(
           decoration: BoxDecoration(
@@ -567,7 +588,9 @@ class _MedicalReportScreenState extends State<MedicalReportScreen> {
             borderRadius: BorderRadius.circular(16),
             boxShadow: [
               BoxShadow(
-                color: _getAdherenceColor(summary.adherenceRate).withOpacity(0.3),
+                color: _getAdherenceColor(
+                  summary.adherenceRate,
+                ).withOpacity(0.3),
                 blurRadius: 12,
                 offset: const Offset(0, 4),
               ),
@@ -618,9 +641,9 @@ class _MedicalReportScreenState extends State<MedicalReportScreen> {
             ),
           ),
         ),
-        
+
         const SizedBox(height: 12),
-        
+
         // Stats grid
         Row(
           children: [
@@ -669,7 +692,12 @@ class _MedicalReportScreenState extends State<MedicalReportScreen> {
     );
   }
 
-  Widget _buildStatCard(String label, String value, IconData icon, Color color) {
+  Widget _buildStatCard(
+    String label,
+    String value,
+    IconData icon,
+    Color color,
+  ) {
     return Container(
       decoration: BoxDecoration(
         color: Colors.white,
@@ -749,7 +777,9 @@ class _MedicalReportScreenState extends State<MedicalReportScreen> {
                     enabled: true,
                     touchTooltipData: BarTouchTooltipData(
                       getTooltipItem: (group, groupIndex, rod, rodIndex) {
-                        final date = DateTime.parse(_report!.dailyAdherence[groupIndex].date);
+                        final date = DateTime.parse(
+                          _report!.dailyAdherence[groupIndex].date,
+                        );
                         return BarTooltipItem(
                           '${date.day} ${DateFormat('MMM').format(date)}\n${rod.toY.toInt()}%',
                           GoogleFonts.plusJakartaSans(
@@ -767,10 +797,15 @@ class _MedicalReportScreenState extends State<MedicalReportScreen> {
                       sideTitles: SideTitles(
                         showTitles: true,
                         getTitlesWidget: (value, meta) {
-                          if (value.toInt() >= 0 && value.toInt() < _report!.dailyAdherence.length) {
-                            final date = DateTime.parse(_report!.dailyAdherence[value.toInt()].date);
+                          if (value.toInt() >= 0 &&
+                              value.toInt() < _report!.dailyAdherence.length) {
+                            final date = DateTime.parse(
+                              _report!.dailyAdherence[value.toInt()].date,
+                            );
                             // Show every 5th day
-                            if (value.toInt() % 5 == 0 || value.toInt() == _report!.dailyAdherence.length - 1) {
+                            if (value.toInt() % 5 == 0 ||
+                                value.toInt() ==
+                                    _report!.dailyAdherence.length - 1) {
                               return Padding(
                                 padding: const EdgeInsets.only(top: 8),
                                 child: Text(
@@ -806,26 +841,29 @@ class _MedicalReportScreenState extends State<MedicalReportScreen> {
                         },
                       ),
                     ),
-                    topTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
-                    rightTitles: const AxisTitles(sideTitles: SideTitles(showTitles: false)),
+                    topTitles: const AxisTitles(
+                      sideTitles: SideTitles(showTitles: false),
+                    ),
+                    rightTitles: const AxisTitles(
+                      sideTitles: SideTitles(showTitles: false),
+                    ),
                   ),
                   gridData: FlGridData(
                     show: true,
                     drawVerticalLine: false,
                     horizontalInterval: 25,
                     getDrawingHorizontalLine: (value) {
-                      return FlLine(
-                        color: Colors.grey[200]!,
-                        strokeWidth: 1,
-                      );
+                      return FlLine(color: Colors.grey[200]!, strokeWidth: 1);
                     },
                   ),
                   borderData: FlBorderData(show: false),
-                  barGroups: _report!.dailyAdherence.asMap().entries.map((entry) {
+                  barGroups: _report!.dailyAdherence.asMap().entries.map((
+                    entry,
+                  ) {
                     final index = entry.key;
                     final data = entry.value;
                     final rate = data.adherenceRate.toDouble();
-                    
+
                     // Color based on adherence rate
                     Color barColor;
                     if (rate >= 80) {
@@ -837,7 +875,7 @@ class _MedicalReportScreenState extends State<MedicalReportScreen> {
                     } else {
                       barColor = Colors.grey[300]!;
                     }
-                    
+
                     return BarChartGroupData(
                       x: index,
                       barRods: [
@@ -932,7 +970,7 @@ class _MedicalReportScreenState extends State<MedicalReportScreen> {
               final index = entry.key;
               final med = entry.value;
               final isLast = index == _report!.medications.length - 1;
-              
+
               return Column(
                 children: [
                   Padding(
@@ -983,7 +1021,10 @@ class _MedicalReportScreenState extends State<MedicalReportScreen> {
                               ),
                               const SizedBox(height: 8),
                               Container(
-                                padding: const EdgeInsets.symmetric(horizontal: 10, vertical: 6),
+                                padding: const EdgeInsets.symmetric(
+                                  horizontal: 10,
+                                  vertical: 6,
+                                ),
                                 decoration: BoxDecoration(
                                   color: Colors.grey[100],
                                   borderRadius: BorderRadius.circular(8),
@@ -1018,11 +1059,7 @@ class _MedicalReportScreenState extends State<MedicalReportScreen> {
                     ),
                   ),
                   if (!isLast)
-                    Divider(
-                      height: 1,
-                      indent: 66,
-                      color: Colors.grey[200],
-                    ),
+                    Divider(height: 1, indent: 66, color: Colors.grey[200]),
                 ],
               );
             }).toList(),
@@ -1062,7 +1099,11 @@ class _MedicalReportScreenState extends State<MedicalReportScreen> {
               padding: const EdgeInsets.all(20),
               child: Row(
                 children: [
-                  Icon(Icons.check_circle_rounded, color: Colors.green.shade700, size: 36),
+                  Icon(
+                    Icons.check_circle_rounded,
+                    color: Colors.green.shade700,
+                    size: 36,
+                  ),
                   const SizedBox(width: 16),
                   Expanded(
                     child: Text(
@@ -1111,7 +1152,7 @@ class _MedicalReportScreenState extends State<MedicalReportScreen> {
               final index = entry.key;
               final incident = entry.value;
               final isLast = index == _report!.incidents.length - 1;
-              
+
               return Column(
                 children: [
                   Padding(
@@ -1130,7 +1171,9 @@ class _MedicalReportScreenState extends State<MedicalReportScreen> {
                             crossAxisAlignment: CrossAxisAlignment.start,
                             children: [
                               Text(
-                                DateFormat('dd MMM yyyy, HH:mm').format(incident.date),
+                                DateFormat(
+                                  'dd MMM yyyy, HH:mm',
+                                ).format(incident.date),
                                 style: GoogleFonts.plusJakartaSans(
                                   fontSize: 14,
                                   fontWeight: FontWeight.bold,
@@ -1243,7 +1286,7 @@ class _MedicalReportScreenState extends State<MedicalReportScreen> {
     if (_report == null || _isGeneratingPdf) return;
 
     // print('📥 Starting PDF download...');
-    
+
     setState(() {
       _isGeneratingPdf = true;
     });
@@ -1258,20 +1301,24 @@ class _MedicalReportScreenState extends State<MedicalReportScreen> {
       // Generate PDF (Internal Storage)
       final pdfFile = await _pdfService.generateMedicalReportPdf(_report!);
       // print('✅ PDF generated internally: ${pdfFile.path}');
-      
+
       String savedPath = pdfFile.path;
 
       // Save to Downloads (Public Storage)
       if (Platform.isAndroid) {
-         if (mounted) {
-            SnackBarUtils.hide(context);
-            SnackBarUtils.showInfo(context, 'Menyimpan ke folder Download...', duration: const Duration(seconds: 2));
-         }
-         savedPath = await _pdfService.saveToDownloads(pdfFile);
-         // print('✅ PDF saved to downloads: $savedPath');
+        if (mounted) {
+          SnackBarUtils.hide(context);
+          SnackBarUtils.showInfo(
+            context,
+            'Menyimpan ke folder Download...',
+            duration: const Duration(seconds: 2),
+          );
+        }
+        savedPath = await _pdfService.saveToDownloads(pdfFile);
+        // print('✅ PDF saved to downloads: $savedPath');
       } else {
-         // iOS
-         savedPath = 'Documents/${pdfFile.path.split('/').last}';
+        // iOS
+        savedPath = 'Documents/${pdfFile.path.split('/').last}';
       }
 
       if (mounted) {
@@ -1288,12 +1335,16 @@ class _MedicalReportScreenState extends State<MedicalReportScreen> {
           duration: const Duration(seconds: 5),
         );
       }
-    } catch (e, stackTrace) {
+    } catch (e) {
       // print('❌ Error generating PDF: $e');
       // print('Stack trace: $stackTrace');
       if (mounted) {
         SnackBarUtils.hide(context);
-        SnackBarUtils.showError(context, 'Gagal membuat PDF: $e', duration: const Duration(seconds: 5));
+        SnackBarUtils.showError(
+          context,
+          'Gagal membuat PDF: $e',
+          duration: const Duration(seconds: 5),
+        );
       }
     } finally {
       // print('🏁 PDF download finished');
@@ -1309,7 +1360,7 @@ class _MedicalReportScreenState extends State<MedicalReportScreen> {
     if (_report == null || _isGeneratingPdf) return;
 
     // print('📤 Starting share...');
-    
+
     setState(() {
       _isGeneratingPdf = true;
     });
@@ -1328,7 +1379,8 @@ class _MedicalReportScreenState extends State<MedicalReportScreen> {
       // Get share button position for iPad
       Rect? sharePositionOrigin;
       try {
-        final RenderBox? box = _shareButtonKey.currentContext?.findRenderObject() as RenderBox?;
+        final RenderBox? box =
+            _shareButtonKey.currentContext?.findRenderObject() as RenderBox?;
         if (box != null && box.hasSize) {
           final position = box.localToGlobal(Offset.zero);
           sharePositionOrigin = Rect.fromLTWH(
@@ -1342,29 +1394,32 @@ class _MedicalReportScreenState extends State<MedicalReportScreen> {
       } catch (e) {
         // print('⚠️  Could not get share button position: $e');
         // Fallback to screen top-right if button position not available
+        if (!mounted) return;
         final size = MediaQuery.of(context).size;
-        sharePositionOrigin = Rect.fromLTWH(
-          size.width - 50,
-          50,
-          1,
-          1,
-        );
+        sharePositionOrigin = Rect.fromLTWH(size.width - 50, 50, 1, 1);
       }
 
       // print('📤 Sharing PDF...');
       // Share PDF using internal file
-      await _pdfService.sharePdf(pdfFile, sharePositionOrigin: sharePositionOrigin);
+      await _pdfService.sharePdf(
+        pdfFile,
+        sharePositionOrigin: sharePositionOrigin,
+      );
       // print('✅ Share completed');
 
       if (mounted) {
         SnackBarUtils.hide(context);
       }
-    } catch (e, stackTrace) {
+    } catch (e) {
       // print('❌ Error sharing: $e');
       // print('Stack trace: $stackTrace');
       if (mounted) {
         SnackBarUtils.hide(context);
-        SnackBarUtils.showError(context, 'Gagal membagikan laporan: $e', duration: const Duration(seconds: 5));
+        SnackBarUtils.showError(
+          context,
+          'Gagal membagikan laporan: $e',
+          duration: const Duration(seconds: 5),
+        );
       }
     } finally {
       // print('🏁 Share finished');

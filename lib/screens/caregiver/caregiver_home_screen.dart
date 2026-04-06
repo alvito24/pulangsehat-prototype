@@ -28,7 +28,6 @@ class _CaregiverHomeScreenState extends State<CaregiverHomeScreen> {
   final ApiNotificationService _notificationService = ApiNotificationService();
   
   bool _isLoading = true;
-  List<ScheduleItem> _upcomingSchedules = [];
   List<PatientData> _patients = [];
   int _selectedPatientIndex = 0;
   String _caregiverName = 'Caregiver';
@@ -43,7 +42,6 @@ class _CaregiverHomeScreenState extends State<CaregiverHomeScreen> {
   // WebSocket state
   io.Socket? _socket;
   String _syncStatus = 'connecting'; // 'connected', 'disconnected', 'connecting'
-  DateTime? _lastSyncTime;
   StreamSubscription? _socketSubscription;
   Timer? _reconnectTimer;
   
@@ -102,7 +100,6 @@ class _CaregiverHomeScreenState extends State<CaregiverHomeScreen> {
         _setupSocketListeners();
         setState(() {
           _syncStatus = 'connected';
-          _lastSyncTime = DateTime.now();
         });
         return;
       }
@@ -118,7 +115,6 @@ class _CaregiverHomeScreenState extends State<CaregiverHomeScreen> {
         _setupSocketListeners();
         setState(() {
           _syncStatus = 'connected';
-          _lastSyncTime = DateTime.now();
         });
       } else {
         debugPrint('[CaregiverHome] Socket still not available, will use polling');
@@ -162,7 +158,6 @@ class _CaregiverHomeScreenState extends State<CaregiverHomeScreen> {
       if (mounted) {
         setState(() {
           _syncStatus = 'connected';
-          _lastSyncTime = DateTime.now();
         });
       }
     });
@@ -213,7 +208,6 @@ class _CaregiverHomeScreenState extends State<CaregiverHomeScreen> {
     try {
       final scheduleId = data['scheduleId'] as String?;
       final newStatus = data['status'] as String?;
-      final patientId = data['patientId'] as String?;
       
       if (scheduleId == null || newStatus == null) {
         debugPrint('[CaregiverHome] Invalid medication update data');
@@ -253,7 +247,6 @@ class _CaregiverHomeScreenState extends State<CaregiverHomeScreen> {
         
         // Clear affected caches
         _complianceCache.remove(patient.userId);
-        _lastSyncTime = DateTime.now();
       });
       
       // Show snackbar notification
@@ -313,7 +306,6 @@ class _CaregiverHomeScreenState extends State<CaregiverHomeScreen> {
         
         // Clear affected caches
         _complianceCache.remove(patient.userId);
-        _lastSyncTime = DateTime.now();
       });
       
       // Show critical alert
@@ -347,7 +339,7 @@ class _CaregiverHomeScreenState extends State<CaregiverHomeScreen> {
       final profile = await _userService.getProfile();
       if (mounted) {
         setState(() {
-          _caregiverName = profile.name ?? 'Caregiver';
+          _caregiverName = profile.name;
           _caregiverProfileImage = profile.profileImageUrl;
         });
       }
@@ -395,8 +387,7 @@ class _CaregiverHomeScreenState extends State<CaregiverHomeScreen> {
       
       if (mounted) {
         setState(() {
-          _upcomingSchedules = dashboard!.upcomingSchedules;
-          _patients = dashboard.patients;
+          _patients = dashboard!.patients;
           _isLoading = false;
           
           // Clear caches when new data arrives
@@ -420,7 +411,6 @@ class _CaregiverHomeScreenState extends State<CaregiverHomeScreen> {
   void _updateStateFromDashboard(CaregiverDashboardModel dashboard) {
     if (mounted) {
       setState(() {
-        _upcomingSchedules = dashboard.upcomingSchedules;
         _patients = dashboard.patients;
         _isLoading = false;
         
@@ -968,27 +958,6 @@ class _CaregiverHomeScreenState extends State<CaregiverHomeScreen> {
             ],
           ),
         ],
-      ),
-    );
-  }
-
-  Widget _buildDefaultPatientAvatar(String name) {
-    return Container(
-      width: 64,
-      height: 64,
-      decoration: const BoxDecoration(
-        color: Colors.white,
-        shape: BoxShape.circle,
-      ),
-      child: Center(
-        child: Text(
-          name.isNotEmpty ? name[0].toUpperCase() : 'P',
-          style: GoogleFonts.plusJakartaSans(
-            fontSize: 24,
-            fontWeight: FontWeight.w700,
-            color: const Color(0xFF7E0B48),
-          ),
-        ),
       ),
     );
   }

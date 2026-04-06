@@ -83,8 +83,6 @@ class _CaregiverNavigationState extends State<CaregiverNavigation> {
   }
 
   Widget _buildFAB() {
-    final isActive = _currentIndex == 2;
-    
     return Container(
       width: 64,
       height: 64,
@@ -594,7 +592,6 @@ class _PatientListScreenState extends State<_PatientListScreen> {
   }
 
   Widget _buildPatientCard(Map<String, dynamic> patient, int index) {
-    final patientProfile = patient['patientProfile'] as Map<String, dynamic>?;
     final patientName = patient['name'] as String? ?? 'Pasien';
     final patientUserId = patient['id'] as String;
     final patientProfileId = patient['patientProfileId'] as String?;
@@ -608,7 +605,6 @@ class _PatientListScreenState extends State<_PatientListScreen> {
     final compliance = _patientCompliance[patientUserId] ?? {};
     final completed = compliance['completed'] as int? ?? 0;
     final total = compliance['total'] as int? ?? 0;
-    final compliancePercentage = compliance['compliancePercentage'] as int? ?? 0;
     final missed = compliance['missed'] as int? ?? 0;
     final pending = compliance['pending'] as int? ?? 0;
     

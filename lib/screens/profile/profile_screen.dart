@@ -28,10 +28,10 @@ class _ProfileScreenState extends State<ProfileScreen> {
     setState(() {
       _isLoading = true;
     });
-    
+
     // Use AuthUtils to refresh profile
     await AuthUtils.refreshUserProfile(context);
-    
+
     if (mounted) {
       setState(() {
         _isLoading = false;
@@ -46,17 +46,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
       body: Consumer<AuthProvider>(
         builder: (context, authProvider, child) {
           final user = AuthUtils.getCurrentUser(context, listen: true);
-          
+
           if (_isLoading) {
-            return const Center(
-              child: CircularProgressIndicator(),
-            );
+            return const Center(child: CircularProgressIndicator());
           }
 
           if (user == null) {
-            return const Center(
-              child: Text('Tidak dapat memuat profil'),
-            );
+            return const Center(child: Text('Tidak dapat memuat profil'));
           }
 
           return SingleChildScrollView(
@@ -64,22 +60,22 @@ class _ProfileScreenState extends State<ProfileScreen> {
               children: [
                 // Profile Header Card with Gradient
                 _buildProfileHeader(user),
-                
+
                 const SizedBox(height: 20),
-                
+
                 // Menu Items List
                 _buildMenuList(user),
-                
+
                 const SizedBox(height: 32),
-                
+
                 // Logout Button
                 _buildLogoutButton(authProvider),
-                
+
                 const SizedBox(height: 16),
-                
+
                 // Footer
                 _buildFooter(),
-                
+
                 const SizedBox(height: 100), // Bottom spacing for nav bar
               ],
             ),
@@ -108,7 +104,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         ),
         boxShadow: [
           BoxShadow(
-            color: const Color(0xFF7E0B48).withOpacity(0.3),
+            color: const Color(0xFF7E0B48).withValues(alpha: 0.3),
             blurRadius: 12,
             offset: const Offset(0, 4),
           ),
@@ -141,7 +137,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
             ),
           ),
           const SizedBox(height: 16),
-          
+
           // Name
           Text(
             user.name,
@@ -152,16 +148,16 @@ class _ProfileScreenState extends State<ProfileScreen> {
             ),
           ),
           const SizedBox(height: 6),
-          
+
           // Email
           Text(
             user.email,
             style: GoogleFonts.plusJakartaSans(
               fontSize: 14,
-              color: Colors.white.withOpacity(0.9),
+              color: Colors.white.withValues(alpha: 0.9),
             ),
           ),
-          
+
           // Phone
           if (user.phoneNumber != null) ...[
             const SizedBox(height: 4),
@@ -169,13 +165,13 @@ class _ProfileScreenState extends State<ProfileScreen> {
               user.phoneNumber!,
               style: GoogleFonts.plusJakartaSans(
                 fontSize: 14,
-                color: Colors.white.withOpacity(0.9),
+                color: Colors.white.withValues(alpha: 0.9),
               ),
             ),
           ],
-          
+
           const SizedBox(height: 12),
-          
+
           // Role Badge (Outline Style)
           Container(
             padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
@@ -205,7 +201,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         borderRadius: BorderRadius.circular(16),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.04),
+            color: Colors.black.withValues(alpha: 0.04),
             blurRadius: 8,
             offset: const Offset(0, 2),
           ),
@@ -213,22 +209,17 @@ class _ProfileScreenState extends State<ProfileScreen> {
       ),
       child: Column(
         children: [
-          _buildMenuItem(
-            Icons.person_outline,
-            'Edit Profil',
-            () async {
-              final result = await Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (context) => const EditProfileScreen(),
-                ),
-              );
-              if (result == true) {
-                _loadUserProfile();
-              }
-            },
-            isFirst: true,
-          ),
+          _buildMenuItem(Icons.person_outline, 'Edit Profil', () async {
+            final result = await Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (context) => const EditProfileScreen(),
+              ),
+            );
+            if (result == true) {
+              _loadUserProfile();
+            }
+          }, isFirst: true),
           if (user.role == UserRole.patient)
             _buildMenuItem(
               Icons.connect_without_contact,
@@ -243,19 +234,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 }
               },
             ),
-          _buildMenuItem(
-            Icons.notifications_outlined,
-            'Notifikasi',
-            () {
-              Navigator.push(
-                context,
-                MaterialPageRoute(
-                  builder: (context) => const NotificationListScreen(),
-                ),
-              );
-            },
-            isLast: true,
-          ),
+          _buildMenuItem(Icons.notifications_outlined, 'Notifikasi', () {
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (context) => const NotificationListScreen(),
+              ),
+            );
+          }, isLast: true),
         ],
       ),
     );
@@ -302,12 +288,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
           ),
         ),
         if (!isLast)
-          Divider(
-            height: 1,
-            thickness: 1,
-            color: Colors.grey[200],
-            indent: 56,
-          ),
+          Divider(height: 1, thickness: 1, color: Colors.grey[200], indent: 56),
       ],
     );
   }
@@ -364,16 +345,17 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
   }
 
-  void _showLogoutConfirmation(BuildContext context, AuthProvider authProvider) {
+  void _showLogoutConfirmation(
+    BuildContext context,
+    AuthProvider authProvider,
+  ) {
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         title: Text(
           'Konfirmasi Keluar',
-          style: GoogleFonts.plusJakartaSans(
-            fontWeight: FontWeight.bold,
-          ),
+          style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.bold),
         ),
         content: Text(
           'Apakah Anda yakin ingin keluar dari aplikasi?',

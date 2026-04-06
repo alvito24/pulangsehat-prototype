@@ -1,7 +1,8 @@
-import 'dart:io';
 import 'dart:convert';
-import 'package:path_provider/path_provider.dart';
+import 'dart:io';
+import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
+import 'package:path_provider/path_provider.dart';
 import 'api/api_client.dart';
 import '../core/config/env_config.dart';
 import 'storage/secure_storage.dart';
@@ -25,7 +26,7 @@ class ReportService {
       }
 
       final url = Uri.parse('${EnvConfig.baseUrl}/medications/report/generate');
-      
+
       final response = await http.post(
         url,
         headers: {
@@ -43,18 +44,17 @@ class ReportService {
         throw Exception('Failed to generate report: ${response.statusCode}');
       }
 
-      // Save file to local storage
       final directory = await getApplicationDocumentsDirectory();
       final timestamp = DateTime.now().millisecondsSinceEpoch;
       final fileName = 'laporan-kepatuhan-$patientProfileId-$timestamp.xlsx';
       final filePath = '${directory.path}/$fileName';
-      
+
       final file = File(filePath);
       await file.writeAsBytes(response.bodyBytes);
 
       return filePath;
     } catch (e) {
-      print('❌ Error generating report: $e');
+      debugPrint('Error generating report: $e');
       rethrow;
     }
   }
@@ -104,10 +104,4 @@ class StockAlert {
       message: json['message'] ?? '',
     );
   }
-
-  /// Check if alert is critical (3 days or less)
-  bool get isCritical => daysRemaining <= 3;
-
-  /// Check if alert is warning (4-5 days)
-  bool get isWarning => daysRemaining > 3 && daysRemaining <= 5;
 }

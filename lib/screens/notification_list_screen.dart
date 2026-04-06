@@ -28,7 +28,7 @@ class _NotificationListScreenState extends State<NotificationListScreen> {
 
   Future<void> _loadNotifications() async {
     setState(() => _isLoading = true);
-    
+
     try {
       final data = await _apiService.getNotifications();
       if (mounted) {
@@ -96,9 +96,13 @@ class _NotificationListScreenState extends State<NotificationListScreen> {
       await _apiService.markAllAsRead();
       _loadNotifications();
       NotificationService().refreshUnreadCount();
-      
+
       if (mounted) {
-        SnackBarUtils.showSuccess(context, 'Semua notifikasi ditandai sudah dibaca', duration: const Duration(seconds: 2));
+        SnackBarUtils.showSuccess(
+          context,
+          'Semua notifikasi ditandai sudah dibaca',
+          duration: const Duration(seconds: 2),
+        );
       }
     } catch (e) {
       debugPrint("Error marking all as read: $e");
@@ -112,9 +116,7 @@ class _NotificationListScreenState extends State<NotificationListScreen> {
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
         title: Text(
           'Filter Notifikasi',
-          style: GoogleFonts.plusJakartaSans(
-            fontWeight: FontWeight.bold,
-          ),
+          style: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.bold),
         ),
         content: Column(
           mainAxisSize: MainAxisSize.min,
@@ -153,7 +155,11 @@ class _NotificationListScreenState extends State<NotificationListScreen> {
         child: Row(
           children: [
             if (isSelected)
-              const Icon(Icons.check_circle, color: AppColors.primary, size: 20),
+              const Icon(
+                Icons.check_circle,
+                color: AppColors.primary,
+                size: 20,
+              ),
             if (isSelected) const SizedBox(width: 8),
             Text(
               filter,
@@ -186,7 +192,7 @@ class _NotificationListScreenState extends State<NotificationListScreen> {
 
   Color _getNotificationColor(String? type, bool isRead) {
     if (isRead) return Colors.grey;
-    
+
     switch (type) {
       case 'medication_missed':
         return AppColors.error;
@@ -236,165 +242,199 @@ class _NotificationListScreenState extends State<NotificationListScreen> {
       body: _isLoading
           ? const Center(child: CircularProgressIndicator())
           : _notifications.isEmpty
-              ? _buildEmptyState()
-              : Column(
-                  children: [
-                    // Filter Chips
-                    if (_notifications.isNotEmpty)
-                      Container(
-                        padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 12),
-                        color: Colors.white,
-                        child: Row(
-                          children: [
-                            Text(
-                              'Filter: ',
-                              style: GoogleFonts.plusJakartaSans(
-                                fontSize: 14,
-                                fontWeight: FontWeight.w600,
-                                color: AppColors.textSecondary,
-                              ),
+          ? _buildEmptyState()
+          : Column(
+              children: [
+                // Filter Chips
+                if (_notifications.isNotEmpty)
+                  Container(
+                    padding: const EdgeInsets.symmetric(
+                      horizontal: 16,
+                      vertical: 12,
+                    ),
+                    color: Colors.white,
+                    child: Row(
+                      children: [
+                        Text(
+                          'Filter: ',
+                          style: GoogleFonts.plusJakartaSans(
+                            fontSize: 14,
+                            fontWeight: FontWeight.w600,
+                            color: AppColors.textSecondary,
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        Expanded(
+                          child: SingleChildScrollView(
+                            scrollDirection: Axis.horizontal,
+                            child: Row(
+                              children: [
+                                _buildFilterChip('Semua'),
+                                const SizedBox(width: 8),
+                                _buildFilterChip('Hari Ini'),
+                                const SizedBox(width: 8),
+                                _buildFilterChip('Kemarin'),
+                                const SizedBox(width: 8),
+                                _buildFilterChip('Minggu Ini'),
+                              ],
                             ),
-                            const SizedBox(width: 8),
-                            Expanded(
-                              child: SingleChildScrollView(
-                                scrollDirection: Axis.horizontal,
-                                child: Row(
-                                  children: [
-                                    _buildFilterChip('Semua'),
-                                    const SizedBox(width: 8),
-                                    _buildFilterChip('Hari Ini'),
-                                    const SizedBox(width: 8),
-                                    _buildFilterChip('Kemarin'),
-                                    const SizedBox(width: 8),
-                                    _buildFilterChip('Minggu Ini'),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+
+                // Notification List
+                Expanded(
+                  child: _filteredNotifications.isEmpty
+                      ? _buildEmptyFilterState()
+                      : RefreshIndicator(
+                          onRefresh: _loadNotifications,
+                          color: AppColors.primary,
+                          child: ListView.builder(
+                            padding: const EdgeInsets.symmetric(vertical: 8),
+                            itemCount: _filteredNotifications.length,
+                            itemBuilder: (ctx, i) {
+                              final item = _filteredNotifications[i];
+                              final isRead = item['isRead'] == true;
+                              final type = item['type'] as String?;
+
+                              // Parse date
+                              final date = DateTime.parse(
+                                item['createdAt'],
+                              ).toLocal();
+                              final dateStr = DateFormat(
+                                'dd MMM HH:mm',
+                              ).format(date);
+
+                              return Container(
+                                margin: const EdgeInsets.symmetric(
+                                  horizontal: 16,
+                                  vertical: 4,
+                                ),
+                                decoration: BoxDecoration(
+                                  color: Colors.white,
+                                  borderRadius: BorderRadius.circular(12),
+                                  border: Border.all(
+                                    color: isRead
+                                        ? Colors.grey[200]!
+                                        : AppColors.primary.withValues(
+                                            alpha: 0.2,
+                                          ),
+                                    width: isRead ? 1 : 2,
+                                  ),
+                                  boxShadow: [
+                                    BoxShadow(
+                                      color: Colors.black.withValues(
+                                        alpha: 0.04,
+                                      ),
+                                      blurRadius: 4,
+                                      offset: const Offset(0, 2),
+                                    ),
                                   ],
                                 ),
-                              ),
-                            ),
-                          ],
-                        ),
-                      ),
-                    
-                    // Notification List
-                    Expanded(
-                      child: _filteredNotifications.isEmpty
-                          ? _buildEmptyFilterState()
-                          : RefreshIndicator(
-                              onRefresh: _loadNotifications,
-                              color: AppColors.primary,
-                              child: ListView.builder(
-                                padding: const EdgeInsets.symmetric(vertical: 8),
-                                itemCount: _filteredNotifications.length,
-                                itemBuilder: (ctx, i) {
-                                  final item = _filteredNotifications[i];
-                                  final isRead = item['isRead'] == true;
-                                  final type = item['type'] as String?;
-                                  
-                                  // Parse date
-                                  final date = DateTime.parse(item['createdAt']).toLocal();
-                                  final dateStr = DateFormat('dd MMM HH:mm').format(date);
-
-                                  return Container(
-                                    margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 4),
-                                    decoration: BoxDecoration(
-                                      color: Colors.white,
-                                      borderRadius: BorderRadius.circular(12),
-                                      border: Border.all(
-                                        color: isRead ? Colors.grey[200]! : AppColors.primary.withOpacity(0.2),
-                                        width: isRead ? 1 : 2,
-                                      ),
-                                      boxShadow: [
-                                        BoxShadow(
-                                          color: Colors.black.withOpacity(0.04),
-                                          blurRadius: 4,
-                                          offset: const Offset(0, 2),
-                                        ),
-                                      ],
-                                    ),
-                                    child: InkWell(
-                                      onTap: () {
-                                        if (!isRead) {
-                                          _markAsRead(item['id'], i);
-                                        }
-                                      },
-                                      borderRadius: BorderRadius.circular(12),
-                                      child: Padding(
-                                        padding: const EdgeInsets.all(16),
-                                        child: Row(
-                                          crossAxisAlignment: CrossAxisAlignment.start,
-                                          children: [
-                                            // Icon
-                                            Container(
-                                              width: 44,
-                                              height: 44,
-                                              decoration: BoxDecoration(
-                                                color: _getNotificationColor(type, isRead).withOpacity(0.1),
-                                                shape: BoxShape.circle,
-                                              ),
-                                              child: Icon(
-                                                _getNotificationIcon(type),
-                                                color: _getNotificationColor(type, isRead),
-                                                size: 22,
-                                              ),
+                                child: InkWell(
+                                  onTap: () {
+                                    if (!isRead) {
+                                      _markAsRead(item['id'], i);
+                                    }
+                                  },
+                                  borderRadius: BorderRadius.circular(12),
+                                  child: Padding(
+                                    padding: const EdgeInsets.all(16),
+                                    child: Row(
+                                      crossAxisAlignment:
+                                          CrossAxisAlignment.start,
+                                      children: [
+                                        // Icon
+                                        Container(
+                                          width: 44,
+                                          height: 44,
+                                          decoration: BoxDecoration(
+                                            color: _getNotificationColor(
+                                              type,
+                                              isRead,
+                                            ).withValues(alpha: 0.1),
+                                            shape: BoxShape.circle,
+                                          ),
+                                          child: Icon(
+                                            _getNotificationIcon(type),
+                                            color: _getNotificationColor(
+                                              type,
+                                              isRead,
                                             ),
-                                            const SizedBox(width: 12),
-                                            
-                                            // Content
-                                            Expanded(
-                                              child: Column(
-                                                crossAxisAlignment: CrossAxisAlignment.start,
-                                                children: [
-                                                  Text(
-                                                    item['title'],
-                                                    style: GoogleFonts.plusJakartaSans(
+                                            size: 22,
+                                          ),
+                                        ),
+                                        const SizedBox(width: 12),
+
+                                        // Content
+                                        Expanded(
+                                          child: Column(
+                                            crossAxisAlignment:
+                                                CrossAxisAlignment.start,
+                                            children: [
+                                              Text(
+                                                item['title'],
+                                                style:
+                                                    GoogleFonts.plusJakartaSans(
                                                       fontSize: 15,
-                                                      fontWeight: isRead ? FontWeight.w500 : FontWeight.bold,
-                                                      color: AppColors.darkAccent,
+                                                      fontWeight: isRead
+                                                          ? FontWeight.w500
+                                                          : FontWeight.bold,
+                                                      color:
+                                                          AppColors.darkAccent,
                                                     ),
-                                                  ),
-                                                  const SizedBox(height: 4),
-                                                  Text(
-                                                    item['body'],
-                                                    style: GoogleFonts.plusJakartaSans(
+                                              ),
+                                              const SizedBox(height: 4),
+                                              Text(
+                                                item['body'],
+                                                style:
+                                                    GoogleFonts.plusJakartaSans(
                                                       fontSize: 14,
-                                                      color: AppColors.textSecondary,
+                                                      color: AppColors
+                                                          .textSecondary,
                                                       height: 1.4,
                                                     ),
-                                                  ),
-                                                  const SizedBox(height: 8),
-                                                  Text(
-                                                    dateStr,
-                                                    style: GoogleFonts.plusJakartaSans(
+                                              ),
+                                              const SizedBox(height: 8),
+                                              Text(
+                                                dateStr,
+                                                style:
+                                                    GoogleFonts.plusJakartaSans(
                                                       fontSize: 12,
                                                       color: Colors.grey[500],
                                                     ),
-                                                  ),
-                                                ],
                                               ),
-                                            ),
-                                            
-                                            // Unread indicator
-                                            if (!isRead)
-                                              Container(
-                                                width: 10,
-                                                height: 10,
-                                                margin: const EdgeInsets.only(top: 4, left: 8),
-                                                decoration: const BoxDecoration(
-                                                  color: AppColors.primary,
-                                                  shape: BoxShape.circle,
-                                                ),
-                                              ),
-                                          ],
+                                            ],
+                                          ),
                                         ),
-                                      ),
+
+                                        // Unread indicator
+                                        if (!isRead)
+                                          Container(
+                                            width: 10,
+                                            height: 10,
+                                            margin: const EdgeInsets.only(
+                                              top: 4,
+                                              left: 8,
+                                            ),
+                                            decoration: const BoxDecoration(
+                                              color: AppColors.primary,
+                                              shape: BoxShape.circle,
+                                            ),
+                                          ),
+                                      ],
                                     ),
-                                  );
-                                },
-                              ),
-                            ),
-                    ),
-                  ],
+                                  ),
+                                ),
+                              );
+                            },
+                          ),
+                        ),
                 ),
+              ],
+            ),
     );
   }
 

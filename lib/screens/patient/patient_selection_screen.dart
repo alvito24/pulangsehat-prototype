@@ -38,7 +38,9 @@ class _PatientSelectionScreenState extends State<PatientSelectionScreen> {
     final socket = _notificationService.socket;
     if (socket != null) {
       socket.on('patient:connected', (data) {
-        debugPrint('[PatientSelection] Patient connected event received: $data');
+        debugPrint(
+          '[PatientSelection] Patient connected event received: $data',
+        );
         // Refresh patient list
         _fetchPatients();
       });
@@ -71,7 +73,7 @@ class _PatientSelectionScreenState extends State<PatientSelectionScreen> {
       appBar: AppBar(
         backgroundColor: AppColors.primary,
         elevation: 0,
-        
+
         title: const Text(
           'Scan Resep Dokter',
           style: TextStyle(
@@ -112,7 +114,10 @@ class _PatientSelectionScreenState extends State<PatientSelectionScreen> {
 
     if (_patients.isEmpty) {
       return const Center(
-        child: Text('Belum ada pasien yang terhubung.\nSilakan hubungkan perangkat terlebih dahulu.', textAlign: TextAlign.center),
+        child: Text(
+          'Belum ada pasien yang terhubung.\nSilakan hubungkan perangkat terlebih dahulu.',
+          textAlign: TextAlign.center,
+        ),
       );
     }
 
@@ -131,14 +136,17 @@ class _PatientSelectionScreenState extends State<PatientSelectionScreen> {
             borderRadius: BorderRadius.circular(12),
             boxShadow: [
               BoxShadow(
-                color: Colors.black.withOpacity(0.05),
+                color: Colors.black.withValues(alpha: 0.05),
                 blurRadius: 4,
                 offset: const Offset(0, 2),
               ),
             ],
           ),
           child: ListTile(
-            contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+            contentPadding: const EdgeInsets.symmetric(
+              horizontal: 16,
+              vertical: 8,
+            ),
             leading: CircleAvatar(
               radius: 24,
               backgroundColor: AppColors.primaryLight,
@@ -161,10 +169,7 @@ class _PatientSelectionScreenState extends State<PatientSelectionScreen> {
             ),
             subtitle: Text(
               relation,
-              style: TextStyle(
-                fontSize: 14,
-                color: Colors.grey[600],
-              ),
+              style: TextStyle(fontSize: 14, color: Colors.grey[600]),
             ),
             trailing: Icon(
               Icons.chevron_right,

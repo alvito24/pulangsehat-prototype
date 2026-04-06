@@ -7,7 +7,6 @@ import '../../providers/auth_provider.dart';
 import '../../models/user.dart';
 import 'register_screen.dart';
 
-
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
 
@@ -174,7 +173,9 @@ class _LoginScreenState extends State<LoginScreen> {
                           height: 1.5,
                         ),
                         children: [
-                          const TextSpan(text: 'Selamat datang di layanan kami, '),
+                          const TextSpan(
+                            text: 'Selamat datang di layanan kami, ',
+                          ),
                           const TextSpan(
                             text: 'PulangSehat',
                             style: TextStyle(
@@ -451,7 +452,9 @@ class _LoginScreenState extends State<LoginScreen> {
   Widget _buildDivider() {
     return Row(
       children: [
-        const Expanded(child: Divider(color: AppColors.borderLight, thickness: 1)),
+        const Expanded(
+          child: Divider(color: AppColors.borderLight, thickness: 1),
+        ),
         Padding(
           padding: const EdgeInsets.symmetric(horizontal: 16.0),
           child: Text(
@@ -462,7 +465,9 @@ class _LoginScreenState extends State<LoginScreen> {
             ),
           ),
         ),
-        const Expanded(child: Divider(color: AppColors.borderLight, thickness: 1)),
+        const Expanded(
+          child: Divider(color: AppColors.borderLight, thickness: 1),
+        ),
       ],
     );
   }
@@ -527,8 +532,8 @@ class _LoginScreenState extends State<LoginScreen> {
           colors: [
             const Color(
               0xFFF4D6E4,
-            ).withOpacity(0.9), // Thick pink gradient center
-            AppColors.white.withOpacity(0.0),
+            ).withValues(alpha: 0.9), // Thick pink gradient center
+            AppColors.white.withValues(alpha: 0.0),
           ],
           stops: const [0.0, 1.0],
         ),

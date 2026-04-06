@@ -5,9 +5,7 @@ import 'package:google_fonts/google_fonts.dart';
 import '../../core/theme.dart';
 import '../../services/medication_service.dart';
 import '../../providers/auth_provider.dart';
-import '../../models/medication_model.dart';
 import '../../models/user.dart';
-import '../../utils/snackbar_utils.dart';
 
 class ProcessingScreen extends StatefulWidget {
   const ProcessingScreen({super.key});
@@ -16,7 +14,8 @@ class ProcessingScreen extends StatefulWidget {
   State<ProcessingScreen> createState() => _ProcessingScreenState();
 }
 
-class _ProcessingScreenState extends State<ProcessingScreen> with TickerProviderStateMixin {
+class _ProcessingScreenState extends State<ProcessingScreen>
+    with TickerProviderStateMixin {
   late AnimationController _pulseController;
   late AnimationController _rotateController;
   late Animation<double> _pulseAnimation;
@@ -28,17 +27,17 @@ class _ProcessingScreenState extends State<ProcessingScreen> with TickerProvider
   @override
   void initState() {
     super.initState();
-    
+
     // Pulse animation for the outer circle
     _pulseController = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 1500),
     )..repeat(reverse: true);
-    
+
     _pulseAnimation = Tween<double>(begin: 0.95, end: 1.05).animate(
       CurvedAnimation(parent: _pulseController, curve: Curves.easeInOut),
     );
-    
+
     // Rotation animation for the icon
     _rotateController = AnimationController(
       vsync: this,
@@ -48,24 +47,27 @@ class _ProcessingScreenState extends State<ProcessingScreen> with TickerProvider
     // Start processing after build
     WidgetsBinding.instance.addPostFrameCallback((_) {
       final args = ModalRoute.of(context)?.settings.arguments;
-      
+
       if (args is Map<String, dynamic>) {
-         if (args['image'] is File) {
-             _processImage(args['image'] as File, args['patientProfileId'] as String?);
-         } else {
-             ScaffoldMessenger.of(context).showSnackBar(
-               SnackBar(
-                 content: Text(
-                   'Error: Gambar tidak valid',
-                   style: GoogleFonts.plusJakartaSans(),
-                 ),
-                 backgroundColor: Colors.red,
-                 behavior: SnackBarBehavior.floating,
-                 margin: const EdgeInsets.only(bottom: 80, left: 16, right: 16),
-               ),
-             );
-             Navigator.pop(context);
-         }
+        if (args['image'] is File) {
+          _processImage(
+            args['image'] as File,
+            args['patientProfileId'] as String?,
+          );
+        } else {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text(
+                'Error: Gambar tidak valid',
+                style: GoogleFonts.plusJakartaSans(),
+              ),
+              backgroundColor: Colors.red,
+              behavior: SnackBarBehavior.floating,
+              margin: const EdgeInsets.only(bottom: 80, left: 16, right: 16),
+            ),
+          );
+          Navigator.pop(context);
+        }
       } else {
         ScaffoldMessenger.of(context).showSnackBar(
           SnackBar(
@@ -87,25 +89,33 @@ class _ProcessingScreenState extends State<ProcessingScreen> with TickerProvider
     try {
       // Logic: Use passed ID (Caregiver flow) -> Fallback to Auth ID (Patient flow)
       String? patientProfileId = passedPatientId;
-      
+
       if (patientProfileId == null) {
-         final authProvider = Provider.of<AuthProvider>(context, listen: false);
-         patientProfileId = authProvider.currentUser?.patientProfileId;
+        final authProvider = Provider.of<AuthProvider>(context, listen: false);
+        patientProfileId = authProvider.currentUser?.patientProfileId;
       }
 
       if (patientProfileId == null) {
         // Check if user is caregiver
         final authProvider = Provider.of<AuthProvider>(context, listen: false);
-        final isCaregiver = authProvider.currentUser?.role == UserRole.caregiver;
-        
+        final isCaregiver =
+            authProvider.currentUser?.role == UserRole.caregiver;
+
         if (isCaregiver) {
-          throw Exception('Silakan pilih pasien terlebih dahulu dari dashboard caregiver.');
+          throw Exception(
+            'Silakan pilih pasien terlebih dahulu dari dashboard caregiver.',
+          );
         } else {
-          throw Exception('Profil pasien tidak ditemukan. Silakan login ulang.');
+          throw Exception(
+            'Profil pasien tidak ditemukan. Silakan login ulang.',
+          );
         }
       }
 
-      final result = await _medicationService.scanMedication(image, patientProfileId);
+      final result = await _medicationService.scanMedication(
+        image,
+        patientProfileId,
+      );
 
       if (!mounted) return;
 
@@ -119,59 +129,74 @@ class _ProcessingScreenState extends State<ProcessingScreen> with TickerProvider
           'ocrRawData': null,
         },
       );
-    } catch (e, stackTrace) {
+    } catch (e) {
       if (!mounted) return;
-      
+
       String errorMessage = "Gagal memproses gambar";
-      String errorDetail = "Silakan coba lagi atau gunakan gambar yang lebih jelas";
-      
+      String errorDetail =
+          "Silakan coba lagi atau gunakan gambar yang lebih jelas";
+
       final errorString = e.toString().toLowerCase();
-      
+
       // Handle authentication errors
-      if (errorString.contains("auth_token_expired") || 
+      if (errorString.contains("auth_token_expired") ||
           errorString.contains("401") ||
           errorString.contains("unauthorized")) {
         errorMessage = "Sesi Anda telah berakhir";
         errorDetail = "Silakan login kembali untuk melanjutkan";
-        
+
         // Show error briefly then redirect to login
         setState(() {
           _isProcessing = false;
           _statusText = errorMessage;
           _subStatusText = errorDetail;
         });
-        
+
         // Wait 2 seconds then logout and redirect to login
         await Future.delayed(const Duration(seconds: 2));
         if (!mounted) return;
-        
+
         final authProvider = Provider.of<AuthProvider>(context, listen: false);
         await authProvider.logout();
-        
+
         if (!mounted) return;
-        Navigator.of(context).pushNamedAndRemoveUntil('/login', (route) => false);
+        Navigator.of(
+          context,
+        ).pushNamedAndRemoveUntil('/login', (route) => false);
         return;
       }
-      
+
       // Handle specific error types with user-friendly messages
-      if (errorString.contains("408") || errorString.contains("timeout") || errorString.contains("timed out")) {
+      if (errorString.contains("408") ||
+          errorString.contains("timeout") ||
+          errorString.contains("timed out")) {
         errorMessage = "Waktu habis";
-        errorDetail = "Koneksi internet mungkin lambat atau server sedang sibuk. Silakan coba lagi.";
-      } else if (errorString.contains("500") || errorString.contains("internal server")) {
+        errorDetail =
+            "Koneksi internet mungkin lambat atau server sedang sibuk. Silakan coba lagi.";
+      } else if (errorString.contains("500") ||
+          errorString.contains("internal server")) {
         errorMessage = "Server sedang bermasalah";
         errorDetail = "Silakan coba lagi dalam beberapa saat.";
-      } else if (errorString.contains("503") || errorString.contains("service unavailable")) {
+      } else if (errorString.contains("503") ||
+          errorString.contains("service unavailable")) {
         errorMessage = "Layanan sedang sibuk";
         errorDetail = "Silakan coba lagi nanti.";
-      } else if (errorString.contains("network") || errorString.contains("socketexception") || errorString.contains("connection")) {
+      } else if (errorString.contains("network") ||
+          errorString.contains("socketexception") ||
+          errorString.contains("connection")) {
         errorMessage = "Tidak ada koneksi internet";
-        errorDetail = "Pastikan perangkat Anda terhubung ke internet dan coba lagi.";
-      } else if (errorString.contains("400") || errorString.contains("bad request")) {
+        errorDetail =
+            "Pastikan perangkat Anda terhubung ke internet dan coba lagi.";
+      } else if (errorString.contains("400") ||
+          errorString.contains("bad request")) {
         errorMessage = "Gambar tidak valid";
-        errorDetail = "Silakan ambil foto resep yang lebih jelas dan pastikan teks dapat terbaca.";
-      } else if (errorString.contains("could not process") || errorString.contains("failed to process")) {
+        errorDetail =
+            "Silakan ambil foto resep yang lebih jelas dan pastikan teks dapat terbaca.";
+      } else if (errorString.contains("could not process") ||
+          errorString.contains("failed to process")) {
         errorMessage = "Gagal membaca resep";
-        errorDetail = "Pastikan foto resep jelas dan teks dapat terbaca dengan baik.";
+        errorDetail =
+            "Pastikan foto resep jelas dan teks dapat terbaca dengan baik.";
       }
 
       setState(() {
@@ -211,8 +236,8 @@ class _ProcessingScreenState extends State<ProcessingScreen> with TickerProvider
                         shape: BoxShape.circle,
                         gradient: LinearGradient(
                           colors: [
-                            AppColors.primary.withOpacity(0.1),
-                            AppColors.primaryLight.withOpacity(0.2),
+                            AppColors.primary.withValues(alpha: 0.1),
+                            AppColors.primaryLight.withValues(alpha: 0.2),
                           ],
                           begin: Alignment.topLeft,
                           end: Alignment.bottomRight,
@@ -225,16 +250,13 @@ class _ProcessingScreenState extends State<ProcessingScreen> with TickerProvider
                           decoration: BoxDecoration(
                             shape: BoxShape.circle,
                             gradient: LinearGradient(
-                              colors: [
-                                AppColors.primary,
-                                AppColors.darkAccent,
-                              ],
+                              colors: [AppColors.primary, AppColors.darkAccent],
                               begin: Alignment.topLeft,
                               end: Alignment.bottomRight,
                             ),
                             boxShadow: [
                               BoxShadow(
-                                color: AppColors.primary.withOpacity(0.3),
+                                color: AppColors.primary.withValues(alpha: 0.3),
                                 blurRadius: 20,
                                 offset: const Offset(0, 10),
                               ),
@@ -266,9 +288,9 @@ class _ProcessingScreenState extends State<ProcessingScreen> with TickerProvider
                       size: 60,
                     ),
                   ),
-                
+
                 const SizedBox(height: 40),
-                
+
                 // Status Text
                 Text(
                   _statusText,
@@ -279,9 +301,9 @@ class _ProcessingScreenState extends State<ProcessingScreen> with TickerProvider
                     color: AppColors.darkAccent,
                   ),
                 ),
-                
+
                 const SizedBox(height: 12),
-                
+
                 // Sub Status Text
                 Text(
                   _subStatusText,
@@ -292,7 +314,7 @@ class _ProcessingScreenState extends State<ProcessingScreen> with TickerProvider
                     height: 1.5,
                   ),
                 ),
-                
+
                 if (_isProcessing) ...[
                   const SizedBox(height: 32),
                   // Loading indicator
@@ -300,7 +322,9 @@ class _ProcessingScreenState extends State<ProcessingScreen> with TickerProvider
                     width: 200,
                     child: LinearProgressIndicator(
                       backgroundColor: Colors.grey[200],
-                      valueColor: AlwaysStoppedAnimation<Color>(AppColors.primary),
+                      valueColor: AlwaysStoppedAnimation<Color>(
+                        AppColors.primary,
+                      ),
                       minHeight: 4,
                       borderRadius: BorderRadius.circular(2),
                     ),
@@ -316,7 +340,7 @@ class _ProcessingScreenState extends State<ProcessingScreen> with TickerProvider
                     ),
                   ),
                 ],
-                
+
                 if (!_isProcessing) ...[
                   const SizedBox(height: 32),
                   // Retry Button

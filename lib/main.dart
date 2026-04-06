@@ -53,7 +53,7 @@ Future<void> main() async {
   runApp(const PulangSehatApp());
 }
 
-final GlobalKey<NavigatorState> APP_NAVIGATOR_KEY = GlobalKey<NavigatorState>();
+final GlobalKey<NavigatorState> appNavigatorKey = GlobalKey<NavigatorState>();
 
 class PulangSehatApp extends StatelessWidget {
   const PulangSehatApp({super.key});
@@ -70,7 +70,7 @@ class PulangSehatApp extends StatelessWidget {
       ],
       child: MaterialApp(
         title: 'PulangSehat',
-        navigatorKey: APP_NAVIGATOR_KEY,
+        navigatorKey: appNavigatorKey,
         debugShowCheckedModeBanner: false,
         theme: AppTheme.lightTheme,
         initialRoute: '/',

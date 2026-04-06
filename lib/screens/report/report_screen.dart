@@ -61,58 +61,66 @@ class _ReportScreenState extends State<ReportScreen> {
         child: _isLoading
             ? _buildSkeletonLoader()
             : _error != null
-                ? _buildErrorState()
-                : _patients.isEmpty
-                    ? _buildEmptyState()
-                    : RefreshIndicator(
-                        onRefresh: _loadPatients,
-                        child: SingleChildScrollView(
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              const SizedBox(height: 16), // Top spacing
-                              _buildInfoBanner(),
-                              Padding(
-                                padding: const EdgeInsets.symmetric(horizontal: 16),
-                                child: Column(
-                                  crossAxisAlignment: CrossAxisAlignment.start,
-                                  children: [
-                                    const SizedBox(height: 24),
-                                    Text(
-                                      'Pilih Pasien',
-                                      style: Theme.of(context).textTheme.titleLarge?.copyWith(
-                                            fontWeight: FontWeight.bold,
-                                          ),
-                                    ),
-                                    const SizedBox(height: 12),
-                                  ],
-                                ),
-                              ),
-                              ..._patients.map((patient) => Padding(
-                                padding: const EdgeInsets.symmetric(horizontal: 16),
-                                child: _buildPatientCard(patient),
-                              )),
-                              Padding(
-                                padding: const EdgeInsets.symmetric(horizontal: 16),
-                                child: Column(
-                                  children: [
-                                    const SizedBox(height: 24),
-                                    _buildTipsCard(),
-                                    const SizedBox(height: 100), // Bottom spacing for nav bar
-                                  ],
-                                ),
-                              ),
-                            ],
-                          ),
+            ? _buildErrorState()
+            : _patients.isEmpty
+            ? _buildEmptyState()
+            : RefreshIndicator(
+                onRefresh: _loadPatients,
+                child: SingleChildScrollView(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      const SizedBox(height: 16), // Top spacing
+                      _buildInfoBanner(),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            const SizedBox(height: 24),
+                            Text(
+                              'Pilih Pasien',
+                              style: Theme.of(context).textTheme.titleLarge
+                                  ?.copyWith(fontWeight: FontWeight.bold),
+                            ),
+                            const SizedBox(height: 12),
+                          ],
                         ),
                       ),
+                      ..._patients.map(
+                        (patient) => Padding(
+                          padding: const EdgeInsets.symmetric(horizontal: 16),
+                          child: _buildPatientCard(patient),
+                        ),
+                      ),
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 16),
+                        child: Column(
+                          children: [
+                            const SizedBox(height: 24),
+                            _buildTipsCard(),
+                            const SizedBox(
+                              height: 100,
+                            ), // Bottom spacing for nav bar
+                          ],
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
       ),
     );
   }
 
   Widget _buildInfoBanner() {
     return Container(
-      margin: const EdgeInsets.fromLTRB(16, 16, 16, 0), // Left, Top, Right, Bottom
+      margin: const EdgeInsets.fromLTRB(
+        16,
+        16,
+        16,
+        0,
+      ), // Left, Top, Right, Bottom
       padding: const EdgeInsets.all(24),
       decoration: BoxDecoration(
         gradient: const LinearGradient(
@@ -126,7 +134,7 @@ class _ReportScreenState extends State<ReportScreen> {
         borderRadius: BorderRadius.circular(16),
         boxShadow: [
           BoxShadow(
-            color: const Color(0xFF7E0B48).withOpacity(0.3),
+            color: const Color(0xFF7E0B48).withValues(alpha: 0.3),
             blurRadius: 12,
             offset: const Offset(0, 4),
           ),
@@ -150,7 +158,7 @@ class _ReportScreenState extends State<ReportScreen> {
             style: GoogleFonts.plusJakartaSans(
               fontSize: 14,
               fontWeight: FontWeight.w400,
-              color: Colors.white.withOpacity(0.9),
+              color: Colors.white.withValues(alpha: 0.9),
               height: 1.5,
             ),
           ),
@@ -174,14 +182,17 @@ class _ReportScreenState extends State<ReportScreen> {
           ),
           const SizedBox(height: 24),
           // Patient cards skeleton
-          ...List.generate(3, (index) => Container(
-            margin: const EdgeInsets.only(bottom: 12),
-            height: 90,
-            decoration: BoxDecoration(
-              color: Colors.grey[300],
-              borderRadius: BorderRadius.circular(16),
+          ...List.generate(
+            3,
+            (index) => Container(
+              margin: const EdgeInsets.only(bottom: 12),
+              height: 90,
+              decoration: BoxDecoration(
+                color: Colors.grey[300],
+                borderRadius: BorderRadius.circular(16),
+              ),
             ),
-          )),
+          ),
         ],
       ),
     );
@@ -229,11 +240,7 @@ class _ReportScreenState extends State<ReportScreen> {
         child: Column(
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
-            Icon(
-              Icons.people_outline,
-              size: 80,
-              color: Colors.grey[400],
-            ),
+            Icon(Icons.people_outline, size: 80, color: Colors.grey[400]),
             const SizedBox(height: 16),
             Text(
               'Belum Ada Pasien',
@@ -254,9 +261,10 @@ class _ReportScreenState extends State<ReportScreen> {
   Widget _buildPatientCard(Map<String, dynamic> patient) {
     final patientName = patient['name']?.toString() ?? 'Pasien';
     final patientUserId = patient['id']?.toString() ?? '';
-    final activeMedicationsCount = patient['activeMedicationsCount'] as int? ?? 0;
+    final activeMedicationsCount =
+        patient['activeMedicationsCount'] as int? ?? 0;
     final adherenceRate = patient['adherenceRate'] as int? ?? 0;
-    
+
     // Skip if no valid patient ID
     if (patientUserId.isEmpty || patientUserId.trim().isEmpty) {
       debugPrint('[ReportScreen] Skipping patient with empty ID: $patientName');
@@ -264,11 +272,11 @@ class _ReportScreenState extends State<ReportScreen> {
     }
 
     final initial = patientName.isNotEmpty ? patientName[0].toUpperCase() : 'P';
-    
+
     // Determine adherence display and color
     String adherenceText;
     Color adherenceColor;
-    
+
     if (activeMedicationsCount == 0) {
       // No medications = no adherence data (neutral)
       adherenceText = 'Belum Ada Obat';
@@ -286,7 +294,7 @@ class _ReportScreenState extends State<ReportScreen> {
         borderRadius: BorderRadius.circular(16),
         boxShadow: [
           BoxShadow(
-            color: Colors.black.withOpacity(0.04),
+            color: Colors.black.withValues(alpha: 0.04),
             blurRadius: 8,
             offset: const Offset(0, 2),
           ),
@@ -296,7 +304,9 @@ class _ReportScreenState extends State<ReportScreen> {
         color: Colors.transparent,
         child: InkWell(
           onTap: () {
-            debugPrint('[ReportScreen] Opening report for patient: $patientName (ID: $patientUserId)');
+            debugPrint(
+              '[ReportScreen] Opening report for patient: $patientName (ID: $patientUserId)',
+            );
             Navigator.push(
               context,
               MaterialPageRoute(
@@ -357,8 +367,8 @@ class _ReportScreenState extends State<ReportScreen> {
                           ),
                           const SizedBox(width: 12),
                           Icon(
-                            activeMedicationsCount == 0 
-                                ? Icons.info_outline 
+                            activeMedicationsCount == 0
+                                ? Icons.info_outline
                                 : Icons.show_chart,
                             size: 14,
                             color: adherenceColor,
@@ -369,8 +379,8 @@ class _ReportScreenState extends State<ReportScreen> {
                             style: TextStyle(
                               fontSize: 13,
                               color: adherenceColor,
-                              fontWeight: activeMedicationsCount == 0 
-                                  ? FontWeight.normal 
+                              fontWeight: activeMedicationsCount == 0
+                                  ? FontWeight.normal
                                   : FontWeight.w600,
                             ),
                           ),
@@ -379,11 +389,7 @@ class _ReportScreenState extends State<ReportScreen> {
                     ],
                   ),
                 ),
-                Icon(
-                  Icons.chevron_right,
-                  color: Colors.grey[400],
-                  size: 24,
-                ),
+                Icon(Icons.chevron_right, color: Colors.grey[400], size: 24),
               ],
             ),
           ),

@@ -31,11 +31,10 @@ class _ManualInputScreenState extends State<ManualInputScreen> {
   String? _customFrequency;
   String _selectedMealRelation = 'after';
   List<TimeOfDay> _scheduleTimes = [];
-  
+
   // Multiple medications support
-  List<Map<String, dynamic>> _medications = [];
-  int _currentMedicationIndex = 0;
-  
+  final List<Map<String, dynamic>> _medications = [];
+
   // Patient info
   String? _patientName;
   bool _isLoading = false;
@@ -72,7 +71,7 @@ class _ManualInputScreenState extends State<ManualInputScreen> {
         (p) => p['patientProfileId'] == widget.patientProfileId,
         orElse: () => {'name': 'Pasien'},
       );
-      
+
       if (mounted) {
         setState(() {
           _patientName = patient['name'] as String?;
@@ -91,7 +90,7 @@ class _ManualInputScreenState extends State<ManualInputScreen> {
 
   void _generateDefaultSchedules() {
     _scheduleTimes.clear();
-    
+
     if (_selectedFrequency == 1) {
       _scheduleTimes.add(const TimeOfDay(hour: 8, minute: 0));
     } else if (_selectedFrequency == 2) {
@@ -116,7 +115,7 @@ class _ManualInputScreenState extends State<ManualInputScreen> {
       // For custom frequency (5-12x), distribute evenly across 24 hours
       final interval = 24 ~/ _selectedFrequency;
       int startHour = 7; // Start at 7 AM
-      
+
       for (int i = 0; i < _selectedFrequency; i++) {
         final hour = (startHour + (i * interval)) % 24;
         _scheduleTimes.add(TimeOfDay(hour: hour, minute: 0));
@@ -145,7 +144,7 @@ class _ManualInputScreenState extends State<ManualInputScreen> {
 
   void _showCustomFrequencyDialog() {
     final controller = TextEditingController();
-    
+
     showDialog(
       context: context,
       builder: (context) => AlertDialog(
@@ -216,7 +215,7 @@ class _ManualInputScreenState extends State<ManualInputScreen> {
 
     setState(() {
       _medications.add(currentMedication);
-      
+
       // Clear form for next medication
       _nameController.clear();
       _dosageController.clear();
@@ -227,10 +226,12 @@ class _ManualInputScreenState extends State<ManualInputScreen> {
       _customFrequency = null;
       _selectedMealRelation = 'after';
       _generateDefaultSchedules();
-      _currentMedicationIndex++;
     });
 
-    SnackBarUtils.showSuccess(context, 'Obat "${currentMedication['name']}" ditambahkan. Total: ${_medications.length + 1} obat');
+    SnackBarUtils.showSuccess(
+      context,
+      'Obat "${currentMedication['name']}" ditambahkan. Total: ${_medications.length} obat',
+    );
   }
 
   void _removeMedication(int index) {
@@ -242,11 +243,13 @@ class _ManualInputScreenState extends State<ManualInputScreen> {
 
   void _editMedication(int index) {
     final med = _medications[index];
-    
+
     setState(() {
       // Load medication data to form
       _nameController.text = med['name'];
-      _dosageController.text = med['dosage'].toString().split(' ')[0]; // Extract number only
+      _dosageController.text = med['dosage'].toString().split(
+        ' ',
+      )[0]; // Extract number only
       _selectedUnit = med['unit'];
       _selectedFrequency = med['frequency'];
       _customFrequency = med['customFrequency'];
@@ -254,12 +257,15 @@ class _ManualInputScreenState extends State<ManualInputScreen> {
       _scheduleTimes = List<TimeOfDay>.from(med['scheduleTimes']);
       _stockController.text = med['stock'];
       _instructionsController.text = med['instructions'];
-      
+
       // Remove from list (will be re-added when user clicks "Tambah Obat Lain" or saves)
       _medications.removeAt(index);
     });
 
-    SnackBarUtils.showInfo(context, 'Edit obat. Tekan "Tambah Obat Lain" untuk menyimpan perubahan');
+    SnackBarUtils.showInfo(
+      context,
+      'Edit obat. Tekan "Tambah Obat Lain" untuk menyimpan perubahan',
+    );
   }
 
   String _getMealRelationLabel(String mealRelation) {
@@ -320,7 +326,7 @@ class _ManualInputScreenState extends State<ManualInputScreen> {
           default:
             timingRelation = 'anytime';
         }
-        
+
         // Map frequency to backend enum
         String frequencyEnum;
         final freq = med['frequency'] as int;
@@ -333,7 +339,7 @@ class _ManualInputScreenState extends State<ManualInputScreen> {
         } else {
           frequencyEnum = 'custom';
         }
-        
+
         // Create schedules with proper format
         // Backend will auto-generate timeWindowStart and timeWindowEnd (±30 minutes)
         final schedules = (med['scheduleTimes'] as List<TimeOfDay>).map((time) {
@@ -350,8 +356,8 @@ class _ManualInputScreenState extends State<ManualInputScreen> {
           'patientProfileId': widget.patientProfileId,
           'name': med['name'],
           'dosage': med['dosage'],
-          'instructions': (med['instructions'] as String).isEmpty 
-              ? null 
+          'instructions': (med['instructions'] as String).isEmpty
+              ? null
               : med['instructions'],
           'schedules': schedules,
         };
@@ -365,8 +371,11 @@ class _ManualInputScreenState extends State<ManualInputScreen> {
       await _medicationService.createMedicationsBulk(payload);
 
       if (mounted) {
-        SnackBarUtils.showSuccess(context, '${allMedications.length} obat berhasil ditambahkan');
-        
+        SnackBarUtils.showSuccess(
+          context,
+          '${allMedications.length} obat berhasil ditambahkan',
+        );
+
         // Navigate back to dashboard
         Navigator.of(context).popUntil((route) => route.isFirst);
       }
@@ -418,8 +427,8 @@ class _ManualInputScreenState extends State<ManualInputScreen> {
                       CircleAvatar(
                         backgroundColor: AppColors.primaryLight,
                         child: Text(
-                          _patientName?.isNotEmpty == true 
-                              ? _patientName![0].toUpperCase() 
+                          _patientName?.isNotEmpty == true
+                              ? _patientName![0].toUpperCase()
                               : 'P',
                           style: const TextStyle(
                             color: AppColors.primary,
@@ -464,7 +473,7 @@ class _ManualInputScreenState extends State<ManualInputScreen> {
                           ),
                           const SizedBox(height: 16),
                         ],
-                        
+
                         _buildMedicationNameField(),
                         const SizedBox(height: 20),
                         _buildDosageField(),
@@ -479,7 +488,7 @@ class _ManualInputScreenState extends State<ManualInputScreen> {
                         const SizedBox(height: 20),
                         _buildInstructionsField(),
                         const SizedBox(height: 20),
-                        
+
                         // Add another medication button
                         OutlinedButton.icon(
                           onPressed: _addAnotherMedication,
@@ -487,14 +496,17 @@ class _ManualInputScreenState extends State<ManualInputScreen> {
                           label: const Text('Tambah Obat Lain'),
                           style: OutlinedButton.styleFrom(
                             foregroundColor: AppColors.primary,
-                            side: const BorderSide(color: AppColors.primary, width: 2),
+                            side: const BorderSide(
+                              color: AppColors.primary,
+                              width: 2,
+                            ),
                             padding: const EdgeInsets.symmetric(vertical: 16),
                             shape: RoundedRectangleBorder(
                               borderRadius: BorderRadius.circular(12),
                             ),
                           ),
                         ),
-                        
+
                         const SizedBox(height: 100), // Space for bottom button
                       ],
                     ),
@@ -551,23 +563,20 @@ class _ManualInputScreenState extends State<ManualInputScreen> {
                       const SizedBox(height: 4),
                       Text(
                         '${med['dosage']} • ${med['customFrequency'] ?? '${med['frequency']}x Sehari'}',
-                        style: TextStyle(
-                          fontSize: 14,
-                          color: Colors.grey[700],
-                        ),
+                        style: TextStyle(fontSize: 14, color: Colors.grey[700]),
                       ),
                       Text(
                         '${_getMealRelationLabel(med['mealRelation'])} • ${(med['scheduleTimes'] as List).length} waktu',
-                        style: TextStyle(
-                          fontSize: 12,
-                          color: Colors.grey[600],
-                        ),
+                        style: TextStyle(fontSize: 12, color: Colors.grey[600]),
                       ),
                     ],
                   ),
                 ),
                 IconButton(
-                  icon: const Icon(Icons.edit_outlined, color: AppColors.primary),
+                  icon: const Icon(
+                    Icons.edit_outlined,
+                    color: AppColors.primary,
+                  ),
                   onPressed: () => _editMedication(index),
                   tooltip: 'Edit',
                 ),
@@ -591,9 +600,7 @@ class _ManualInputScreenState extends State<ManualInputScreen> {
         labelText: 'Nama Obat',
         hintText: 'Misal: Amoxicillin',
         prefixIcon: const Icon(Icons.medication, color: AppColors.primary),
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-        ),
+        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
         filled: true,
         fillColor: Colors.white,
       ),
@@ -624,7 +631,10 @@ class _ManualInputScreenState extends State<ManualInputScreen> {
               ),
               filled: true,
               fillColor: Colors.white,
-              contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 14),
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: 12,
+                vertical: 14,
+              ),
             ),
             validator: (value) {
               if (value == null || value.trim().isEmpty) {
@@ -638,7 +648,7 @@ class _ManualInputScreenState extends State<ManualInputScreen> {
         Expanded(
           flex: 4,
           child: DropdownButtonFormField<String>(
-            value: _selectedUnit,
+            initialValue: _selectedUnit,
             decoration: InputDecoration(
               labelText: 'Unit',
               border: OutlineInputBorder(
@@ -646,12 +656,15 @@ class _ManualInputScreenState extends State<ManualInputScreen> {
               ),
               filled: true,
               fillColor: Colors.white,
-              contentPadding: const EdgeInsets.symmetric(horizontal: 8, vertical: 14),
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: 8,
+                vertical: 14,
+              ),
               isDense: true,
             ),
             items: _units.map((unit) {
               return DropdownMenuItem(
-                value: unit, 
+                value: unit,
                 child: Text(unit, style: const TextStyle(fontSize: 14)),
               );
             }).toList(),
@@ -670,17 +683,16 @@ class _ManualInputScreenState extends State<ManualInputScreen> {
       children: [
         const Text(
           'Frekuensi Minum',
-          style: TextStyle(
-            fontSize: 16,
-            fontWeight: FontWeight.w600,
-          ),
+          style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
         ),
         const SizedBox(height: 12),
         Wrap(
           spacing: 8,
           runSpacing: 8,
           children: [
-            ..._frequencies.map((freq) => _buildFrequencyChip('${freq}x Sehari', freq)),
+            ..._frequencies.map(
+              (freq) => _buildFrequencyChip('${freq}x Sehari', freq),
+            ),
             _buildFrequencyChip('Lainnya', -1),
           ],
         ),
@@ -689,12 +701,14 @@ class _ManualInputScreenState extends State<ManualInputScreen> {
   }
 
   Widget _buildFrequencyChip(String label, int frequency) {
-    final isSelected = frequency == -1 
-        ? _customFrequency != null 
+    final isSelected = frequency == -1
+        ? _customFrequency != null
         : _selectedFrequency == frequency && _customFrequency == null;
 
     return ChoiceChip(
-      label: Text(_customFrequency != null && frequency == -1 ? _customFrequency! : label),
+      label: Text(
+        _customFrequency != null && frequency == -1 ? _customFrequency! : label,
+      ),
       selected: isSelected,
       onSelected: (selected) {
         if (frequency == -1) {
@@ -722,10 +736,7 @@ class _ManualInputScreenState extends State<ManualInputScreen> {
       children: [
         const Text(
           'Waktu Minum',
-          style: TextStyle(
-            fontSize: 16,
-            fontWeight: FontWeight.w600,
-          ),
+          style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
         ),
         const SizedBox(height: 12),
         Wrap(
@@ -751,10 +762,7 @@ class _ManualInputScreenState extends State<ManualInputScreen> {
       children: [
         const Text(
           'Aturan Makan',
-          style: TextStyle(
-            fontSize: 16,
-            fontWeight: FontWeight.w600,
-          ),
+          style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
         ),
         const SizedBox(height: 12),
         Wrap(
@@ -762,15 +770,15 @@ class _ManualInputScreenState extends State<ManualInputScreen> {
           runSpacing: 8,
           children: _mealRelations.entries.map((entry) {
             final isSelected = _selectedMealRelation == entry.key;
-            
+
             // Different color scheme for "Bebas" (anytime)
-            final Color selectedColor = entry.key == 'anytime' 
-                ? Colors.grey[200]! 
+            final Color selectedColor = entry.key == 'anytime'
+                ? Colors.grey[200]!
                 : Colors.green[100]!;
             final Color textColor = entry.key == 'anytime'
                 ? (isSelected ? AppColors.primary : Colors.grey[700]!)
                 : (isSelected ? Colors.green[800]! : Colors.grey[700]!);
-            
+
             return ChoiceChip(
               label: Text(entry.value),
               selected: isSelected,
@@ -797,9 +805,7 @@ class _ManualInputScreenState extends State<ManualInputScreen> {
       decoration: InputDecoration(
         labelText: 'Total Stok Obat',
         hintText: 'Total stok saat ini ($_selectedUnit)',
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-        ),
+        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
         filled: true,
         fillColor: Colors.white,
       ),
@@ -819,9 +825,7 @@ class _ManualInputScreenState extends State<ManualInputScreen> {
       decoration: InputDecoration(
         labelText: 'Instruksi Tambahan (Opsional)',
         hintText: 'Misal: Habiskan',
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(12),
-        ),
+        border: OutlineInputBorder(borderRadius: BorderRadius.circular(12)),
         filled: true,
         fillColor: Colors.white,
       ),
@@ -863,7 +867,7 @@ class _ManualInputScreenState extends State<ManualInputScreen> {
                   ),
                 )
               : Text(
-                  _medications.isEmpty 
+                  _medications.isEmpty
                       ? 'Simpan & Jadwalkan Obat'
                       : 'Simpan & Jadwalkan Obat',
                   style: const TextStyle(
