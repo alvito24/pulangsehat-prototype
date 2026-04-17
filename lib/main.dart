@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_dotenv/flutter_dotenv.dart';
 
 // Core
@@ -26,6 +27,7 @@ import 'screens/patient/scan_result_screen.dart';
 import 'screens/patient/task_detail_screen.dart';
 import 'screens/patient/connect_to_caregiver_screen.dart';
 import 'screens/notification_list_screen.dart';
+import 'screens/patient/pairing_code_screen.dart';
 
 // Screens - Report
 import 'screens/report/pdf_preview_screen.dart';
@@ -37,6 +39,9 @@ import 'widgets/patient_navigation.dart';
 import 'widgets/caregiver_navigation.dart';
 // KioskWrapper disabled for MVP:
 // import 'widgets/kiosk_wrapper.dart';
+
+import 'screens/patient/sync_status_screen.dart';
+
 
 import 'package:wakelock_plus/wakelock_plus.dart';
 
@@ -60,8 +65,9 @@ class PulangSehatApp extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return MultiProvider(
-      providers: [
+    return ProviderScope(
+      child: MultiProvider(
+        providers: [
         ChangeNotifierProvider(create: (context) => AppState()),
         ChangeNotifierProvider(create: (context) => AuthProvider()),
         // V2 providers disabled for MVP:
@@ -136,12 +142,21 @@ class PulangSehatApp extends StatelessWidget {
               return MaterialPageRoute(
                 builder: (_) => const ConnectToCaregiverScreen(),
               );
+            case '/sync-status':
+              return MaterialPageRoute(
+                builder: (_) => const SyncStatusScreen(),
+              );
+            case '/pairing-code':
+              return MaterialPageRoute(
+                builder: (_) => const PairingCodeScreen(),
+              );
             default:
               return MaterialPageRoute(
                 builder: (_) => const GetStartedScreen(),
               );
           }
         },
+      ),
       ),
     );
   }

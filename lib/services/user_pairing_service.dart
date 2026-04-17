@@ -27,6 +27,41 @@ class UserPairingService {
     return ConnectionResponse.fromJson(response['data']);
   }
 
+  // ==========================================
+  // PATIENT -> CAREGIVER PAIRING
+  // ==========================================
+
+  /// Generate or get existing pairing code (Patient)
+  Future<PairingCodeResponse> getOrGenerateCode() async {
+    final response = await _client.get(
+      '/users/pairing/generate-or-get',
+      requiresAuth: true,
+    );
+    
+    return PairingCodeResponse.fromJson(response['data']);
+  }
+
+  /// Force generate new pairing code (Patient)
+  Future<PairingCodeResponse> regenerateCode() async {
+    final response = await _client.post(
+      '/users/pairing/regenerate',
+      requiresAuth: true,
+    );
+    
+    return PairingCodeResponse.fromJson(response['data']);
+  }
+
+  /// Connect caregiver to patient using code (Caregiver)
+  Future<ConnectionResponse> connectCaregiver(String pairingCode) async {
+    final response = await _client.post(
+      '/users/pairing/connect',
+      body: {'pairingCode': pairingCode},
+      requiresAuth: true,
+    );
+    
+    return ConnectionResponse.fromJson(response['data']);
+  }
+
   /// Get list of connected patients (Caregiver)
   Future<List<ConnectedPatient>> getConnectedPatients() async {
     final response = await _client.get(

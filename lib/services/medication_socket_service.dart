@@ -11,6 +11,12 @@ class MedicationSocketService {
   final _statusUpdateController = StreamController<Map<String, dynamic>>.broadcast();
   final _missedAlertController = StreamController<Map<String, dynamic>>.broadcast();
   
+  // Family Sync controllers
+  final _familySyncUpdateController = StreamController<Map<String, dynamic>>.broadcast();
+  final _familyMemberConnectedController = StreamController<Map<String, dynamic>>.broadcast();
+  final _familyMemberDisconnectedController = StreamController<Map<String, dynamic>>.broadcast();
+  final _vitalsUpdateController = StreamController<Map<String, dynamic>>.broadcast();
+  
   bool _isConnected = false;
   
   /// Stream for medication status updates (for caregivers)
@@ -19,6 +25,12 @@ class MedicationSocketService {
   /// Stream for missed medication alerts (for caregivers)
   Stream<Map<String, dynamic>> get missedAlerts => _missedAlertController.stream;
   
+  // Family Sync Streams
+  Stream<Map<String, dynamic>> get familySyncUpdates => _familySyncUpdateController.stream;
+  Stream<Map<String, dynamic>> get familyMemberConnected => _familyMemberConnectedController.stream;
+  Stream<Map<String, dynamic>> get familyMemberDisconnected => _familyMemberDisconnectedController.stream;
+  Stream<Map<String, dynamic>> get vitalsUpdates => _vitalsUpdateController.stream;
+
   bool get isConnected => _isConnected;
 
   /// Connect to WebSocket server with authentication
@@ -58,6 +70,8 @@ class MedicationSocketService {
     _socket!.onConnect((_) {
       _isConnected = true;
       print('✅ Connected to WebSocket');
+      // Automatically subscribe to family sync when connected/reconnected
+      subscribeToFamilySync();
     });
 
     _socket!.onDisconnect((_) {
@@ -87,6 +101,37 @@ class MedicationSocketService {
         _missedAlertController.add(data);
       }
     });
+
+    // Listen for Family Sync events
+    _socket!.on('family:sync-update', (data) {
+      if (data is Map<String, dynamic>) {
+        _familySyncUpdateController.add(data);
+      }
+    });
+
+    _socket!.on('family:member-connected', (data) {
+      if (data is Map<String, dynamic>) {
+        _familyMemberConnectedController.add(data);
+      }
+    });
+
+    _socket!.on('family:member-disconnected', (data) {
+      if (data is Map<String, dynamic>) {
+        _familyMemberDisconnectedController.add(data);
+      }
+    });
+
+    _socket!.on('vitals:update', (data) {
+      if (data is Map<String, dynamic>) {
+        _vitalsUpdateController.add(data);
+      }
+    });
+  }
+
+  /// Subscribe to family sync
+  void subscribeToFamilySync() {
+    if (_socket == null || !_isConnected) return;
+    _socket!.emit('family:subscribe');
   }
 
   /// Emit medication completed event (for patients)
@@ -134,5 +179,9 @@ class MedicationSocketService {
     disconnect();
     _statusUpdateController.close();
     _missedAlertController.close();
+    _familySyncUpdateController.close();
+    _familyMemberConnectedController.close();
+    _familyMemberDisconnectedController.close();
+    _vitalsUpdateController.close();
   }
 }

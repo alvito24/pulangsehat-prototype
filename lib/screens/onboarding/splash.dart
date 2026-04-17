@@ -1,7 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 import '../../core/theme.dart';
-import '../../providers/auth_provider.dart';
+import '../../providers/auth_provider.dart' as auth;
 import '../../models/user.dart';
 import 'login_screen.dart';
 
@@ -19,6 +19,11 @@ class _GetStartedScreenState extends State<GetStartedScreen>
   late Animation<double> _logoScale;
   late Animation<double> _logoFade;
   late Animation<double> _logoSlideY;
+  
+  // Auth checking state management
+  bool _isCheckingAuth = false;
+  String? _authError;
+  bool _showConnectionError = false;
 
   @override
   void initState() {
@@ -77,11 +82,61 @@ class _GetStartedScreenState extends State<GetStartedScreen>
   void _onAnimationComplete() async {
     debugPrint('Animation complete - Checking auth status...');
 
-    final authProvider = Provider.of<AuthProvider>(context, listen: false);
-    await authProvider.checkAuthStatus();
+    final authProvider = Provider.of<auth.AuthProvider>(context, listen: false);
+    
+    // Show loading indicator to prevent UI blocking perception
+    if (mounted) {
+      setState(() {
+        _isCheckingAuth = true;
+        _authError = null;
+        _showConnectionError = false;
+      });
+    }
+    
+    // Monitor connection state during auth check
+    _monitorConnectionState(authProvider);
+    
+    // Perform auth check asynchronously without blocking UI
+    try {
+      // Use a timeout to prevent indefinite waiting
+      await authProvider.checkAuthStatus().timeout(
+        const Duration(seconds: 10),
+        onTimeout: () {
+          debugPrint('Auth status check timed out, proceeding with fallback');
+          if (mounted) {
+            setState(() {
+              _authError = 'Connection timeout - using offline mode';
+              _showConnectionError = true;
+            });
+          }
+          // Don't throw error, just proceed with current state
+        },
+      );
+    } catch (e) {
+      debugPrint('Auth status check error (non-blocking): $e');
+      
+      if (mounted) {
+        setState(() {
+          _authError = _getErrorMessage(e);
+          _showConnectionError = _isConnectionError(e);
+        });
+      }
+      
+      // Continue with current auth state rather than blocking
+    } finally {
+      if (mounted) {
+        setState(() {
+          _isCheckingAuth = false;
+        });
+      }
+    }
 
     if (!mounted) return;
 
+    // Add delay for loading indicator visibility and smooth UX
+    await Future.delayed(const Duration(milliseconds: 500));
+
+    // Navigate based on current auth state
     if (authProvider.isAuthenticated && authProvider.currentUser != null) {
       final user = authProvider.currentUser!;
 
@@ -89,20 +144,81 @@ class _GetStartedScreenState extends State<GetStartedScreen>
       final route = user.role == UserRole.caregiver
           ? '/caregiver-home'
           : '/patient-home';
-      Navigator.of(context).pushReplacementNamed(route);
+      
+      // Use a slight delay to ensure smooth transition
+      await Future.delayed(const Duration(milliseconds: 100));
+      
+      if (mounted) {
+        Navigator.of(context).pushReplacementNamed(route);
+      }
     } else {
       // Navigate to Login Screen with fade transition
-      Navigator.of(context).pushReplacement(
-        PageRouteBuilder(
-          transitionDuration: const Duration(milliseconds: 500),
-          pageBuilder: (context, animation, secondaryAnimation) =>
-              const LoginScreen(),
-          transitionsBuilder: (context, animation, secondaryAnimation, child) {
-            return FadeTransition(opacity: animation, child: child);
-          },
-        ),
-      );
+      // Add slight delay for smooth UX
+      await Future.delayed(const Duration(milliseconds: 100));
+      
+      if (mounted) {
+        Navigator.of(context).pushReplacement(
+          PageRouteBuilder(
+            transitionDuration: const Duration(milliseconds: 500),
+            pageBuilder: (context, animation, secondaryAnimation) =>
+                const LoginScreen(),
+            transitionsBuilder: (context, animation, secondaryAnimation, child) {
+              return FadeTransition(opacity: animation, child: child);
+            },
+          ),
+        );
+      }
     }
+  }
+
+  /// Monitor connection state during auth checking
+  void _monitorConnectionState(auth.AuthProvider authProvider) {
+    // Listen to connection state changes
+    authProvider.addListener(() {
+      if (!mounted) return;
+      
+      final connectionState = authProvider.connectionState;
+      
+      if (connectionState == auth.ConnectionState.disconnected) {
+        setState(() {
+          _showConnectionError = true;
+          _authError = 'Connection lost - retrying...';
+        });
+      } else if (connectionState == auth.ConnectionState.reconnecting) {
+        setState(() {
+          _authError = 'Reconnecting...';
+        });
+      } else if (connectionState == auth.ConnectionState.connected && _showConnectionError) {
+        setState(() {
+          _showConnectionError = false;
+          _authError = null;
+        });
+      }
+    });
+  }
+
+  /// Get user-friendly error message
+  String _getErrorMessage(dynamic error) {
+    final errorStr = error.toString().toLowerCase();
+    
+    if (errorStr.contains('timeout')) {
+      return 'Connection timeout - please check your internet';
+    } else if (errorStr.contains('connection') || errorStr.contains('network')) {
+      return 'Network connection issue - retrying...';
+    } else if (errorStr.contains('server')) {
+      return 'Server temporarily unavailable';
+    } else {
+      return 'Authentication check failed - continuing offline';
+    }
+  }
+
+  /// Check if error is connection-related
+  bool _isConnectionError(dynamic error) {
+    final errorStr = error.toString().toLowerCase();
+    return errorStr.contains('connection') || 
+           errorStr.contains('network') || 
+           errorStr.contains('timeout') ||
+           errorStr.contains('lost connection');
   }
 
   @override
@@ -246,6 +362,94 @@ class _GetStartedScreenState extends State<GetStartedScreen>
                 ),
               ),
             ),
+
+            // 4. Loading Indicator and Status Messages
+            if (_isCheckingAuth || _authError != null)
+              Positioned(
+                bottom: height * 0.25,
+                left: 0,
+                right: 0,
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    // Loading indicator
+                    if (_isCheckingAuth)
+                      Container(
+                        padding: const EdgeInsets.all(16),
+                        child: Column(
+                          children: [
+                            SizedBox(
+                              width: 24,
+                              height: 24,
+                              child: CircularProgressIndicator(
+                                strokeWidth: 2,
+                                valueColor: AlwaysStoppedAnimation<Color>(
+                                  AppColors.primary,
+                                ),
+                              ),
+                            ),
+                            const SizedBox(height: 12),
+                            Text(
+                              'Checking authentication...',
+                              style: TextStyle(
+                                color: AppColors.textSecondary,
+                                fontSize: 14,
+                                fontWeight: FontWeight.w500,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                    
+                    // Error message
+                    if (_authError != null && !_isCheckingAuth)
+                      Container(
+                        margin: const EdgeInsets.symmetric(horizontal: 32),
+                        padding: const EdgeInsets.all(16),
+                        decoration: BoxDecoration(
+                          color: _showConnectionError 
+                              ? AppColors.errorLight
+                              : AppColors.warningLight,
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(
+                            color: _showConnectionError 
+                                ? AppColors.error
+                                : AppColors.warning,
+                            width: 1,
+                          ),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(
+                              _showConnectionError 
+                                  ? Icons.wifi_off_rounded
+                                  : Icons.info_outline_rounded,
+                              color: _showConnectionError 
+                                  ? AppColors.error
+                                  : AppColors.warning,
+                              size: 20,
+                            ),
+                            const SizedBox(width: 12),
+                            Expanded(
+                              child: Text(
+                                _authError!,
+                                style: TextStyle(
+                                  color: _showConnectionError 
+                                      ? AppColors.error
+                                      : AppColors.warning,
+                                  fontSize: 13,
+                                  fontWeight: FontWeight.w500,
+                                ),
+                                textAlign: TextAlign.center,
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+                  ],
+                ),
+              ),
           ],
         ),
       ),
@@ -260,8 +464,8 @@ class _GetStartedScreenState extends State<GetStartedScreen>
         shape: BoxShape.circle,
         gradient: RadialGradient(
           colors: [
-            const Color(0xFFF4D6E4).withOpacity(0.9), // Thick pink gradient
-            AppColors.white.withOpacity(0.0),
+            const Color(0xE6F4D6E4), // Thick pink gradient with 0.9 opacity
+            const Color(0x00FFFFFF), // Transparent white
           ],
           stops: const [0.0, 1.0], // Fade smoothly
         ),

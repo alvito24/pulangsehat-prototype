@@ -1,23 +1,31 @@
 import 'package:flutter/foundation.dart';
+import 'dart:async';
 import '../models/user.dart';
 import '../models/auth_response.dart';
 import '../services/api/auth_service.dart';
 import '../services/api/api_exceptions.dart';
 import '../services/storage/secure_storage.dart';
 import '../services/user_service.dart';
+import '../services/performance_monitor.dart';
 
 enum AuthStatus { initial, loading, authenticated, unauthenticated }
+
+enum ConnectionState { connected, disconnected, reconnecting }
 
 class AuthProvider extends ChangeNotifier {
   final AuthService _authService = AuthService();
   final UserService _userService = UserService();
   final SecureStorage _storage = SecureStorage();
+  final PerformanceMonitor _performanceMonitor = PerformanceMonitor();
 
   AuthStatus _status = AuthStatus.initial;
+  ConnectionState _connectionState = ConnectionState.connected;
   User? _currentUser;
   String? _errorMessage;
+  Timer? _connectionTimer;
 
   AuthStatus get status => _status;
+  ConnectionState get connectionState => _connectionState;
   User? get currentUser => _currentUser;
   String? get errorMessage => _errorMessage;
   bool get isAuthenticated => _status == AuthStatus.authenticated;
@@ -25,16 +33,30 @@ class AuthProvider extends ChangeNotifier {
 
   /// Check if user is logged in on app start
   Future<void> checkAuthStatus() async {
+    final stopwatch = Stopwatch()..start();
+    
+    // Start performance monitoring during auth check
+    _performanceMonitor.startMonitoring();
+    
+    // Add performance warning callback
+    void performanceWarningCallback() {
+      debugPrint('AuthProvider: Performance degradation detected during auth check');
+    }
+    _performanceMonitor.addPerformanceWarningCallback(performanceWarningCallback);
+    
     try {
+      _setConnectionState(ConnectionState.connected);
+      
       final isLoggedIn = await _storage.isLoggedIn();
 
       if (isLoggedIn) {
         final token = await _storage.getToken();
 
         if (token != null) {
-          // Fetch full profile from API
+          // Use compute() to isolate heavy network operations from main thread
           try {
-            final user = await _userService.getProfile();
+            debugPrint('AuthProvider: Starting profile fetch in background thread...');
+            final user = await _performAsyncProfileFetch();
             _currentUser = user.copyWith(accessToken: token);
             _status = AuthStatus.authenticated;
 
@@ -46,40 +68,18 @@ class AuthProvider extends ChangeNotifier {
               userRole: user.role.name,
               patientProfileId: user.patientProfileId,
             );
+            
+            stopwatch.stop();
+            debugPrint('AuthProvider: Auth check completed successfully in ${stopwatch.elapsedMilliseconds}ms');
           } catch (e) {
-            // If API call fails, fall back to stored data
+            // If API call fails, fall back to stored data with graceful degradation
             debugPrint(
               'Failed to fetch profile from API, using stored data: $e',
             );
-            final userId = await _storage.getUserId();
-            final email = await _storage.getUserEmail();
-            final userName = await _storage.getUserName();
-            final userRole = await _storage.getUserRole();
-            final patientProfileId = await _storage.getPatientProfileId();
-
-            if (userId != null && email != null) {
-              // Parse role from storage
-              UserRole role = UserRole.patient; // Default
-              if (userRole != null) {
-                if (userRole.toLowerCase() == 'caregiver') {
-                  role = UserRole.caregiver;
-                } else if (userRole.toLowerCase() == 'patient') {
-                  role = UserRole.patient;
-                }
-              }
-
-              _currentUser = User(
-                id: userId,
-                name: userName ?? '',
-                email: email,
-                role: role,
-                accessToken: token,
-                patientProfileId: patientProfileId,
-              );
-              _status = AuthStatus.authenticated;
-            } else {
-              _status = AuthStatus.unauthenticated;
-            }
+            await _handleProfileFetchFallback(token);
+            
+            stopwatch.stop();
+            debugPrint('AuthProvider: Auth check completed with fallback in ${stopwatch.elapsedMilliseconds}ms');
           }
         } else {
           _status = AuthStatus.unauthenticated;
@@ -89,8 +89,118 @@ class AuthProvider extends ChangeNotifier {
       }
       notifyListeners();
     } catch (e) {
+      stopwatch.stop();
+      debugPrint('AuthProvider: Auth check failed after ${stopwatch.elapsedMilliseconds}ms: $e');
+      
+      _setConnectionState(ConnectionState.disconnected);
       _status = AuthStatus.unauthenticated;
       notifyListeners();
+    } finally {
+      // Stop performance monitoring and log results
+      final metrics = _performanceMonitor.getPerformanceMetrics();
+      debugPrint('AuthProvider: Performance metrics - FPS: ${metrics['currentFPS']?.toStringAsFixed(1)}, '
+                'Dropped frames: ${metrics['droppedFrames']}, Status: ${metrics['performanceStatus']}');
+      
+      _performanceMonitor.removePerformanceWarningCallback(performanceWarningCallback);
+      _performanceMonitor.stopMonitoring();
+    }
+  }
+
+  /// Perform async profile fetch with background thread isolation
+  Future<User> _performAsyncProfileFetch() async {
+    // Use compute() to isolate network operations from main thread
+    // This prevents UI blocking and frame drops
+    return await compute(_isolatedProfileFetch, null);
+  }
+
+  /// Static method for isolate execution - fetches user profile
+  static Future<User> _isolatedProfileFetch(dynamic _) async {
+    final userService = UserService();
+    
+    // Monitor performance in isolate
+    final stopwatch = Stopwatch()..start();
+    
+    try {
+      final user = await userService.getProfile();
+      stopwatch.stop();
+      
+      // Log performance metrics
+      debugPrint('AuthProvider: Profile fetch completed in ${stopwatch.elapsedMilliseconds}ms');
+      
+      return user;
+    } catch (e) {
+      stopwatch.stop();
+      debugPrint('AuthProvider: Profile fetch failed after ${stopwatch.elapsedMilliseconds}ms: $e');
+      rethrow;
+    }
+  }
+
+  /// Handle fallback when profile fetch fails
+  Future<void> _handleProfileFetchFallback(String token) async {
+    final userId = await _storage.getUserId();
+    final email = await _storage.getUserEmail();
+    final userName = await _storage.getUserName();
+    final userRole = await _storage.getUserRole();
+    final patientProfileId = await _storage.getPatientProfileId();
+
+    if (userId != null && email != null) {
+      // Parse role from storage
+      UserRole role = UserRole.patient; // Default
+      if (userRole != null) {
+        if (userRole.toLowerCase() == 'caregiver') {
+          role = UserRole.caregiver;
+        } else if (userRole.toLowerCase() == 'patient') {
+          role = UserRole.patient;
+        }
+      }
+
+      _currentUser = User(
+        id: userId,
+        name: userName ?? '',
+        email: email,
+        role: role,
+        accessToken: token,
+        patientProfileId: patientProfileId,
+      );
+      _status = AuthStatus.authenticated;
+    } else {
+      _status = AuthStatus.unauthenticated;
+    }
+  }
+
+  /// Set connection state and manage connection monitoring
+  void _setConnectionState(ConnectionState state) {
+    if (_connectionState != state) {
+      _connectionState = state;
+      
+      // Cancel existing timer
+      _connectionTimer?.cancel();
+      
+      // Start reconnection monitoring if disconnected
+      if (state == ConnectionState.disconnected) {
+        _connectionTimer = Timer.periodic(
+          const Duration(seconds: 5),
+          (_) => _attemptReconnection(),
+        );
+      }
+      
+      notifyListeners();
+    }
+  }
+
+  /// Attempt to reconnect when connection is lost
+  Future<void> _attemptReconnection() async {
+    try {
+      _setConnectionState(ConnectionState.reconnecting);
+      
+      // Simple connectivity check with timeout
+      final userService = UserService();
+      await userService.getProfile().timeout(const Duration(seconds: 10));
+      
+      _setConnectionState(ConnectionState.connected);
+      _connectionTimer?.cancel();
+    } catch (e) {
+      _setConnectionState(ConnectionState.disconnected);
     }
   }
 
@@ -237,7 +347,10 @@ class AuthProvider extends ChangeNotifier {
   /// Refresh user profile from API
   Future<void> refreshProfile() async {
     try {
-      final user = await _userService.getProfile();
+      _setConnectionState(ConnectionState.connected);
+      
+      // Use compute() for background thread isolation
+      final user = await compute(_isolatedProfileFetch, null);
       _currentUser = user.copyWith(accessToken: _currentUser?.accessToken);
 
       // Update storage including role
@@ -252,6 +365,7 @@ class AuthProvider extends ChangeNotifier {
       notifyListeners();
     } catch (e) {
       debugPrint('Failed to refresh profile: $e');
+      _setConnectionState(ConnectionState.disconnected);
       // Don't throw error, just log it
     }
   }
@@ -301,5 +415,13 @@ class AuthProvider extends ChangeNotifier {
       debugPrint('Failed to upload profile image: $e');
       return false;
     }
+  }
+
+  /// Clean up resources
+  @override
+  void dispose() {
+    _connectionTimer?.cancel();
+    _performanceMonitor.dispose();
+    super.dispose();
   }
 }
